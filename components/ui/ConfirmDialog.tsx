@@ -6,8 +6,8 @@ import { Dialog } from "./Dialog";
 
 /**
  * Onay penceresi: geri alınamayan ya da etkisi büyük işlemler için. Esc ve
- * "Vazgeç" kapatır; odak "Vazgeç" düğmesinde başlar ki Enter yanlışlıkla
- * onaylamasın. Odak tuzağı yerel <dialog>'dan gelir.
+ * "Vazgeç" kapatır; pencere açılınca odak kapatma düğmesine gider, yani
+ * Enter yanlışlıkla onaylamaz. Odak tuzağı yerel <dialog>'dan gelir.
  */
 export function ConfirmDialog({
   open,
@@ -44,7 +44,7 @@ export function ConfirmDialog({
       title={title}
       footer={
         <>
-          <Button variant="ghost" autoFocus onClick={onClose} disabled={busy}>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
             {cancelLabel}
           </Button>
           <Button variant={tone} onClick={onConfirm} loading={busy} disabled={confirmDisabled}>
