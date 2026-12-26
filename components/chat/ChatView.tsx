@@ -2,23 +2,68 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { DocumentOption } from "@/components/settings/SchemaField";
 import { useHealth } from "@/components/shell";
-import { Alert, Dialog, IconButton } from "@/components/ui";
+import { Alert, Badge, Button, Dialog, IconButton, useToast } from "@/components/ui";
 import {
   deleteConversation,
+  deleteFeedback,
   errorMessage,
+  exportConversation,
+  FEEDBACK_REASONS,
+  generateConversationTitle,
   getConversation,
+  getFeedbackReasons,
+  getSettings,
+  getSettingsSchema,
+  chatErrorText,
   isAbortError,
   isNotFound,
+  listChatCollections,
+  listCollectionDocumentIds,
   listConversations,
   listDocuments,
+  listModels,
+  putFeedback,
   streamChat,
+  streamEditMessage,
+  streamRegenerate,
+  updateConversation,
+  type ChatCollection,
+  type ChatEvent,
+  type ChatOverrides,
   type Conversation,
+  type ExportFormat,
+  type FeedbackInput,
+  type FeedbackReasonOption,
+  type SettingsSection,
+  type SettingsState,
 } from "@/lib/api";
+import { useLocalStorage } from "@/lib/storage";
+import { useStableCallback } from "@/lib/useStableCallback";
+import ChatOptionsPanel from "./ChatOptionsPanel";
 import Composer from "./Composer";
-import ConversationList from "./ConversationList";
-import MessageList, { type ChatMessage } from "./MessageList";
+import ConversationList, { type ConversationActions } from "./ConversationList";
+import MessageList from "./MessageList";
+import {
+  buildOverrides,
+  CHAT_OPTIONS_KEY,
+  countActiveOptions,
+  EMPTY_CHAT_OPTIONS,
+  FALLBACK_SECTIONS,
+  normalizeChatOptions,
+  type ChatOptionsState,
+} from "./options";
+import {
+  fromServerMessage,
+  mergeServerMessages,
+  type ChatMessage,
+  type MessageActions,
+} from "./types";
+
+/** Durdurulan akıştan sonra sunucunun yarım cevabı kaydetmesi için beklenen süre. */
+const SYNC_AFTER_STOP_MS = 900;
 
 /** Adres çubuğunu Next yönlendiricisiyle uyumlu biçimde, sayfayı yeniden yüklemeden günceller. */
 function setUrlConversation(id: string | null, mode: "push" | "replace") {
@@ -27,6 +72,37 @@ function setUrlConversation(id: string | null, mode: "push" | "replace") {
   else window.history.replaceState(null, "", url);
 }
 
+function exportFilename(title: string, format: ExportFormat): string {
+  const base =
+    title
+      .replace(/[\\/:*?"<>|]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 80)
+      .trim() || "sohbet";
+  return `${base}.${format === "json" ? "json" : "md"}`;
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+type StreamRun = {
+  assistantKey: string;
+  /** `meta.user_message_id` bu mesaja yazılır. */
+  userKey?: string;
+  start: (onEvent: (event: ChatEvent) => void, signal: AbortSignal) => Promise<void>;
+  /** Yeniden üretmede: yeni cevap boş kalırsa geri konacak önceki cevap (sunucu da öyle yapar). */
+  restore?: ChatMessage;
+  /** İstek, akış başlamadan başarısız olduysa (HTTP ya da ağ hatası) çağrılır. */
+  onRequestError?: () => void;
+};
+
 /**
  * Sohbet sayfası. Açık sohbet adresteki `?c=<id>` ile belirlenir: sayfa
  * yenilenince ya da bağlantı paylaşılınca aynı sohbet açılır, tarayıcının
@@ -34,52 +110,150 @@ function setUrlConversation(id: string | null, mode: "push" | "replace") {
  */
 export default function ChatView() {
   const { online, noteFailure } = useHealth();
+  const toast = useToast();
   const urlId = useSearchParams().get("c");
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversationsLoaded, setConversationsLoaded] = useState(false);
+  const [archivedView, setArchivedView] = useState(false);
+  const [busyConversationId, setBusyConversationId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  /** Açık sohbetin başlığı ve arşiv durumu (liste görünümünde olmasa da bilinsin diye). */
+  const [activeInfo, setActiveInfo] = useState<{ title: string; archived: boolean } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingConversation, setLoadingConversation] = useState(urlId !== null);
   const [streaming, setStreaming] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
-  const [readyDocuments, setReadyDocuments] = useState<number | null>(null);
+  const [documents, setDocuments] = useState<DocumentOption[] | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
+  // İstek başına seçenekler ve panelin ihtiyaç duyduğu listeler.
+  const [storedOptions, setStoredOptions] = useLocalStorage<ChatOptionsState>(
+    CHAT_OPTIONS_KEY,
+    EMPTY_CHAT_OPTIONS,
+  );
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [optionErrors, setOptionErrors] = useState<Record<string, string>>({});
+  const [schemaSections, setSchemaSections] = useState<SettingsSection[] | null>(null);
+  const [settings, setSettings] = useState<SettingsState | null>(null);
+  const [models, setModels] = useState<string[]>([]);
+  /** null: koleksiyon uç noktası yok (404) ya da erişilemedi; filtre alanı gizlenir. */
+  const [collections, setCollections] = useState<ChatCollection[] | null>(null);
+  const [collectionDocs, setCollectionDocs] = useState<Record<string, string[]>>({});
+  const [reasons, setReasons] = useState<FeedbackReasonOption[]>(FEEDBACK_REASONS);
+
   const abortRef = useRef<AbortController | null>(null);
+  /** Kullanıcının "Durdur" ile kestiği akış (gezinme kaynaklı kesmeden ayırmak için). */
+  const userStopRef = useRef<AbortController | null>(null);
   const loadSeqRef = useRef(0);
+  const listSeqRef = useRef(0);
   /** Ekrandaki mesajların ait olduğu sohbet (adresle karşılaştırmak için). */
   const heldIdRef = useRef<string | null>(null);
   const keyRef = useRef(0);
   const nextKey = () => `local-${++keyRef.current}`;
 
+  const sections = schemaSections ?? FALLBACK_SECTIONS;
+  const chatOptions = useMemo(() => {
+    const normalized = normalizeChatOptions(storedOptions);
+    // Koleksiyon uç noktası yoksa eski seçim uygulanmaz ve sayılmaz.
+    return collections === null && normalized.collections.length > 0
+      ? { ...normalized, collections: [] }
+      : normalized;
+  }, [storedOptions, collections]);
+  const activeOptionCount = countActiveOptions(chatOptions, sections);
+
   const refreshConversations = useCallback(async () => {
+    const seq = ++listSeqRef.current;
     try {
-      setConversations(await listConversations());
+      const list = await listConversations(undefined, { archived: archivedView ? "true" : "false" });
+      if (seq !== listSeqRef.current) return;
+      setConversations(list);
       setConversationsLoaded(true);
+    } catch (err) {
+      noteFailure(err);
+      // Liste sonsuza dek "Yükleniyor" demesin; backend dönünce yeniden istenir.
+      if (seq === listSeqRef.current) setConversationsLoaded(true);
+    }
+  }, [noteFailure, archivedView]);
+
+  const refreshDocuments = useCallback(async () => {
+    try {
+      const list = await listDocuments();
+      setDocuments(
+        list.filter((d) => d.status === "ready").map((d) => ({ id: d.id, filename: d.filename })),
+      );
     } catch (err) {
       noteFailure(err);
     }
   }, [noteFailure]);
 
-  const refreshDocumentCount = useCallback(async () => {
-    try {
-      const documents = await listDocuments();
-      setReadyDocuments(documents.filter((d) => d.status === "ready").length);
-    } catch (err) {
-      noteFailure(err);
+  /** Seçenekler paneli ve geri bildirim formu için yardımcı listeler; hiçbiri zorunlu değil. */
+  const loadAuxiliary = useCallback(async () => {
+    const [schema, current, modelList, collectionList, reasonList] = await Promise.allSettled([
+      getSettingsSchema(),
+      getSettings(),
+      listModels("chat"),
+      listChatCollections(),
+      getFeedbackReasons(),
+    ]);
+    if (schema.status === "fulfilled" && Array.isArray(schema.value?.sections)) {
+      setSchemaSections(schema.value.sections);
     }
-  }, [noteFailure]);
+    if (current.status === "fulfilled") setSettings(current.value);
+    if (modelList.status === "fulfilled" && Array.isArray(modelList.value?.models)) {
+      setModels(modelList.value.models.filter((m) => m.selectable).map((m) => m.name));
+    }
+    setCollections(
+      collectionList.status === "fulfilled" && Array.isArray(collectionList.value)
+        ? collectionList.value
+        : null,
+    );
+    if (
+      reasonList.status === "fulfilled" &&
+      Array.isArray(reasonList.value) &&
+      reasonList.value.length > 0
+    ) {
+      setReasons(reasonList.value);
+    }
+  }, []);
 
   // İlk yükleme ve backend yeniden erişilebilir olduğunda yenileme.
   useEffect(() => {
     void refreshConversations();
-    void refreshDocumentCount();
-  }, [online, refreshConversations, refreshDocumentCount]);
+  }, [online, refreshConversations]);
+
+  useEffect(() => {
+    void refreshDocuments();
+    void loadAuxiliary();
+  }, [online, refreshDocuments, loadAuxiliary]);
+
+  // Seçili koleksiyonların belge kimlikleri: soru gönderilirken beklemeden kullanılsın diye
+  // önceden alınır; her akışın başında ve sonunda tazelenir.
+  const collectionKey = chatOptions.collections.join(",");
+  useEffect(() => {
+    if (!collectionKey) return;
+    const ids = collectionKey.split(",");
+    let cancelled = false;
+    void Promise.allSettled(ids.map((id) => listCollectionDocumentIds(id))).then((results) => {
+      if (cancelled) return;
+      setCollectionDocs((prev) => {
+        const next = { ...prev };
+        results.forEach((result, index) => {
+          if (result.status === "fulfilled") next[ids[index]] = result.value;
+          else delete next[ids[index]];
+        });
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [collectionKey, online, streaming]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const stopStream = () => {
+    userStopRef.current = abortRef.current;
     abortRef.current?.abort();
   };
 
@@ -90,6 +264,7 @@ export default function ChatView() {
       const seq = ++loadSeqRef.current;
       heldIdRef.current = id;
       setActiveId(id);
+      setActiveInfo(null);
       setMessages([]);
       setChatError(null);
       setLoadingConversation(id !== null);
@@ -97,14 +272,8 @@ export default function ChatView() {
       try {
         const detail = await getConversation(id);
         if (seq !== loadSeqRef.current) return;
-        setMessages(
-          detail.messages.map((m) => ({
-            key: `db-${m.id}`,
-            role: m.role,
-            content: m.content,
-            sources: m.sources,
-          })),
-        );
+        setMessages(detail.messages.map(fromServerMessage));
+        setActiveInfo({ title: detail.title, archived: detail.archived === true });
       } catch (err) {
         if (seq !== loadSeqRef.current) return;
         noteFailure(err);
@@ -140,99 +309,498 @@ export default function ChatView() {
     void showConversation(id);
   };
 
-  const handleDeleteConversation = async (id: string) => {
-    try {
-      await deleteConversation(id);
-    } catch (err) {
-      noteFailure(err);
-      if (!isNotFound(err)) {
-        setChatError(`Sohbet silinemedi: ${errorMessage(err)}`);
-        return;
-      }
-    }
-    setConversations((prev) => prev.filter((c) => c.id !== id));
+  // ---------------------------------------------------------------- sohbet listesi işlemleri
+
+  const patchConversation = (id: string, patch: Partial<Conversation>) => {
+    setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
     if (id === heldIdRef.current) {
-      setUrlConversation(null, "replace");
-      void showConversation(null);
+      setActiveInfo((prev) =>
+        prev
+          ? { title: patch.title ?? prev.title, archived: patch.archived ?? prev.archived }
+          : prev,
+      );
     }
   };
 
-  const handleSend = async (text: string) => {
-    if (streaming || loadingConversation) return;
+  const conversationActions: ConversationActions = {
+    rename: async (id, title) => {
+      try {
+        const updated = await updateConversation(id, { title });
+        patchConversation(id, { title: updated.title });
+        return true;
+      } catch (err) {
+        noteFailure(err);
+        toast({ title: "Yeniden adlandırılamadı", description: errorMessage(err), tone: "danger" });
+        return false;
+      }
+    },
+    setPinned: async (id, pinned) => {
+      try {
+        await updateConversation(id, { pinned });
+        patchConversation(id, { pinned });
+        // Sabitlenenler listenin başına geçer; sıra sunucudan alınır.
+        void refreshConversations();
+      } catch (err) {
+        noteFailure(err);
+        toast({ title: "Sabitleme değiştirilemedi", description: errorMessage(err), tone: "danger" });
+      }
+    },
+    setArchived: async (id, archived) => {
+      try {
+        await updateConversation(id, { archived });
+        // Sohbet, bakılan görünümden (etkin ya da arşiv) çıkar.
+        setConversations((prev) => prev.filter((c) => c.id !== id));
+        if (id === heldIdRef.current) {
+          setActiveInfo((prev) => (prev ? { ...prev, archived } : prev));
+        }
+        toast({ title: archived ? "Sohbet arşivlendi" : "Sohbet arşivden çıkarıldı", tone: "ok" });
+      } catch (err) {
+        noteFailure(err);
+        toast({ title: "Arşiv durumu değiştirilemedi", description: errorMessage(err), tone: "danger" });
+      }
+    },
+    generateTitle: async (id) => {
+      setBusyConversationId(id);
+      try {
+        const result = await generateConversationTitle(id);
+        patchConversation(id, { title: result.title });
+        toast(
+          result.generated
+            ? { title: "Başlık üretildi", description: result.title, tone: "ok" }
+            : {
+                title: "Model kullanılabilir bir başlık üretemedi",
+                description: "Başlık ilk mesajdan kısaltıldı.",
+              },
+        );
+      } catch (err) {
+        noteFailure(err);
+        toast({ title: "Başlık üretilemedi", description: errorMessage(err), tone: "danger" });
+      } finally {
+        setBusyConversationId((prev) => (prev === id ? null : prev));
+      }
+    },
+    exportAs: async (id, format) => {
+      try {
+        const blob = await exportConversation(id, format);
+        const title =
+          conversations.find((c) => c.id === id)?.title ??
+          (id === heldIdRef.current ? activeInfo?.title : undefined) ??
+          "sohbet";
+        downloadBlob(blob, exportFilename(title, format));
+      } catch (err) {
+        noteFailure(err);
+        toast({ title: "Dışa aktarılamadı", description: errorMessage(err), tone: "danger" });
+      }
+    },
+    remove: async (id) => {
+      try {
+        await deleteConversation(id);
+      } catch (err) {
+        noteFailure(err);
+        if (!isNotFound(err)) {
+          toast({ title: "Sohbet silinemedi", description: errorMessage(err), tone: "danger" });
+          return;
+        }
+      }
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      if (id === heldIdRef.current) {
+        setUrlConversation(null, "replace");
+        void showConversation(null);
+      }
+    },
+  };
+
+  const toggleArchivedView = (archived: boolean) => {
+    setConversations([]);
+    setConversationsLoaded(false);
+    setArchivedView(archived);
+  };
+
+  // ---------------------------------------------------------------- akış
+
+  /** İstek gövdesine eklenecek seçenekler; geçersiz değer varsa null döner ve nedenini gösterir. */
+  const prepareOverrides = (): ChatOverrides | null => {
+    const built = buildOverrides(chatOptions, sections);
+    if (!built.ok) {
+      setOptionErrors(built.errors);
+      setOptionsOpen(true);
+      return null;
+    }
+    setOptionErrors({});
+    const overrides = built.overrides;
+    if (chatOptions.collections.length > 0) {
+      const unresolved = chatOptions.collections.filter((id) => !(id in collectionDocs));
+      if (unresolved.length > 0) {
+        setChatError(
+          "Koleksiyon filtresindeki belgeler henüz alınamadı. Birkaç saniye sonra yeniden deneyin ya da soru seçeneklerinden koleksiyon filtresini kaldırın.",
+        );
+        return null;
+      }
+      const explicit = Array.isArray(overrides.options?.document_ids)
+        ? overrides.options.document_ids
+        : [];
+      const ids = [
+        ...new Set([...explicit, ...chatOptions.collections.flatMap((id) => collectionDocs[id])]),
+      ];
+      if (ids.length === 0) {
+        setChatError(
+          "Seçili koleksiyonlarda hazır belge yok; bu filtreyle arama sonuç vermez. Soru seçeneklerinden filtreyi değiştirin.",
+        );
+        return null;
+      }
+      overrides.options = { ...overrides.options, document_ids: ids };
+    }
+    return overrides;
+  };
+
+  /** Durdurulan akıştan sonra mesaj kimliklerini ve yarım kaydedilen cevabı sunucudan alır. */
+  const syncAfterStop = async (conversationId: string) => {
+    await new Promise((resolve) => setTimeout(resolve, SYNC_AFTER_STOP_MS));
+    if (heldIdRef.current !== conversationId || abortRef.current) return;
+    try {
+      const detail = await getConversation(conversationId);
+      if (heldIdRef.current !== conversationId || abortRef.current) return;
+      setMessages((prev) => mergeServerMessages(prev, detail.messages));
+    } catch {
+      // Eşitleme isteğe bağlı: olmazsa geri bildirim ve düzenleme sayfa yenilenince açılır.
+    }
+  };
+
+  const runStream = async ({ assistantKey, userKey, start, restore, onRequestError }: StreamRun) => {
     const controller = new AbortController();
     abortRef.current = controller;
-    const assistantKey = nextKey();
-    const patch = (fn: (m: ChatMessage) => ChatMessage) => {
+    const patchKey = (key: string, fn: (m: ChatMessage) => ChatMessage) => {
+      // Başka bir sohbete geçildiyse (akış kesildi ve yerini yenisi aldı) dokunma.
       if (controller.signal.aborted && abortRef.current !== controller) return;
-      setMessages((prev) => prev.map((m) => (m.key === assistantKey ? fn(m) : m)));
+      setMessages((prev) => prev.map((m) => (m.key === key ? fn(m) : m)));
     };
+    const patch = (fn: (m: ChatMessage) => ChatMessage) => patchKey(assistantKey, fn);
 
     setChatError(null);
-    setMessages((prev) => [
-      ...prev,
-      { key: nextKey(), role: "user", content: text, sources: null },
-      { key: assistantKey, role: "assistant", content: "", sources: null, pending: true },
-    ]);
     setStreaming(true);
+    let received = false;
+    let requestFailed = false;
 
     try {
-      await streamChat(
-        { message: text, conversation_id: heldIdRef.current },
-        (event) => {
-          if (controller.signal.aborted) return;
-          switch (event.type) {
-            case "meta":
-              // Yeni sohbetin kimliği: mesajlar zaten ekranda, yeniden yüklenmez;
-              // yalnızca adres güncellenir ki yenilemede aynı sohbet gelsin.
-              if (heldIdRef.current !== event.conversation_id) {
-                heldIdRef.current = event.conversation_id;
-                setActiveId(event.conversation_id);
-                setUrlConversation(event.conversation_id, "replace");
-              }
-              void refreshConversations();
-              break;
-            case "sources":
-              patch((m) => ({ ...m, sources: event.sources }));
-              break;
-            case "token":
-              patch((m) => ({ ...m, content: m.content + event.text }));
-              break;
-            case "error":
-              patch((m) => ({ ...m, error: event.message }));
-              break;
-            case "done":
-              break;
+      await start((event) => {
+        if (controller.signal.aborted) return;
+        received = true;
+        switch (event.type) {
+          case "meta": {
+            // Yeni sohbetin kimliği: mesajlar zaten ekranda, yeniden yüklenmez;
+            // yalnızca adres güncellenir ki yenilemede aynı sohbet gelsin.
+            if (heldIdRef.current !== event.conversation_id) {
+              heldIdRef.current = event.conversation_id;
+              setActiveId(event.conversation_id);
+              setUrlConversation(event.conversation_id, "replace");
+            }
+            const userId = event.user_message_id;
+            if (userKey && userId != null) patchKey(userKey, (m) => ({ ...m, id: userId }));
+            const replacedId = event.regenerated_message_id;
+            if (replacedId != null) patch((m) => ({ ...m, id: replacedId }));
+            void refreshConversations();
+            break;
           }
-        },
-        controller.signal,
-      );
+          case "sources":
+            patch((m) => ({ ...m, sources: event.sources }));
+            break;
+          case "queue":
+            patch((m) => ({
+              ...m,
+              queue: {
+                position: event.position,
+                active: event.active,
+                waiting: event.waiting,
+                limit: event.limit,
+              },
+            }));
+            break;
+          case "token":
+            patch((m) => ({ ...m, content: m.content + event.text, queue: null }));
+            break;
+          case "followups":
+            patch((m) => ({ ...m, followups: event.questions }));
+            break;
+          case "title": {
+            const id = heldIdRef.current;
+            if (id) patchConversation(id, { title: event.title });
+            break;
+          }
+          case "error":
+            patch((m) => ({
+              ...m,
+              error: chatErrorText(event.code, event.message),
+              errorCode: event.code,
+            }));
+            break;
+          case "done": {
+            const used = event.used_sources;
+            patch((m) => ({
+              ...m,
+              id: event.message_id ?? m.id,
+              traceId: event.trace_id ?? m.traceId ?? null,
+              warnings: event.warnings ?? m.warnings,
+              invalidCitations: event.invalid_citations ?? m.invalidCitations,
+              noAnswer: event.no_answer ?? m.noAnswer,
+              interrupted: event.interrupted ?? null,
+              dropped: event.context?.dropped ?? undefined,
+              sources:
+                used && m.sources
+                  ? m.sources.map((s) => ({ ...s, used: used.includes(s.n) }))
+                  : m.sources,
+              version:
+                restore && event.message_id != null ? (restore.version ?? 1) + 1 : m.version,
+            }));
+            break;
+          }
+        }
+      }, controller.signal);
     } catch (err) {
       if (isAbortError(err) || controller.signal.aborted) {
         patch((m) => ({ ...m, stopped: true }));
       } else {
         noteFailure(err);
+        requestFailed = !received;
         patch((m) => ({ ...m, error: errorMessage(err) }));
       }
     } finally {
-      patch((m) => ({ ...m, pending: false }));
+      patch((m) => {
+        const next: ChatMessage = { ...m, pending: false, queue: null };
+        if (restore && !next.content) {
+          // Sunucu da böyle yapar: yeni cevap boş kaldıysa eski cevap yerinde durur.
+          return {
+            ...restore,
+            error: next.error,
+            errorCode: next.errorCode,
+            note: next.error
+              ? "Yeniden üretilemedi; önceki cevap korundu."
+              : "Yeniden üretme durduruldu; önceki cevap korundu.",
+          };
+        }
+        return next;
+      });
       if (abortRef.current === controller) {
+        const stoppedByUser = userStopRef.current === controller;
         abortRef.current = null;
+        userStopRef.current = null;
         setStreaming(false);
         void refreshConversations();
+        if (requestFailed) onRequestError?.();
+        else if (stoppedByUser && heldIdRef.current) void syncAfterStop(heldIdRef.current);
       }
     }
   };
 
-  const activeTitle = conversations.find((c) => c.id === activeId)?.title ?? "Yeni sohbet";
+  const handleSend = (text: string): boolean => {
+    if (abortRef.current || loadingConversation) return false;
+    const overrides = prepareOverrides();
+    if (!overrides) return false;
+    const userKey = nextKey();
+    const assistantKey = nextKey();
+    setMessages((prev) => [
+      ...prev,
+      { key: userKey, role: "user", content: text, sources: null },
+      { key: assistantKey, role: "assistant", content: "", sources: null, pending: true },
+    ]);
+    void runStream({
+      assistantKey,
+      userKey,
+      start: (onEvent, signal) =>
+        streamChat(
+          { message: text, conversation_id: heldIdRef.current, ...overrides },
+          onEvent,
+          signal,
+        ),
+    });
+    return true;
+  };
+
+  const handleRegenerate = () => {
+    if (abortRef.current || loadingConversation) return;
+    const last = messages[messages.length - 1];
+    if (!last) return;
+    const lastUser = [...messages].reverse().find((m) => m.role === "user");
+    const conversationId = heldIdRef.current;
+
+    // Sohbet hiç oluşmadıysa (ilk istek sunucuya ulaşmadı) soruyu baştan gönder.
+    if (!conversationId) {
+      if (!lastUser) return;
+      const overrides = prepareOverrides();
+      if (!overrides) return;
+      const userKey = nextKey();
+      const assistantKey = nextKey();
+      setMessages([
+        { key: userKey, role: "user", content: lastUser.content, sources: null },
+        { key: assistantKey, role: "assistant", content: "", sources: null, pending: true },
+      ]);
+      void runStream({
+        assistantKey,
+        userKey,
+        start: (onEvent, signal) =>
+          streamChat(
+            { message: lastUser.content, conversation_id: null, ...overrides },
+            onEvent,
+            signal,
+          ),
+      });
+      return;
+    }
+
+    const overrides = prepareOverrides();
+    if (!overrides) return;
+    let assistantKey: string;
+    let restore: ChatMessage | undefined;
+    if (last.role === "assistant") {
+      assistantKey = last.key;
+      restore = last.content
+        ? { ...last, pending: false, stopped: false, error: undefined, errorCode: undefined, note: undefined }
+        : undefined;
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.key === assistantKey
+            ? { key: m.key, id: m.id, role: "assistant", content: "", sources: null, pending: true }
+            : m,
+        ),
+      );
+    } else {
+      const key = nextKey();
+      assistantKey = key;
+      setMessages((prev) => [
+        ...prev,
+        { key, role: "assistant", content: "", sources: null, pending: true },
+      ]);
+    }
+    void runStream({
+      assistantKey,
+      userKey: lastUser?.key,
+      restore,
+      start: (onEvent, signal) => streamRegenerate(conversationId, overrides, onEvent, signal),
+    });
+  };
+
+  const handleEdit = (key: string, text: string): boolean => {
+    if (abortRef.current || loadingConversation) return false;
+    const conversationId = heldIdRef.current;
+    const target = messages.find((m) => m.key === key);
+    if (!conversationId || !target || target.id == null || target.role !== "user") return false;
+    const overrides = prepareOverrides();
+    if (!overrides) return false;
+    const messageId = target.id;
+    const assistantKey = nextKey();
+    setMessages((prev) => {
+      const index = prev.findIndex((m) => m.key === key);
+      if (index < 0) return prev;
+      const original = prev[index];
+      return [
+        ...prev.slice(0, index),
+        {
+          ...original,
+          content: text,
+          edited: true,
+          originalContent: original.originalContent ?? original.content,
+        },
+        { key: assistantKey, role: "assistant", content: "", sources: null, pending: true },
+      ];
+    });
+    void runStream({
+      assistantKey,
+      userKey: key,
+      start: (onEvent, signal) =>
+        streamEditMessage(conversationId, messageId, { message: text, ...overrides }, onEvent, signal),
+      // İstek reddedildiyse sunucuda hiçbir şey değişmedi: ekrandaki kırpılmış listeyi geri al.
+      onRequestError: () => {
+        void showConversation(conversationId).then(() =>
+          setChatError("Mesaj düzenlenemedi; sohbet sunucudaki hâliyle yeniden yüklendi."),
+        );
+      },
+    });
+    return true;
+  };
+
+  const handleFeedback = async (
+    key: string,
+    messageId: number,
+    input: FeedbackInput | null,
+  ): Promise<boolean> => {
+    try {
+      if (input) {
+        const saved = await putFeedback(messageId, input);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.key === key
+              ? {
+                  ...m,
+                  feedback: {
+                    rating: saved.rating,
+                    reason: saved.reason,
+                    comment: saved.comment,
+                    updated_at: saved.updated_at,
+                  },
+                }
+              : m,
+          ),
+        );
+        toast({ title: "Geri bildiriminiz kaydedildi", tone: "ok", duration: 2500 });
+      } else {
+        try {
+          await deleteFeedback(messageId);
+        } catch (err) {
+          if (!isNotFound(err)) throw err;
+        }
+        setMessages((prev) => prev.map((m) => (m.key === key ? { ...m, feedback: null } : m)));
+      }
+      return true;
+    } catch (err) {
+      noteFailure(err);
+      toast({ title: "Geri bildirim kaydedilemedi", description: errorMessage(err), tone: "danger" });
+      return false;
+    }
+  };
+
+  const handleCopy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: "Panoya kopyalandı", tone: "ok", duration: 2000 });
+    } catch {
+      toast({
+        title: "Kopyalanamadı",
+        description: "Tarayıcı panoya erişime izin vermedi.",
+        tone: "danger",
+      });
+    }
+  };
+
+  // Mesaj satırları `memo` ile sarılı: akış sırasında her token'da yalnızca değişen mesaj çizilsin
+  // diye eylemlerin başvuruları sabit tutulur.
+  const regenerate = useStableCallback(handleRegenerate);
+  const edit = useStableCallback(handleEdit);
+  const ask = useStableCallback((text: string) => {
+    handleSend(text);
+  });
+  const feedback = useStableCallback(handleFeedback);
+  const copy = useStableCallback((text: string) => {
+    void handleCopy(text);
+  });
+  const messageActions = useMemo<MessageActions>(
+    () => ({ regenerate, edit, ask, feedback, copy }),
+    [regenerate, edit, ask, feedback, copy],
+  );
+
+  const activeTitle =
+    conversations.find((c) => c.id === activeId)?.title ?? activeInfo?.title ?? "Yeni sohbet";
+  const readyDocuments = documents?.length ?? null;
 
   const history = (
     <ConversationList
       conversations={conversations}
       activeId={activeId}
       loading={!conversationsLoaded}
+      archivedView={archivedView}
+      busyId={busyConversationId}
+      onToggleArchived={toggleArchivedView}
       onNewChat={handleNewChat}
       onSelect={handleSelect}
-      onDelete={handleDeleteConversation}
+      actions={conversationActions}
     />
   );
 
@@ -250,6 +818,24 @@ export default function ChatView() {
         {history}
       </Dialog>
 
+      <ChatOptionsPanel
+        open={optionsOpen}
+        onClose={() => setOptionsOpen(false)}
+        value={chatOptions}
+        onChange={(next) => {
+          setStoredOptions(next);
+          if (Object.keys(optionErrors).length > 0) setOptionErrors({});
+        }}
+        sections={sections}
+        usingFallback={schemaSections === null}
+        settings={settings}
+        models={models}
+        documents={documents ?? []}
+        collections={collections}
+        errors={optionErrors}
+        activeCount={activeOptionCount}
+      />
+
       <section aria-label="Sohbet" className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
           <IconButton
@@ -261,9 +847,10 @@ export default function ChatView() {
           <h1 className="min-w-0 flex-1 truncate text-sm font-medium" title={activeTitle}>
             {activeTitle}
           </h1>
+          {activeInfo?.archived && <Badge className="shrink-0">Arşivde</Badge>}
           <Link
             href="/documents"
-            className="shrink-0 rounded-sm text-xs text-muted underline-offset-2 hover:text-fg hover:underline"
+            className="hidden shrink-0 rounded-sm text-xs text-muted underline-offset-2 hover:text-fg hover:underline sm:inline"
           >
             {readyDocuments == null
               ? "Belgeler"
@@ -271,6 +858,21 @@ export default function ChatView() {
                 ? "Hazır belge yok"
                 : `${readyDocuments} belge hazır`}
           </Link>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon="sliders"
+            aria-label={
+              activeOptionCount > 0
+                ? `Soru seçenekleri (${activeOptionCount} etkin)`
+                : "Soru seçenekleri"
+            }
+            aria-haspopup="dialog"
+            onClick={() => setOptionsOpen(true)}
+          >
+            <span className="hidden sm:inline">Seçenekler</span>
+            {activeOptionCount > 0 && <Badge tone="accent">{activeOptionCount}</Badge>}
+          </Button>
           <IconButton
             icon="plus"
             label="Yeni sohbet"
@@ -291,12 +893,27 @@ export default function ChatView() {
           messages={messages}
           loading={loadingConversation}
           hasReadyDocuments={readyDocuments == null || readyDocuments > 0}
+          busy={streaming}
+          hasConversation={activeId !== null}
+          reasons={reasons}
+          actions={messageActions}
         />
         <Composer
           streaming={streaming}
           disabled={loadingConversation}
           onSend={handleSend}
           onStop={stopStream}
+          footer={
+            activeOptionCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setOptionsOpen(true)}
+                className="rounded-sm text-accent underline-offset-2 hover:underline"
+              >
+                {activeOptionCount} soru seçeneği etkin
+              </button>
+            )
+          }
         />
       </section>
     </div>

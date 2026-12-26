@@ -1,0 +1,276 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useHealth } from "@/components/shell";
+import { Alert, Badge, Button, Card, CardHeader, Spinner, Textarea } from "@/components/ui";
+import {
+  parseSettingsError,
+  updateSettings,
+  type PromptTemplate,
+  type SettingsPatch,
+  type SettingsSchema,
+  type SettingsState,
+} from "@/lib/api";
+
+const CUSTOM = "custom";
+const FALLBACK_MAX_LENGTH = 8000;
+
+/**
+ * Hazır sistem istemi şablonları ve kullanıcı tanımlı şablon düzenleyicisi.
+ * Varsayılan şablon `generation.template`, özel istem
+ * `generation.custom_system_prompt` ayarıdır.
+ */
+export default function TemplatesPanel({
+  templates,
+  state,
+  schema,
+  onSaved,
+}: {
+  /** null: liste henüz gelmedi ya da alınamadı. */
+  templates: PromptTemplate[] | null;
+  state: SettingsState;
+  schema: SettingsSchema;
+  onSaved: (next: SettingsState, message: string) => void;
+}) {
+  const { noteFailure } = useHealth();
+  const activeTemplate = String(state.generation?.template ?? "default");
+  const savedPrompt =
+    typeof state.generation?.custom_system_prompt === "string"
+      ? state.generation.custom_system_prompt
+      : "";
+  const promptField = schema.sections
+    .find((s) => s.name === "generation")
+    ?.fields.find((f) => f.name === "custom_system_prompt");
+  const maxLength = promptField?.max_length ?? FALLBACK_MAX_LENGTH;
+
+  const [prompt, setPrompt] = useState(savedPrompt);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [promptError, setPromptError] = useState<string | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+
+  const dirty = prompt !== savedPrompt;
+
+  const save = async (key: string, generation: Record<string, unknown>, message: string) => {
+    const patch: SettingsPatch = { generation };
+    setBusy(key);
+    setError(null);
+    setPromptError(null);
+    try {
+      onSaved(await updateSettings(patch), message);
+    } catch (err) {
+      noteFailure(err);
+      const parsed = parseSettingsError(err, patch);
+      setPromptError(parsed.fields["generation.custom_system_prompt"] ?? null);
+      const rest = Object.entries(parsed.fields)
+        .filter(([name]) => name !== "generation.custom_system_prompt")
+        .map(([name, text]) => `${name}: ${text}`);
+      setError([parsed.general, ...rest].filter(Boolean).join("; ") || null);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const validPrompt = () => {
+    if (prompt.length > maxLength) {
+      setPromptError(`En fazla ${maxLength} karakter olabilir.`);
+      return false;
+    }
+    return true;
+  };
+
+  const copyToEditor = (template: PromptTemplate) => {
+    if (!template.prompt) return;
+    setPrompt(template.prompt);
+    setPromptError(null);
+    editorRef.current?.focus();
+    editorRef.current?.scrollIntoView({ block: "center" });
+  };
+
+  return (
+    <div className="space-y-4 pt-4">
+      <p className="text-sm text-muted">
+        Şablon, modele verilen sistem istemini belirler. Varsayılan şablon tüm sohbetlerde geçerlidir;
+        sohbet ekranındaki seçenekler panelinden tek bir soru için başka şablon seçilebilir.
+      </p>
+      {error && (
+        <Alert tone="danger" onDismiss={() => setError(null)}>
+          {error}
+        </Alert>
+      )}
+
+      {templates === null ? (
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <Spinner size={14} label="Şablonlar yükleniyor" />
+          Şablon listesi bekleniyor…
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {templates.map((template) => {
+            const active = template.name === activeTemplate;
+            return (
+              <li key={template.name}>
+                <Card>
+                  <CardHeader
+                    title={
+                      <span className="flex flex-wrap items-center gap-2">
+                        {template.title}
+                        <code className="font-mono text-xs font-normal text-muted">
+                          {template.name}
+                        </code>
+                        {active && <Badge tone="ok">Varsayılan</Badge>}
+                      </span>
+                    }
+                    description={template.description}
+                    actions={
+                      <>
+                        {template.prompt && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon="copy"
+                            onClick={() => copyToEditor(template)}
+                          >
+                            Düzenleyiciye kopyala
+                          </Button>
+                        )}
+                        {!active && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            loading={busy === `use:${template.name}`}
+                            disabled={busy !== null}
+                            onClick={() =>
+                              void save(
+                                `use:${template.name}`,
+                                { template: template.name },
+                                `Varsayılan şablon: ${template.title}`,
+                              )
+                            }
+                          >
+                            Varsayılan yap
+                          </Button>
+                        )}
+                      </>
+                    }
+                  />
+                  {template.prompt ? (
+                    <details className="text-sm">
+                      <summary className="rounded-sm text-muted select-none hover:text-fg">
+                        Sistem istemini göster
+                      </summary>
+                      <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-panel p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+                        {template.prompt}
+                      </pre>
+                      {template.reminder && (
+                        <p className="mt-2 text-xs text-muted">
+                          Soruya eklenen hatırlatma:{" "}
+                          <span className="font-mono">{template.reminder}</span>
+                        </p>
+                      )}
+                    </details>
+                  ) : (
+                    template.name === CUSTOM && (
+                      <p className="text-sm text-muted">
+                        Aşağıdaki düzenleyicideki metin kullanılır
+                        {savedPrompt ? "." : "; şu an boş olduğu için varsayılan istem geçerli olur."}
+                      </p>
+                    )
+                  )}
+                </Card>
+              </li>
+            );
+          })}
+          {templates.length === 0 && (
+            <li className="text-sm text-muted">Backend şablon listesi vermedi.</li>
+          )}
+        </ul>
+      )}
+
+      <Card>
+        <CardHeader
+          title="Özel şablon düzenleyici"
+          description="Kendi sistem isteminiz. “Kullanıcı tanımlı” (custom) şablonu seçiliyken kullanılır."
+          actions={
+            activeTemplate === CUSTOM ? <Badge tone="ok">Kullanımda</Badge> : <Badge>Kullanılmıyor</Badge>
+          }
+        />
+        <label htmlFor="custom-system-prompt" className="sr-only">
+          Özel sistem istemi
+        </label>
+        <Textarea
+          ref={editorRef}
+          id="custom-system-prompt"
+          rows={12}
+          value={prompt}
+          onChange={(e) => {
+            setPrompt(e.target.value);
+            setPromptError(null);
+          }}
+          aria-invalid={promptError ? true : undefined}
+          aria-describedby="custom-system-prompt-hint"
+          placeholder="Sen, kullanıcının yüklediği belgelere dayanarak soruları yanıtlayan bir asistansın…"
+          className="font-mono text-xs leading-relaxed"
+        />
+        <div id="custom-system-prompt-hint" className="mt-1 space-y-1 text-xs text-muted">
+          <p className="flex flex-wrap justify-between gap-2">
+            <span>
+              Kaynak numarası kuralını (“her bilginin ardından [1], [2] yaz”) kendiniz yazmazsanız
+              kaynak doğrulama boş döner.
+            </span>
+            <span className={prompt.length > maxLength ? "text-danger" : undefined}>
+              {prompt.length}/{maxLength}
+            </span>
+          </p>
+          {promptError && (
+            <p role="alert" className="text-danger">
+              {promptError}
+            </p>
+          )}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+          <Button
+            variant="ghost"
+            disabled={busy !== null || (!savedPrompt && !prompt)}
+            loading={busy === "clear"}
+            onClick={() =>
+              void save("clear", { custom_system_prompt: null }, "Özel sistem istemi temizlendi")
+            }
+          >
+            Temizle
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={busy !== null || !dirty}
+            loading={busy === "save"}
+            onClick={() => {
+              if (!validPrompt()) return;
+              void save(
+                "save",
+                { custom_system_prompt: prompt.trim() ? prompt : null },
+                "Özel sistem istemi kaydedildi",
+              );
+            }}
+          >
+            Kaydet
+          </Button>
+          <Button
+            variant="primary"
+            disabled={busy !== null || !prompt.trim() || (!dirty && activeTemplate === CUSTOM)}
+            loading={busy === "save-use"}
+            onClick={() => {
+              if (!validPrompt()) return;
+              void save(
+                "save-use",
+                { custom_system_prompt: prompt, template: CUSTOM },
+                "Özel şablon kaydedildi ve varsayılan yapıldı",
+              );
+            }}
+          >
+            Kaydet ve varsayılan yap
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}

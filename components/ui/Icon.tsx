@@ -29,6 +29,21 @@ const PATHS = {
   copy: "M9 9h11v11H9V9zM5 15H4V4h11v1",
   stop: "M7 7h10v10H7z",
   send: "M4 12l16-8-6 16-3-7-7-1z",
+  thumbUp:
+    "M7 11v9H4v-9h3zm0 0l4-7a2 2 0 0 1 2 2v4h5.5a1.5 1.5 0 0 1 1.5 1.8l-1.2 6a1.5 1.5 0 0 1-1.5 1.2H7",
+  thumbDown:
+    "M7 13V4H4v9h3zm0 0l4 7a2 2 0 0 0 2-2v-4h5.5a1.5 1.5 0 0 0 1.5-1.8l-1.2-6A1.5 1.5 0 0 0 17.3 4H7",
+  refresh: "M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4",
+  edit: "M4 20h4L19 9l-4-4L4 16v4zm9-13l4 4",
+  pin: "M9 4h6l-1 6 3 3H7l3-3-1-6zm3 9v7",
+  archive: "M3 5h18v4H3V5zm2 4v10h14V9M10 13h4",
+  download: "M12 4v12m0 0l-5-5m5 5l5-5M4 20h16",
+  more: "M5.5 12h1M11.5 12h1M17.5 12h1",
+  sparkles: "M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8L12 4zM19 3v3m-1.5-1.5h3",
+  sliders: "M4 7h10m4 0h2M4 17h4m4 0h8M14 5v4M8 15v4",
+  cpu: "M7 7h10v10H7V7zm3 3h4v4h-4v-4zM10 3v4m4-4v4m-4 10v4m4-4v4M3 10h4m-4 4h4m10-4h4m-4 4h4",
+  external: "M14 4h6v6m0-6l-9 9M10 6H5v13h13v-5",
+  undo: "M8 6L4 10l4 4M4 10h10a5 5 0 0 1 0 10h-3",
 } as const;
 
 export type IconName = keyof typeof PATHS;

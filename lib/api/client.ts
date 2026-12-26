@@ -11,12 +11,23 @@ export const API_URL = (
 /** status 0: backend'e hiç ulaşılamadı (ağ hatası). */
 export class ApiError extends Error {
   status: number;
+  /** Backend hata kodu verdiyse (ör. model uç noktaları: "model_too_large"). */
+  code?: string;
+  /** Hata gövdesindeki ham `detail` değeri (alan düzeyinde ayrıştırma için). */
+  detail?: unknown;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, extra?: { code?: string; detail?: unknown }) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = extra?.code;
+    this.detail = extra?.detail;
   }
+}
+
+/** Hata bir ApiError ise ve kodu taşıyorsa onu döndürür. */
+export function errorCode(err: unknown): string | undefined {
+  return err instanceof ApiError ? err.code : undefined;
 }
 
 export function isAbortError(err: unknown): boolean {
@@ -38,6 +49,11 @@ export function errorMessage(err: unknown): string {
 /** FastAPI hata gövdesinden okunabilir bir mesaj çıkarır. */
 function detailToMessage(detail: unknown): string | null {
   if (typeof detail === "string" && detail) return detail;
+  // Model uç noktaları: { message: "...", code: "..." }
+  if (detail && typeof detail === "object" && !Array.isArray(detail) && "message" in detail) {
+    const message = (detail as { message: unknown }).message;
+    if (typeof message === "string" && message) return message;
+  }
   // Doğrulama hataları: [{ loc: [...], msg: "..." }, ...]
   if (Array.isArray(detail)) {
     const parts = detail
@@ -54,15 +70,22 @@ function detailToMessage(detail: unknown): string | null {
 
 async function errorFromResponse(res: Response): Promise<ApiError> {
   let message = `İstek başarısız oldu (HTTP ${res.status})`;
+  let detail: unknown;
+  let code: string | undefined;
   try {
     const body: unknown = await res.json();
     if (body && typeof body === "object" && "detail" in body) {
-      message = detailToMessage((body as { detail: unknown }).detail) ?? message;
+      detail = (body as { detail: unknown }).detail;
+      message = detailToMessage(detail) ?? message;
+      if (detail && typeof detail === "object" && "code" in detail) {
+        const raw = (detail as { code: unknown }).code;
+        if (typeof raw === "string") code = raw;
+      }
     }
   } catch {
     // gövde JSON değil; genel mesaj kalır
   }
-  return new ApiError(res.status, message);
+  return new ApiError(res.status, message, { code, detail });
 }
 
 /** Ham istek. Başarısız yanıtlarda ApiError fırlatır. */

@@ -1,4 +1,6 @@
-import { Badge, Card } from "@/components/ui";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Badge, Card, Icon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { SearchResult } from "@/lib/api";
 import { highlight } from "./highlight";
@@ -31,29 +33,71 @@ const ORIGIN_EDGE: Record<Origin, string> = {
 
 const ORIGIN_TONE = { both: "ok", vector: "accent", keyword: "warn", unknown: "neutral" } as const;
 
-function RankBadge({ label, rank }: { label: string; rank: number | null }) {
+function formatScore(value: number | null | undefined, digits = 4): string {
+  return typeof value === "number" ? value.toFixed(digits) : "-";
+}
+
+/** Sıra farkı göstergesi: pozitif değer parçanın yukarı çıktığı anlamına gelir. */
+export function RankDelta({ delta, title }: { delta: number; title?: string }) {
+  if (delta === 0) {
+    return (
+      <span className="text-muted" title={title}>
+        = <span className="sr-only">sıra değişmedi</span>
+      </span>
+    );
+  }
+  const up = delta > 0;
   return (
-    <Badge
-      tone="neutral"
-      className={cn("font-mono", rank == null && "text-muted line-through opacity-60")}
-      title={rank == null ? `${label} aramasında bulunmadı` : `${label} aramasındaki sıra`}
-    >
-      {label} {rank == null ? "yok" : `#${rank}`}
-    </Badge>
+    <span className={cn("font-semibold", up ? "text-ok" : "text-danger")} title={title}>
+      <span aria-hidden="true">{up ? "↑" : "↓"}</span>
+      {Math.abs(delta)}
+      <span className="sr-only">{up ? " sıra yükseldi" : " sıra düştü"}</span>
+    </span>
   );
 }
+
+function Score({ label, title, children, dim }: { label: string; title: string; children: ReactNode; dim?: boolean }) {
+  return (
+    <div className={cn("flex items-baseline gap-1.5", dim && "opacity-55")} title={title}>
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-mono tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+/** Karşılaştırmada parçanın öteki yapılandırmadaki durumu. */
+export type CompareMark = {
+  /** Öteki yapılandırmanın adı, ör. "B". */
+  otherLabel: string;
+  /** Öteki listedeki sıra; parça orada yoksa null. */
+  otherRank: number | null;
+};
 
 export default function ResultCard({
   rank,
   result,
   terms,
+  fusionRank,
+  compare,
+  compact = false,
 }: {
   rank: number;
   result: SearchResult;
   terms: string[];
+  /**
+   * Parçanın, dönen parçalar arasında RRF puanına göre sırası. Reranker
+   * uygulandıysa `rank` ile farkı sıra değişimini verir.
+   */
+  fusionRank?: number | null;
+  compare?: CompareMark;
+  /** Yan yana karşılaştırmada: metin kutusu sınırlı yükseklikte. */
+  compact?: boolean;
 }) {
   const origin = originOf(result);
   const label = ORIGIN_LABEL[origin];
+  const reranked = result.rerank_rank != null || result.rerank_score != null;
+  const explorerHref = `/documents/${result.document_id}?chunk=${result.id}`;
+
   return (
     <Card padded={false} className={cn("border-l-4", ORIGIN_EDGE[origin])}>
       <article aria-label={`${rank}. sonuç: ${result.filename}`}>
@@ -63,20 +107,92 @@ export default function ResultCard({
           </span>
           <div className="min-w-0 flex-1">
             <span className="font-medium break-all">{result.filename}</span>
-            {result.page != null && (
-              <span className="ml-2 text-xs text-muted">sayfa {result.page}</span>
-            )}
+            {result.page != null && <span className="ml-2 text-xs text-muted">sayfa {result.page}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            {compare &&
+              (compare.otherRank == null ? (
+                <Badge tone="warn" title={`Bu parça ${compare.otherLabel} sonuçlarında yok`}>
+                  Yalnızca burada
+                </Badge>
+              ) : (
+                <Badge
+                  tone="ok"
+                  title={`Bu parça ${compare.otherLabel} sonuçlarında ${compare.otherRank}. sırada`}
+                >
+                  Ortak · {compare.otherLabel} #{compare.otherRank}{" "}
+                  <RankDelta delta={compare.otherRank - rank} />
+                </Badge>
+              ))}
             {label && <Badge tone={ORIGIN_TONE[origin]}>{label}</Badge>}
-            <RankBadge label="Vektör" rank={result.vector_rank ?? null} />
-            <RankBadge label="Kelime" rank={result.keyword_rank ?? null} />
-            <Badge tone="neutral" className="font-mono" title="Birleşik (RRF) puan">
-              puan {typeof result.score === "number" ? result.score.toFixed(4) : "-"}
-            </Badge>
+            <Link
+              href={explorerHref}
+              title="Parçayı belge içinde, parça gezgininde aç"
+              className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-accent hover:underline"
+            >
+              <Icon name="layers" size={13} />
+              Parça gezgini
+            </Link>
           </div>
         </header>
-        <p className="px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-wrap">
+
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line bg-panel px-4 py-2 text-xs">
+          <Score
+            label="Vektör"
+            title="Vektör aramasındaki sıra ve kosinüs benzerliği"
+            dim={result.vector_rank == null}
+          >
+            {result.vector_rank == null
+              ? "yok"
+              : `#${result.vector_rank} · ${formatScore(result.vector_score, 3)}`}
+          </Score>
+          <Score
+            label="Kelime"
+            title="Anahtar kelime aramasındaki sıra ve ham puan (ts_rank_cd ya da BM25)"
+            dim={result.keyword_rank == null}
+          >
+            {result.keyword_rank == null
+              ? "yok"
+              : `#${result.keyword_rank} · ${formatScore(result.keyword_score, 3)}`}
+          </Score>
+          <Score label="RRF" title="Birleştirme (RRF) puanı">
+            {formatScore(result.score)}
+            {reranked && fusionRank != null && <span className="text-muted"> (#{fusionRank})</span>}
+          </Score>
+          <Score
+            label="Rerank"
+            title="Cross-encoder ilgililik puanı (0–1) ve reranker sonrası sıra"
+            dim={!reranked}
+          >
+            {reranked ? (
+              <>
+                {formatScore(result.rerank_score, 3)}
+                {result.rerank_rank != null && ` · #${result.rerank_rank}`}
+              </>
+            ) : (
+              "uygulanmadı"
+            )}
+          </Score>
+          {reranked && fusionRank != null && (
+            <Score
+              label="Sıra değişimi"
+              title="Dönen parçalar içinde RRF puanına göre sıradan reranker sonrası sıraya"
+            >
+              #{fusionRank} → #{rank} <RankDelta delta={fusionRank - rank} />
+            </Score>
+          )}
+          <Score label="id" title="Parça kimliği">
+            {result.id}
+          </Score>
+        </dl>
+
+        <p
+          tabIndex={compact ? 0 : undefined}
+          className={cn(
+            "px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-wrap",
+            compact && "max-h-44 overflow-y-auto",
+          )}
+        >
           {highlight(result.content, terms)}
         </p>
       </article>

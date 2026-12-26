@@ -5,13 +5,18 @@ import { Button, Icon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { ACCEPTED_EXTENSIONS } from "@/lib/api";
 
-/** Dosya seçme düğmesi ve sürükle-bırak alanı. Uzantı denetimini çağıran yapar. */
+/** Dosya seçme düğmesi ve sürükle-bırak alanı. Uzantı ve boyut denetimini çağıran yapar. */
 export default function UploadDropzone({
   uploading,
   onFiles,
+  extensions = ACCEPTED_EXTENSIONS,
+  maxUploadMb,
 }: {
   uploading: boolean;
   onFiles: (files: File[]) => void;
+  /** Kabul edilen uzantılar, noktalı (".pdf"). */
+  extensions?: readonly string[];
+  maxUploadMb?: number;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -20,7 +25,7 @@ export default function UploadDropzone({
     <div
       onDragOver={(e) => {
         e.preventDefault();
-        setDragging(true);
+        if (!uploading) setDragging(true);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
@@ -28,6 +33,7 @@ export default function UploadDropzone({
       onDrop={(e) => {
         e.preventDefault();
         setDragging(false);
+        if (uploading) return;
         const files = Array.from(e.dataTransfer.files);
         if (files.length) onFiles(files);
       }}
@@ -44,14 +50,19 @@ export default function UploadDropzone({
           {dragging ? "Yüklemek için bırakın" : "Dosyaları buraya sürükleyin ya da seçin"}
         </p>
         <p className="mt-0.5 text-xs text-muted">
-          PDF, DOCX, TXT, MD ve görseller (OCR). Birden çok dosya seçilebilir.
+          PDF, DOCX, PPTX, XLSX, CSV, HTML, EPUB, EML, TXT, MD ve görseller (OCR). Birden çok dosya
+          seçilebilir{maxUploadMb ? `; dosya başına en çok ${maxUploadMb} MB` : ""}.
+        </p>
+        <p className="mt-0.5 text-xs break-words text-muted">
+          <span className="sr-only">Kabul edilen uzantılar: </span>
+          {extensions.join(" ")}
         </p>
       </div>
       <input
         ref={inputRef}
         type="file"
         multiple
-        accept={ACCEPTED_EXTENSIONS.join(",")}
+        accept={extensions.join(",")}
         className="hidden"
         aria-hidden="true"
         tabIndex={-1}

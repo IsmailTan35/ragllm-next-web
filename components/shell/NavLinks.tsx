@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { isNavItemActive, NAV_ITEMS } from "@/lib/nav";
 
-/** lib/nav.ts içindeki öğeleri listeler; etkin sayfayı aria-current ile işaretler. */
-export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+type NavLinksProps = { onNavigate?: () => void };
+
+/** Bağlantı listesi. `pathname` null ise (statik kabuk) hiçbir öğe etkin işaretlenmez. */
+function NavList({ pathname, onNavigate }: NavLinksProps & { pathname: string | null }) {
   return (
     <ul className="space-y-0.5">
       {NAV_ITEMS.map((item) => {
-        const active = isNavItemActive(item, pathname);
+        const active = pathname != null && isNavItemActive(item, pathname);
         return (
           <li key={item.href}>
             <Link
@@ -31,5 +33,24 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
         );
       })}
     </ul>
+  );
+}
+
+function ActiveNavList({ onNavigate }: NavLinksProps) {
+  return <NavList pathname={usePathname()} onNavigate={onNavigate} />;
+}
+
+/**
+ * lib/nav.ts içindeki öğeleri listeler; etkin sayfayı aria-current ile işaretler.
+ *
+ * `usePathname` dinamik yollarda (`/traces/[id]` gibi) ancak istek anında bilinir;
+ * `cacheComponents` açıkken Suspense dışında okunursa sayfa önceden üretilemez.
+ * Bu yüzden statik kabuğa etkin işareti olmayan liste girer, etkin öğe sonradan işaretlenir.
+ */
+export function NavLinks({ onNavigate }: NavLinksProps) {
+  return (
+    <Suspense fallback={<NavList pathname={null} onNavigate={onNavigate} />}>
+      <ActiveNavList onNavigate={onNavigate} />
+    </Suspense>
   );
 }

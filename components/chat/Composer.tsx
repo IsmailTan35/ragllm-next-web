@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 
 const MAX_LENGTH = 4000;
@@ -10,11 +10,15 @@ export default function Composer({
   disabled = false,
   onSend,
   onStop,
+  footer,
 }: {
   streaming: boolean;
   disabled?: boolean;
-  onSend: (text: string) => void;
+  /** false dönerse (ör. seçeneklerde geçersiz değer) metin kutuda kalır. */
+  onSend: (text: string) => boolean | void;
   onStop: () => void;
+  /** Kutunun altındaki ipucu satırına eklenen içerik (ör. etkin seçenekler). */
+  footer?: ReactNode;
 }) {
   const [text, setText] = useState("");
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -22,7 +26,7 @@ export default function Composer({
 
   const submit = () => {
     if (!canSend) return;
-    onSend(text.trim());
+    if (onSend(text.trim()) === false) return;
     setText("");
     if (areaRef.current) areaRef.current.style.height = "auto";
   };
@@ -57,7 +61,7 @@ export default function Composer({
           className="max-h-[200px] min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none placeholder:text-muted"
         />
         {streaming ? (
-          <Button variant="danger" icon="stop" onClick={onStop}>
+          <Button variant="danger" icon="stop" onClick={onStop} aria-label="Cevap üretimini durdur">
             Durdur
           </Button>
         ) : (
@@ -66,8 +70,9 @@ export default function Composer({
           </Button>
         )}
       </div>
-      <p className="mt-1.5 text-center text-xs text-muted">
-        Enter gönderir, Shift+Enter satır atlar
+      <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-muted">
+        <span>Enter gönderir, Shift+Enter satır atlar</span>
+        {footer}
       </p>
     </form>
   );
