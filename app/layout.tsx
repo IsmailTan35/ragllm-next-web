@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AppShell } from "@/components/shell";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,17 +15,26 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RagLLM",
+  title: { default: "RagLLM", template: "%s · RagLLM" },
   description: "Belgelerinizle yerelde çalışan soru-cevap arayüzü",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // data-theme'i ilk boyamadan önce satır içi betik yazar; bu yüzden
+    // suppressHydrationWarning gerekir (bkz. lib/theme.ts).
     <html
       lang="tr"
+      data-theme="light"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="h-full">{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="h-full overflow-hidden">
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }

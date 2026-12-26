@@ -1,0 +1,151 @@
+/**
+ * Backend ile konuşan ortak katman: temel adres, hata türü, JSON istekleri
+ * ve NDJSON akışı. Alan dosyaları (documents.ts, chat.ts ...) yalnızca
+ * buradaki yardımcıları kullanır; doğrudan fetch çağırmaz.
+ */
+
+export const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+).replace(/\/+$/, "");
+
+/** status 0: backend'e hiç ulaşılamadı (ağ hatası). */
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function isAbortError(err: unknown): boolean {
+  return err instanceof DOMException && err.name === "AbortError";
+}
+
+export function isNetworkError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 0;
+}
+
+export function isNotFound(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 404;
+}
+
+export function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "Beklenmeyen bir hata oluştu";
+}
+
+/** FastAPI hata gövdesinden okunabilir bir mesaj çıkarır. */
+function detailToMessage(detail: unknown): string | null {
+  if (typeof detail === "string" && detail) return detail;
+  // Doğrulama hataları: [{ loc: [...], msg: "..." }, ...]
+  if (Array.isArray(detail)) {
+    const parts = detail
+      .map((item) =>
+        item && typeof item === "object" && "msg" in item
+          ? String((item as { msg: unknown }).msg)
+          : null,
+      )
+      .filter(Boolean);
+    if (parts.length) return parts.join("; ");
+  }
+  return null;
+}
+
+async function errorFromResponse(res: Response): Promise<ApiError> {
+  let message = `İstek başarısız oldu (HTTP ${res.status})`;
+  try {
+    const body: unknown = await res.json();
+    if (body && typeof body === "object" && "detail" in body) {
+      message = detailToMessage((body as { detail: unknown }).detail) ?? message;
+    }
+  } catch {
+    // gövde JSON değil; genel mesaj kalır
+  }
+  return new ApiError(res.status, message);
+}
+
+/** Ham istek. Başarısız yanıtlarda ApiError fırlatır. */
+export async function request(path: string, init?: RequestInit): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    throw new ApiError(0, `Sunucuya ulaşılamıyor (${API_URL})`);
+  }
+  if (!res.ok) throw await errorFromResponse(res);
+  return res;
+}
+
+export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await request(path, init);
+  return (await res.json()) as T;
+}
+
+/** JSON gövdeli istek (varsayılan POST) ve JSON yanıt. */
+export function sendJson<T>(
+  path: string,
+  body: unknown,
+  init?: Omit<RequestInit, "body">,
+): Promise<T> {
+  return getJson<T>(path, {
+    method: "POST",
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Yanıt gövdesi beklenmeyen istek (ör. DELETE → 204). */
+export async function sendVoid(path: string, init?: RequestInit): Promise<void> {
+  await request(path, init);
+}
+
+/**
+ * NDJSON akışını okur ve her satırı sırayla `onEvent`'e verir. Akış bitince
+ * döner; `signal` ile kesilirse AbortError fırlatır. Bozuk satırlar atlanır.
+ */
+export async function streamNdjson<T>(
+  path: string,
+  init: RequestInit,
+  onEvent: (event: T) => void,
+): Promise<void> {
+  const res = await request(path, init);
+  if (!res.body) throw new ApiError(0, "Sunucudan akış alınamadı");
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  const emit = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let event: T;
+    try {
+      event = JSON.parse(trimmed) as T;
+    } catch {
+      return;
+    }
+    onEvent(event);
+  };
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let newline: number;
+    while ((newline = buffer.indexOf("\n")) >= 0) {
+      emit(buffer.slice(0, newline));
+      buffer = buffer.slice(newline + 1);
+    }
+  }
+  emit(buffer + decoder.decode());
+}
+
+/** Bir isteğin tarayıcıda ölçülen süresini (ms) sonucuyla birlikte döndürür. */
+export async function timed<T>(run: () => Promise<T>): Promise<{ value: T; durationMs: number }> {
+  const started = performance.now();
+  const value = await run();
+  return { value, durationMs: performance.now() - started };
+}

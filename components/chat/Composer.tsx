@@ -1,21 +1,24 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui";
 
 const MAX_LENGTH = 4000;
 
 export default function Composer({
   streaming,
+  disabled = false,
   onSend,
   onStop,
 }: {
   streaming: boolean;
+  disabled?: boolean;
   onSend: (text: string) => void;
   onStop: () => void;
 }) {
   const [text, setText] = useState("");
   const areaRef = useRef<HTMLTextAreaElement>(null);
-  const canSend = !streaming && text.trim().length > 0;
+  const canSend = !streaming && !disabled && text.trim().length > 0;
 
   const submit = () => {
     if (!canSend) return;
@@ -54,21 +57,13 @@ export default function Composer({
           className="max-h-[200px] min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none placeholder:text-muted"
         />
         {streaming ? (
-          <button
-            type="button"
-            onClick={onStop}
-            className="h-9 shrink-0 rounded-lg border border-danger px-4 text-sm font-medium text-danger hover:bg-danger/10"
-          >
+          <Button variant="danger" icon="stop" onClick={onStop}>
             Durdur
-          </button>
+          </Button>
         ) : (
-          <button
-            type="submit"
-            disabled={!canSend}
-            className="h-9 shrink-0 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-40"
-          >
+          <Button type="submit" variant="primary" icon="send" disabled={!canSend}>
             Gönder
-          </button>
+          </Button>
         )}
       </div>
       <p className="mt-1.5 text-center text-xs text-muted">
