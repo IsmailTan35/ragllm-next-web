@@ -45,7 +45,7 @@ import {
   runHref,
 } from "./shared";
 
-/** Sayım olan (0–1 aralığında olmayan) metrikler tam sayı gösterilir. */
+/** Metrics that are counts (not in the 0–1 range) are shown as integers. */
 const COUNT_METRICS = new Set([
   "answers.answerable",
   "answers.unanswerable",
@@ -212,7 +212,7 @@ export default function CompareTab({
   const comparison = ready && result?.key === key ? result.data : null;
   const compareError = ready && error?.key === key ? error.message : null;
 
-  // Seçilebilir çalıştırmalar: sonucu olanlar. Adresten gelen kimlik listede yoksa yine de gösterilir.
+  // Selectable runs: those with results. An id coming from the URL is still shown even if it is not in the list.
   const selectable = (runs ?? []).filter((run) => run.summary != null);
   const optionLabel = (run: EvalRun) =>
     `${run.name} · ${run.dataset_name ?? "silinmiş küme"} · ${formatDateTime(run.created_at)}`;

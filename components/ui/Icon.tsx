@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** 24x24 çizgi simgeler. Yeni simge için buraya bir satır ekleyin. */
+/** 24x24 line icons. Add a line here for a new icon. */
 const PATHS = {
   chat: "M4 5h16v11H9l-5 4V5z",
   file: "M6 3h8l4 4v14H6V3zm8 0v4h4M9 12h6M9 16h6",

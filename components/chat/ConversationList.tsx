@@ -24,24 +24,24 @@ import {
 const SEARCH_DEBOUNCE_MS = 300;
 const MIN_QUERY = 2;
 
-/** Kenar çubuğunun ChatView'a bildirdiği sohbet işlemleri. */
+/** Conversation actions the sidebar reports to ChatView. */
 export type ConversationActions = {
-  /** Başarılıysa true. */
+  /** true on success. */
   rename: (id: string, title: string) => Promise<boolean>;
   setPinned: (id: string, pinned: boolean) => void;
   setArchived: (id: string, archived: boolean) => void;
-  /** İlk mesajdan LLM ile başlık üretir. */
+  /** Generates a title from the first message with the LLM. */
   generateTitle: (id: string) => void;
   exportAs: (id: string, format: ExportFormat) => void;
   remove: (id: string) => void;
 };
 
-/** Backend aramayı alt dize olarak yapar; vurgulama da aynı biçimde (büyük/küçük harf ayırmadan). */
+/** The backend searches by substring; highlighting works the same way (case-insensitive). */
 function highlightNeedle(text: string, needle: string): ReactNode {
   if (!needle) return text;
   const lowerText = text.toLocaleLowerCase("tr");
   const lowerNeedle = needle.toLocaleLowerCase("tr");
-  // Türkçe küçültme dizenin uzunluğunu değiştirebilir (İ → i̇); o durumda vurgulama atlanır.
+  // Turkish lowercasing can change the string's length (İ → i̇); highlighting is skipped in that case.
   if (lowerText.length !== text.length) return text;
   const parts: ReactNode[] = [];
   let from = 0;
@@ -57,7 +57,7 @@ function highlightNeedle(text: string, needle: string): ReactNode {
   return parts;
 }
 
-/** Değiştirici tuşla tıklama (yeni sekme vb.) tarayıcıya kalsın; düz tıklama uygulama içinde açar. */
+/** Leave modifier-key clicks (new tab etc.) to the browser; a plain click opens inside the app. */
 function plainClick(e: MouseEvent<HTMLAnchorElement>): boolean {
   return !(e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0);
 }
@@ -102,9 +102,9 @@ function RenameInput({
 }
 
 /**
- * Sohbet geçmişi: yeni sohbet, arama (başlık ve mesaj metni), arşiv görünümü
- * ve her sohbet için eylem menüsü (sabitle, yeniden adlandır, başlık üret,
- * arşivle, dışa aktar, sil).
+ * Conversation history: new conversation, search (title and message text),
+ * archive view and a per-conversation action menu (pin, rename, generate
+ * title, archive, export, delete).
  */
 export default function ConversationList({
   conversations,
@@ -120,9 +120,9 @@ export default function ConversationList({
   conversations: Conversation[];
   activeId: string | null;
   loading: boolean;
-  /** true: yalnızca arşivlenen sohbetler listeleniyor. */
+  /** true: only archived conversations are listed. */
   archivedView: boolean;
-  /** Üzerinde işlem süren sohbet (ör. başlık üretiliyor). */
+  /** The conversation with an operation in progress (e.g. a title is being generated). */
   busyId: string | null;
   onToggleArchived: (archived: boolean) => void;
   onNewChat: () => void;

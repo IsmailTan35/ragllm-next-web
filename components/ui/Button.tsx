@@ -19,7 +19,7 @@ const SIZES: Record<ButtonSize, string> = {
   md: "h-9 gap-2 px-3.5 text-sm",
 };
 
-/** Düğme görünümünü başka öğelere (ör. bağlantı) uygulamak için. */
+/** For applying the button look to other elements (e.g. a link). */
 export function buttonClasses(
   variant: ButtonVariant = "secondary",
   size: ButtonSize = "md",
@@ -65,7 +65,7 @@ export function Button({
   );
 }
 
-/** Düğme görünümlü uygulama içi bağlantı. */
+/** In-app link that looks like a button. */
 export function ButtonLink({
   variant,
   size,

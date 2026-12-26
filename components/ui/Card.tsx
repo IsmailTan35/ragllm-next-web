@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-/** Kenarlıklı içerik kutusu. */
+/** Bordered content box. */
 export function Card({
   padded = true,
   className,

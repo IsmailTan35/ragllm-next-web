@@ -54,7 +54,7 @@ function ReindexForm({
   );
 }
 
-/** Parçalama ayarlarını seçerek yeniden indeksleme penceresi (tek belge ya da toplu). */
+/** Reindex dialog with a choice of chunking settings (single document or bulk). */
 export function ReindexDialog({
   open,
   title,
@@ -67,7 +67,7 @@ export function ReindexDialog({
 }: {
   open: boolean;
   title: string;
-  /** Formun başlangıç değerleri: belgenin mevcut ayarı ya da varsayılanlar. */
+  /** Initial values of the form: the document's current setting or the defaults. */
   initial: ChunkingSettings;
   options: IngestOptions;
   busy: boolean;
@@ -77,7 +77,7 @@ export function ReindexDialog({
 }) {
   return (
     <Dialog open={open} onClose={busy ? () => {} : onClose} title={title}>
-      {/* Dialog içeriği yalnızca açıkken bağlanır; form her açılışta baştan kurulur. */}
+      {/* The dialog content is mounted only while open; the form is rebuilt from scratch on every open. */}
       <ReindexForm
         initial={initial}
         options={options}
@@ -139,7 +139,7 @@ function MoveForm({
   );
 }
 
-/** Belgeleri başka bir koleksiyona taşıma penceresi. */
+/** Dialog for moving documents to another collection. */
 export function MoveDialog({
   open,
   title,
@@ -152,7 +152,7 @@ export function MoveDialog({
   open: boolean;
   title: string;
   collections: Collection[];
-  /** Belgelerin şu anki koleksiyonu (biliniyorsa listeden çıkarılır). */
+  /** The documents' current collection (removed from the list if known). */
   currentId?: string;
   busy: boolean;
   onSubmit: (collectionId: string) => void;

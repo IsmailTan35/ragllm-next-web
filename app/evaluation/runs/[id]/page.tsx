@@ -4,8 +4,8 @@ import RunDetailView from "@/components/evaluation/RunDetailView";
 
 export const metadata: Metadata = { title: "Çalıştırma" };
 
-// Dinamik [id] parametresi istek anında bilinir (cacheComponents açık);
-// useParams okuyan bileşen Suspense içinde olmalı.
+// The dynamic [id] parameter is known at request time (cacheComponents is on);
+// the component reading useParams must be inside Suspense.
 export default function EvaluationRunPage() {
   return (
     <Suspense fallback={null}>

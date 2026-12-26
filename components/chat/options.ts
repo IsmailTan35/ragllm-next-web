@@ -2,17 +2,17 @@ import { isEmptyDraft, parseDraft, type FieldDraft } from "@/components/settings
 import type { ChatOverrides, SettingsSection } from "@/lib/api";
 
 /**
- * İstek başına seçenekler: sohbet ekranındaki panelde seçilir, tarayıcıda
- * saklanır ve gönderilen her soruya (yeniden üretme ve düzenleme dahil)
- * eklenir. Boş bırakılan alan isteğe hiç yazılmaz; o alan için sohbetin kalıcı
- * seçenekleri ve çalışma zamanı ayarları geçerli olur.
+ * Per-request options: chosen in the panel on the chat screen, stored in the
+ * browser and added to every question sent (including regenerate and edit).
+ * A field left empty is not written to the request at all; for that field the
+ * conversation's persistent options and the runtime settings apply.
  */
 export type ChatOptionsState = {
-  /** `options` (RagOptions) alan taslakları. */
+  /** `options` (RagOptions) field drafts. */
   rag: Record<string, FieldDraft>;
-  /** `generation` alan taslakları. */
+  /** `generation` field drafts. */
   generation: Record<string, FieldDraft>;
-  /** Koleksiyon filtresi: gönderirken `options.document_ids` listesine çevrilir. */
+  /** Collection filter: converted to the `options.document_ids` list when sending. */
   collections: string[];
 };
 
@@ -24,7 +24,7 @@ function isDraftRecord(value: unknown): value is Record<string, FieldDraft> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-/** localStorage'dan gelen değeri güvenli biçime getirir (eski ya da bozuk kayıtlar için). */
+/** Normalizes the value read from localStorage into a safe shape (for old or corrupt records). */
 export function normalizeChatOptions(raw: unknown): ChatOptionsState {
   if (!raw || typeof raw !== "object") return EMPTY_CHAT_OPTIONS;
   const value = raw as Partial<ChatOptionsState>;
@@ -36,8 +36,8 @@ export function normalizeChatOptions(raw: unknown): ChatOptionsState {
 }
 
 /**
- * Backend şemayı vermediğinde (eski sürüm ya da erişilemiyor) kullanılan en
- * küçük alan listesi; adlar ve sınırlar docs/api/chat.md ile aynıdır.
+ * Minimal field list used when the backend does not provide the schema (old
+ * version or unreachable); names and limits match docs/api/chat.md.
  */
 export const FALLBACK_SECTIONS: SettingsSection[] = [
   {
@@ -79,7 +79,7 @@ export const FALLBACK_SECTIONS: SettingsSection[] = [
   },
 ];
 
-/** Panelin üst kısmında, açıklamalarıyla gösterilen alanlar; gerisi "gelişmiş" altında. */
+/** Fields shown at the top of the panel with their descriptions; the rest go under "advanced". */
 export const PRIMARY_FIELDS: Record<string, string[]> = {
   rag: ["model", "mode", "top_k", "document_ids"],
   generation: ["template", "custom_system_prompt", "followups", "followup_count"],
@@ -93,7 +93,7 @@ function draftsFor(state: ChatOptionsState, section: SettingsSection): Record<st
   return section.request_field === "options" ? state.rag : state.generation;
 }
 
-/** Etkin (boş olmayan) seçenek sayısı; düğmedeki rozet için. */
+/** Number of active (non-empty) options; for the badge on the button. */
 export function countActiveOptions(state: ChatOptionsState, sections: SettingsSection[]): number {
   let count = state.collections.length > 0 ? 1 : 0;
   for (const section of requestSections(sections)) {
@@ -107,12 +107,12 @@ export function countActiveOptions(state: ChatOptionsState, sections: SettingsSe
 
 export type BuiltOverrides =
   | { ok: true; overrides: ChatOverrides }
-  /** Anahtar: "rag.top_k" / "generation.max_tokens". */
+  /** Key: "rag.top_k" / "generation.max_tokens". */
   | { ok: false; errors: Record<string, string> };
 
 /**
- * Taslakları istek gövdesindeki `options` ve `generation` nesnelerine çevirir.
- * Yalnızca şemada bulunan ve doldurulmuş alanlar yazılır (bilinmeyen alan 422 verir).
+ * Converts the drafts into the `options` and `generation` objects of the request body.
+ * Only fields that exist in the schema and are filled in are written (an unknown field gives 422).
  */
 export function buildOverrides(
   state: ChatOptionsState,

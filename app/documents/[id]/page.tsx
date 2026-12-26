@@ -4,8 +4,8 @@ import DocumentDetailView from "@/components/documents/DocumentDetailView";
 
 export const metadata: Metadata = { title: "Belge ayrıntısı" };
 
-// Belge kimliği (useParams) ve ?chunk=<id> (useSearchParams) istek anında bilinir;
-// cacheComponents açıkken bunları okuyan bileşen Suspense içinde olmalı.
+// The document id (useParams) and ?chunk=<id> (useSearchParams) are known at request time;
+// with cacheComponents on, the component reading them must be inside Suspense.
 export default function DocumentDetailPage() {
   return (
     <Suspense fallback={null}>

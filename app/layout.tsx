@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // data-theme'i ilk boyamadan önce satır içi betik yazar; bu yüzden
-    // suppressHydrationWarning gerekir (bkz. lib/theme.ts).
+    // An inline script writes data-theme before first paint; that is why
+    // suppressHydrationWarning is needed (see lib/theme.ts).
     <html
       lang="tr"
       data-theme="light"

@@ -1,9 +1,9 @@
 import { getJson, request, sendJson, sendVoid } from "./client";
 
 /**
- * Değerlendirme API'si (`/api/evaluation`): veri kümeleri, çalıştırmalar,
- * karşılaştırma, deney matrisi, seçenek şeması ve dışa aktarma.
- * Sözleşme: ragllm-api/docs/api/evaluation.md (tipler koddaki cevaplara göre yazıldı).
+ * Evaluation API (`/api/evaluation`): datasets, runs,
+ * comparison, experiment matrix, options schema and export.
+ * Contract: ragllm-api/docs/api/evaluation.md (types were written from the responses in the code).
  */
 
 const BASE = "/api/evaluation";
@@ -20,11 +20,11 @@ function withQuery(path: string, query?: Query): string {
   return text ? `${path}?${text}` : path;
 }
 
-// ---------------------------------------------------------------- ortak tipler
+// ---------------------------------------------------------------- shared types
 
-/** Oran alanı; ölçülemediyse null gelir. */
+/** Rate field; null if it could not be measured. */
 export type EvalRate = { rate: number; count: number; total: number };
-/** Bir metrik düğümü: oran nesnesi, düz sayı ya da ölçülmedi. */
+/** A metric node: a rate object, a plain number, or not measured. */
 export type EvalMetricValue = EvalRate | number | null | undefined;
 
 export type EvalJson = Record<string, unknown>;
@@ -42,12 +42,12 @@ export function isEvalActive(status: string): boolean {
   return EVAL_ACTIVE_STATUSES.includes(status);
 }
 
-// ---------------------------------------------------------------- seçenekler
+// ---------------------------------------------------------------- options
 
 export type EvalLabeled = { id: string; label: string };
 
 export type EvalOptions = {
-  /** `RagOptions` sınıfının JSON şeması (pydantic). */
+  /** JSON schema of the `RagOptions` class (pydantic). */
   rag_options_schema: EvalJson;
   rag_options_defaults: EvalJson;
   question_types: EvalLabeled[];
@@ -59,7 +59,7 @@ export type EvalOptions = {
 export const getEvalOptions = (signal?: AbortSignal) =>
   getJson<EvalOptions>(`${BASE}/options`, { signal });
 
-// ---------------------------------------------------------------- veri kümeleri
+// ---------------------------------------------------------------- datasets
 
 export type EvalDataset = {
   id: string;
@@ -69,7 +69,7 @@ export type EvalDataset = {
   updated_at: string;
   question_count: number;
   run_count: number;
-  /** Tür → soru sayısı; türü olmayan sorular `untyped` anahtarındadır. */
+  /** Type → question count; questions without a type are under the `untyped` key. */
   type_counts: Record<string, number>;
 };
 
@@ -104,14 +104,14 @@ export const listEvalDatasets = (signal?: AbortSignal) =>
 export const getEvalDataset = (id: string, signal?: AbortSignal) =>
   getJson<EvalDatasetDetail>(`${BASE}/datasets/${encodeURIComponent(id)}`, { signal });
 
-/** 409: aynı ad var (`replace` gerekli); 422: geçersiz satır (mesajda `satır N:`). */
+/** 409: the same name exists (`replace` required); 422: invalid row (`satır N:` in the message). */
 export const importEvalDataset = (body: EvalDatasetImport) =>
   sendJson<EvalDataset>(`${BASE}/datasets/import`, body);
 
 export const deleteEvalDataset = (id: string) =>
   sendVoid(`${BASE}/datasets/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-// ---------------------------------------------------------------- çalıştırmalar
+// ---------------------------------------------------------------- runs
 
 export type EvalRunConfig = {
   with_answers?: boolean;
@@ -124,7 +124,7 @@ export type EvalRunConfig = {
 
 export type EvalProgress = { done: number; total: number; percent: number };
 
-/** Listelerde gösterilen birkaç ana sayı. */
+/** A few headline numbers shown in lists. */
 export type EvalRunSummary = {
   questions: number | null;
   k: number | null;
@@ -142,7 +142,7 @@ export type EvalRunSummary = {
 
 export type EvalLatencyStat = { p50: number; p95: number; mean: number; n: number };
 
-/** Bölüm (arama ya da cevap) metrikleri: alan adı → oran ya da sayı. Yeni alanlar kendiliğinden görünür. */
+/** Section (search or answer) metrics: field name → rate or number. New fields show up automatically. */
 export type EvalMetricSection = Record<string, EvalMetricValue>;
 
 export type EvalTypeBreakdown = {
@@ -178,7 +178,7 @@ export type EvalRun = {
   with_answers: boolean;
   progress: EvalProgress;
   summary: EvalRunSummary | null;
-  /** `GET /runs` listesinde null; `GET /runs/{id}` içinde dolu. */
+  /** null in the `GET /runs` list; populated in `GET /runs/{id}`. */
   metrics: EvalMetrics | null;
   fingerprint: string | null;
   error: string | null;
@@ -217,7 +217,7 @@ export const cancelEvalRun = (id: string) =>
 export const deleteEvalRun = (id: string) =>
   sendVoid(`${BASE}/runs/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-// ---------------------------------------------------------------- sonuçlar
+// ---------------------------------------------------------------- results
 
 export type EvalHit = {
   n: number;
@@ -225,17 +225,17 @@ export type EvalHit = {
   document_id?: string | null;
   filename?: string | null;
   page?: number | null;
-  /** `include_content=false` ile istenirse gelmez. */
+  /** Not returned when requested with `include_content=false`. */
   content?: string;
   score?: number | null;
-  /** Hattın eklediği diğer sayısal alanlar (vector_rank, rerank_score ...). */
+  /** Other numeric fields added by the pipeline (vector_rank, rerank_score ...). */
   [key: string]: unknown;
 };
 
 export type EvalVerdict = {
   verdict: string | null;
   reason?: string | null;
-  /** true: karar hakeme sorulmadan kuralla verildi. */
+  /** true: the verdict was given by a rule without asking the judge. */
   by_rule?: boolean;
   context?: string;
 };
@@ -322,7 +322,7 @@ export const getEvalResults = (id: string, query: EvalResultsQuery = {}, signal?
     { signal },
   );
 
-// ---------------------------------------------------------------- karşılaştırma
+// ---------------------------------------------------------------- comparison
 
 export type EvalChange = "improved" | "regressed" | "same" | null;
 
@@ -343,7 +343,7 @@ export type EvalMetricDelta = {
   base: number | null;
   candidate: number | null;
   delta: number | null;
-  /** true: iyileşme, false: gerileme, null: değişmedi ya da ölçülmedi. */
+  /** true: improvement, false: regression, null: unchanged or not measured. */
   better: boolean | null;
 };
 
@@ -382,11 +382,11 @@ export type EvalComparison = {
   };
 };
 
-/** 409: çalıştırmalardan birinin henüz sonucu yok; 422: aynı çalıştırma iki kez verildi. */
+/** 409: one of the runs has no results yet; 422: the same run was given twice. */
 export const compareEvalRuns = (base: string, candidate: string, signal?: AbortSignal) =>
   getJson<EvalComparison>(withQuery(`${BASE}/compare`, { base, candidate }), { signal });
 
-// ---------------------------------------------------------------- deney matrisi
+// ---------------------------------------------------------------- experiment matrix
 
 export type EvalExperimentSummary = {
   id: string;
@@ -398,7 +398,7 @@ export type EvalExperimentSummary = {
   completed: number;
   active: number;
   skipped: number;
-  /** Başarısız ve iptal edilen çalıştırmaların toplamı. */
+  /** Total of failed and cancelled runs. */
   failed: number;
 };
 
@@ -475,7 +475,7 @@ export const cancelEvalExperiment = (id: string) =>
 export const deleteEvalExperiment = (id: string) =>
   sendVoid(`${BASE}/experiments/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-// ---------------------------------------------------------------- dışa aktarma
+// ---------------------------------------------------------------- export
 
 export type EvalExportFormat = "json" | "markdown";
 
@@ -485,7 +485,7 @@ export type EvalExportTarget =
   | { kind: "compare"; base: string; candidate: string }
   | { kind: "dataset"; id: string };
 
-/** Dışa aktarma adresi ve indirilen dosyanın adı (backend'in verdiği adla aynı). */
+/** Export URL and the name of the downloaded file (same as the name the backend gives). */
 export function evalExportLocation(
   target: EvalExportTarget,
   format: EvalExportFormat,
@@ -520,8 +520,8 @@ export function evalExportLocation(
 }
 
 /**
- * Dışa aktarılan dosyayı indirir. Dosya önce belleğe alınır; böylece backend
- * kapalıyken tarayıcı hata sayfasına gitmez, çağıran hata mesajını gösterebilir.
+ * Downloads the exported file. The file is loaded into memory first; this way, when the
+ * backend is down the browser does not navigate to an error page and the caller can show the error message.
  */
 export async function downloadEvalExport(
   target: EvalExportTarget,
@@ -538,7 +538,7 @@ export async function downloadEvalExport(
     link.click();
     link.remove();
   } finally {
-    // Tarayıcı indirmeyi başlatana kadar adres geçerli kalmalı.
+    // The URL must stay valid until the browser starts the download.
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 }

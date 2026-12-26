@@ -51,8 +51,8 @@ const FORMAT_OPTIONS: ReadonlyArray<{ value: TextFormat; label: string; title: s
 ];
 
 /**
- * Belge ekleme alanı: dosya yükleme (sürükle-bırak, çoklu), URL'den içe
- * aktarma ve metin yapıştırma. "Gelişmiş seçenekler" üç sekme için ortaktır.
+ * Document adding area: file upload (drag-and-drop, multiple), import from
+ * URL and pasting text. "Gelişmiş seçenekler" are shared by the three tabs.
  */
 export default function UploadPanel({
   options,
@@ -61,11 +61,11 @@ export default function UploadPanel({
   initialCollectionId,
   onUploaded,
 }: {
-  /** `GET /api/documents/options` cevabı (ulaşılamadıysa yedek değerler). */
+  /** `GET /api/documents/options` response (fallback values if unreachable). */
   options: IngestOptions;
   collections: Collection[];
   tagSuggestions: string[];
-  /** Listede süzülen koleksiyon; yeni belgeler varsayılan olarak buraya eklenir. */
+  /** The collection filtered in the list; new documents are added here by default. */
   initialCollectionId?: string;
   onUploaded: (documents: UploadedDocument[]) => void;
 }) {
@@ -77,7 +77,7 @@ export default function UploadPanel({
   const [rejected, setRejected] = useState<string[]>([]);
   const [duplicates, setDuplicates] = useState<UploadedDocument[]>([]);
 
-  // Gelişmiş seçenekler. `chunking` null: backend varsayılanları (istekle gönderilmez).
+  // Advanced options. `chunking` null: backend defaults (not sent with the request).
   const [chunking, setChunking] = useState<ChunkingForm | null>(null);
   const [collectionChoice, setCollectionChoice] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
@@ -144,7 +144,7 @@ export default function UploadPanel({
     } catch (err) {
       noteFailure(err);
       toast({ tone: "danger", title: failTitle, description: errorMessage(err) });
-      // Çoklu yüklemede hata öncesi dosyalar kaydedilmiş olabilir.
+      // In a multi-file upload the files before the error may have been saved.
       onUploaded([]);
       return null;
     } finally {
@@ -184,7 +184,7 @@ export default function UploadPanel({
       ],
       "Sayfa içe aktarılamadı",
     );
-    // Kopya çıktıysa alan dolu kalır: kullanıcı kopya davranışını değiştirip yeniden deneyebilir.
+    // If a duplicate came up the field stays filled: the user can change the duplicate behaviour and retry.
     if (added?.some((d) => !d.duplicate)) {
       setUrl("");
       setUrlFilename("");

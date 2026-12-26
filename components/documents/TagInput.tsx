@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 const MAX_TAG_LENGTH = 64;
 const MAX_TAGS = 50;
 
-/** Etiketi listeye ekler: kırpar, büyük/küçük harf farkıyla yineleneni atar (backend ile aynı kural). */
+/** Adds the tag to the list: trims it and drops case-insensitive duplicates (same rule as the backend). */
 export function addTag(tags: string[], raw: string): string[] {
   const tag = raw.trim().slice(0, MAX_TAG_LENGTH);
   if (!tag || tags.length >= MAX_TAGS) return tags;
@@ -17,8 +17,8 @@ export function addTag(tags: string[], raw: string): string[] {
 }
 
 /**
- * Etiket düzenleyici: Enter ya da virgül ekler, boş alanda Backspace son
- * etiketi siler. `suggestions` yazarken öneri olarak sunulur.
+ * Tag editor: Enter or comma adds, Backspace in an empty field deletes the
+ * last tag. `suggestions` are offered as suggestions while typing.
  */
 export function TagInput({
   label,
@@ -29,7 +29,7 @@ export function TagInput({
   placeholder = "Etiket yazıp Enter'a basın",
   className,
 }: {
-  /** Erişilebilir ad. */
+  /** Accessible name. */
   label: string;
   value: string[];
   onChange: (tags: string[]) => void;
@@ -91,7 +91,7 @@ export function TagInput({
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
-            // Boş alanda Enter formu göndersin; doluyken etiketi ekler.
+            // Let Enter submit the form when the field is empty; when filled it adds the tag.
             if (!draft.trim()) return;
             e.preventDefault();
             commit(draft);

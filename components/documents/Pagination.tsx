@@ -2,7 +2,7 @@ import { Button, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "./labels";
 
-/** "21–40 / 137" göstergesi, önceki/sonraki düğmeleri ve isteğe bağlı sayfa boyutu seçimi. */
+/** "21–40 / 137" indicator, previous/next buttons and an optional page size selector. */
 export function Pagination({
   total,
   limit,
@@ -19,7 +19,7 @@ export function Pagination({
   onOffsetChange: (offset: number) => void;
   pageSizes?: number[];
   onLimitChange?: (limit: number) => void;
-  /** Gezinme bölgesinin erişilebilir adı, ör. "Belge sayfaları". */
+  /** Accessible name of the navigation region, e.g. "Belge sayfaları". */
   label: string;
   className?: string;
 }) {

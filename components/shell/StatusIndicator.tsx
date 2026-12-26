@@ -39,8 +39,8 @@ function ModelLine({ label, name, ready }: { label: string; name: string; ready:
 }
 
 /**
- * Backend ve model durumu. `compact`: yalnızca nokta + kısa metin (dar
- * ekrandaki üst çubuk); tam hâli model adlarını da listeler.
+ * Backend and model status. `compact`: only a dot + short text (the top bar
+ * on narrow screens); the full form also lists the model names.
  */
 export function StatusIndicator({ compact = false }: { compact?: boolean }) {
   const { state } = useHealth();

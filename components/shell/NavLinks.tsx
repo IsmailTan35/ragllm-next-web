@@ -9,7 +9,7 @@ import { isNavItemActive, NAV_ITEMS } from "@/lib/nav";
 
 type NavLinksProps = { onNavigate?: () => void };
 
-/** Bağlantı listesi. `pathname` null ise (statik kabuk) hiçbir öğe etkin işaretlenmez. */
+/** Link list. If `pathname` is null (static shell) no item is marked active. */
 function NavList({ pathname, onNavigate }: NavLinksProps & { pathname: string | null }) {
   return (
     <ul className="space-y-0.5">
@@ -41,11 +41,11 @@ function ActiveNavList({ onNavigate }: NavLinksProps) {
 }
 
 /**
- * lib/nav.ts içindeki öğeleri listeler; etkin sayfayı aria-current ile işaretler.
+ * Lists the items in lib/nav.ts; marks the active page with aria-current.
  *
- * `usePathname` dinamik yollarda (`/traces/[id]` gibi) ancak istek anında bilinir;
- * `cacheComponents` açıkken Suspense dışında okunursa sayfa önceden üretilemez.
- * Bu yüzden statik kabuğa etkin işareti olmayan liste girer, etkin öğe sonradan işaretlenir.
+ * On dynamic routes (like `/traces/[id]`) `usePathname` is only known at request time;
+ * with `cacheComponents` on, reading it outside Suspense prevents the page from being prerendered.
+ * So the static shell gets the list without an active mark, and the active item is marked afterwards.
  */
 export function NavLinks({ onNavigate }: NavLinksProps) {
   return (

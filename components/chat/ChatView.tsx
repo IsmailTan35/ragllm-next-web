@@ -62,10 +62,10 @@ import {
   type MessageActions,
 } from "./types";
 
-/** Durdurulan akıştan sonra sunucunun yarım cevabı kaydetmesi için beklenen süre. */
+/** How long to wait for the server to save the partial answer after a stopped stream. */
 const SYNC_AFTER_STOP_MS = 900;
 
-/** Adres çubuğunu Next yönlendiricisiyle uyumlu biçimde, sayfayı yeniden yüklemeden günceller. */
+/** Updates the address bar in a way compatible with the Next router, without reloading the page. */
 function setUrlConversation(id: string | null, mode: "push" | "replace") {
   const url = id ? `/?c=${encodeURIComponent(id)}` : "/";
   if (mode === "push") window.history.pushState(null, "", url);
@@ -94,19 +94,19 @@ function downloadBlob(blob: Blob, filename: string) {
 
 type StreamRun = {
   assistantKey: string;
-  /** `meta.user_message_id` bu mesaja yazılır. */
+  /** `meta.user_message_id` is written to this message. */
   userKey?: string;
   start: (onEvent: (event: ChatEvent) => void, signal: AbortSignal) => Promise<void>;
-  /** Yeniden üretmede: yeni cevap boş kalırsa geri konacak önceki cevap (sunucu da öyle yapar). */
+  /** On regenerate: the previous answer to restore if the new one stays empty (the server does the same). */
   restore?: ChatMessage;
-  /** İstek, akış başlamadan başarısız olduysa (HTTP ya da ağ hatası) çağrılır. */
+  /** Called if the request failed before the stream started (HTTP or network error). */
   onRequestError?: () => void;
 };
 
 /**
- * Sohbet sayfası. Açık sohbet adresteki `?c=<id>` ile belirlenir: sayfa
- * yenilenince ya da bağlantı paylaşılınca aynı sohbet açılır, tarayıcının
- * geri/ileri düğmeleri sohbetler arasında gezdirir.
+ * Chat page. The open conversation is determined by `?c=<id>` in the address:
+ * the same conversation opens when the page is refreshed or the link is shared,
+ * and the browser's back/forward buttons move between conversations.
  */
 export default function ChatView() {
   const { online, noteFailure } = useHealth();
@@ -118,7 +118,7 @@ export default function ChatView() {
   const [archivedView, setArchivedView] = useState(false);
   const [busyConversationId, setBusyConversationId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  /** Açık sohbetin başlığı ve arşiv durumu (liste görünümünde olmasa da bilinsin diye). */
+  /** Title and archive state of the open conversation (known even when it is not in the list view). */
   const [activeInfo, setActiveInfo] = useState<{ title: string; archived: boolean } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingConversation, setLoadingConversation] = useState(urlId !== null);
@@ -127,7 +127,7 @@ export default function ChatView() {
   const [documents, setDocuments] = useState<DocumentOption[] | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  // İstek başına seçenekler ve panelin ihtiyaç duyduğu listeler.
+  // Per-request options and the lists the panel needs.
   const [storedOptions, setStoredOptions] = useLocalStorage<ChatOptionsState>(
     CHAT_OPTIONS_KEY,
     EMPTY_CHAT_OPTIONS,
@@ -137,17 +137,17 @@ export default function ChatView() {
   const [schemaSections, setSchemaSections] = useState<SettingsSection[] | null>(null);
   const [settings, setSettings] = useState<SettingsState | null>(null);
   const [models, setModels] = useState<string[]>([]);
-  /** null: koleksiyon uç noktası yok (404) ya da erişilemedi; filtre alanı gizlenir. */
+  /** null: the collections endpoint is missing (404) or unreachable; the filter field is hidden. */
   const [collections, setCollections] = useState<ChatCollection[] | null>(null);
   const [collectionDocs, setCollectionDocs] = useState<Record<string, string[]>>({});
   const [reasons, setReasons] = useState<FeedbackReasonOption[]>(FEEDBACK_REASONS);
 
   const abortRef = useRef<AbortController | null>(null);
-  /** Kullanıcının "Durdur" ile kestiği akış (gezinme kaynaklı kesmeden ayırmak için). */
+  /** The stream the user cut with "Durdur" (to tell it apart from a navigation-caused abort). */
   const userStopRef = useRef<AbortController | null>(null);
   const loadSeqRef = useRef(0);
   const listSeqRef = useRef(0);
-  /** Ekrandaki mesajların ait olduğu sohbet (adresle karşılaştırmak için). */
+  /** The conversation the on-screen messages belong to (to compare with the address). */
   const heldIdRef = useRef<string | null>(null);
   const keyRef = useRef(0);
   const nextKey = () => `local-${++keyRef.current}`;
@@ -155,7 +155,7 @@ export default function ChatView() {
   const sections = schemaSections ?? FALLBACK_SECTIONS;
   const chatOptions = useMemo(() => {
     const normalized = normalizeChatOptions(storedOptions);
-    // Koleksiyon uç noktası yoksa eski seçim uygulanmaz ve sayılmaz.
+    // Without a collections endpoint the old selection is neither applied nor counted.
     return collections === null && normalized.collections.length > 0
       ? { ...normalized, collections: [] }
       : normalized;
@@ -171,7 +171,7 @@ export default function ChatView() {
       setConversationsLoaded(true);
     } catch (err) {
       noteFailure(err);
-      // Liste sonsuza dek "Yükleniyor" demesin; backend dönünce yeniden istenir.
+      // Don't let the list say "Yükleniyor" forever; it is requested again once the backend is back.
       if (seq === listSeqRef.current) setConversationsLoaded(true);
     }
   }, [noteFailure, archivedView]);
@@ -187,7 +187,7 @@ export default function ChatView() {
     }
   }, [noteFailure]);
 
-  /** Seçenekler paneli ve geri bildirim formu için yardımcı listeler; hiçbiri zorunlu değil. */
+  /** Helper lists for the options panel and the feedback form; none of them is required. */
   const loadAuxiliary = useCallback(async () => {
     const [schema, current, modelList, collectionList, reasonList] = await Promise.allSettled([
       getSettingsSchema(),
@@ -217,7 +217,7 @@ export default function ChatView() {
     }
   }, []);
 
-  // İlk yükleme ve backend yeniden erişilebilir olduğunda yenileme.
+  // Initial load, and refresh when the backend becomes reachable again.
   useEffect(() => {
     void refreshConversations();
   }, [online, refreshConversations]);
@@ -227,8 +227,8 @@ export default function ChatView() {
     void loadAuxiliary();
   }, [online, refreshDocuments, loadAuxiliary]);
 
-  // Seçili koleksiyonların belge kimlikleri: soru gönderilirken beklemeden kullanılsın diye
-  // önceden alınır; her akışın başında ve sonunda tazelenir.
+  // Document ids of the selected collections: fetched in advance so they can be used without
+  // waiting when a question is sent; refreshed at the start and end of every stream.
   const collectionKey = chatOptions.collections.join(",");
   useEffect(() => {
     if (!collectionKey) return;
@@ -257,7 +257,7 @@ export default function ChatView() {
     abortRef.current?.abort();
   };
 
-  /** Ekranı verilen sohbete (null: yeni sohbet) geçirir. Adresi değiştirmez. */
+  /** Switches the screen to the given conversation (null: new conversation). Does not change the address. */
   const showConversation = useCallback(
     async (id: string | null) => {
       abortRef.current?.abort();
@@ -290,7 +290,7 @@ export default function ChatView() {
     [noteFailure, refreshConversations],
   );
 
-  // Adres dışarıdan değiştiyse (ilk açılış, geri/ileri, gezinme bağlantısı) ekranı eşitle.
+  // If the address changed from outside (first open, back/forward, navigation link), sync the screen.
   useEffect(() => {
     if (urlId === heldIdRef.current) return;
     void showConversation(urlId);
@@ -309,7 +309,7 @@ export default function ChatView() {
     void showConversation(id);
   };
 
-  // ---------------------------------------------------------------- sohbet listesi işlemleri
+  // ---------------------------------------------------------------- conversation list actions
 
   const patchConversation = (id: string, patch: Partial<Conversation>) => {
     setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
@@ -338,7 +338,7 @@ export default function ChatView() {
       try {
         await updateConversation(id, { pinned });
         patchConversation(id, { pinned });
-        // Sabitlenenler listenin başına geçer; sıra sunucudan alınır.
+        // Pinned ones move to the top of the list; the order is taken from the server.
         void refreshConversations();
       } catch (err) {
         noteFailure(err);
@@ -348,7 +348,7 @@ export default function ChatView() {
     setArchived: async (id, archived) => {
       try {
         await updateConversation(id, { archived });
-        // Sohbet, bakılan görünümden (etkin ya da arşiv) çıkar.
+        // The conversation leaves the view being looked at (active or archive).
         setConversations((prev) => prev.filter((c) => c.id !== id));
         if (id === heldIdRef.current) {
           setActiveInfo((prev) => (prev ? { ...prev, archived } : prev));
@@ -416,9 +416,9 @@ export default function ChatView() {
     setArchivedView(archived);
   };
 
-  // ---------------------------------------------------------------- akış
+  // ---------------------------------------------------------------- stream
 
-  /** İstek gövdesine eklenecek seçenekler; geçersiz değer varsa null döner ve nedenini gösterir. */
+  /** Options to add to the request body; returns null and shows the reason if a value is invalid. */
   const prepareOverrides = (): ChatOverrides | null => {
     const built = buildOverrides(chatOptions, sections);
     if (!built.ok) {
@@ -453,7 +453,7 @@ export default function ChatView() {
     return overrides;
   };
 
-  /** Durdurulan akıştan sonra mesaj kimliklerini ve yarım kaydedilen cevabı sunucudan alır. */
+  /** After a stopped stream, fetches the message ids and the partially saved answer from the server. */
   const syncAfterStop = async (conversationId: string) => {
     await new Promise((resolve) => setTimeout(resolve, SYNC_AFTER_STOP_MS));
     if (heldIdRef.current !== conversationId || abortRef.current) return;
@@ -462,7 +462,7 @@ export default function ChatView() {
       if (heldIdRef.current !== conversationId || abortRef.current) return;
       setMessages((prev) => mergeServerMessages(prev, detail.messages));
     } catch {
-      // Eşitleme isteğe bağlı: olmazsa geri bildirim ve düzenleme sayfa yenilenince açılır.
+      // Syncing is optional: without it, feedback and editing become available after a page refresh.
     }
   };
 
@@ -470,7 +470,7 @@ export default function ChatView() {
     const controller = new AbortController();
     abortRef.current = controller;
     const patchKey = (key: string, fn: (m: ChatMessage) => ChatMessage) => {
-      // Başka bir sohbete geçildiyse (akış kesildi ve yerini yenisi aldı) dokunma.
+      // Don't touch anything if another conversation was opened (the stream was cut and replaced by a new one).
       if (controller.signal.aborted && abortRef.current !== controller) return;
       setMessages((prev) => prev.map((m) => (m.key === key ? fn(m) : m)));
     };
@@ -487,8 +487,8 @@ export default function ChatView() {
         received = true;
         switch (event.type) {
           case "meta": {
-            // Yeni sohbetin kimliği: mesajlar zaten ekranda, yeniden yüklenmez;
-            // yalnızca adres güncellenir ki yenilemede aynı sohbet gelsin.
+            // Id of the new conversation: the messages are already on screen and are not reloaded;
+            // only the address is updated so that a refresh brings back the same conversation.
             if (heldIdRef.current !== event.conversation_id) {
               heldIdRef.current = event.conversation_id;
               setActiveId(event.conversation_id);
@@ -567,7 +567,7 @@ export default function ChatView() {
       patch((m) => {
         const next: ChatMessage = { ...m, pending: false, queue: null };
         if (restore && !next.content) {
-          // Sunucu da böyle yapar: yeni cevap boş kaldıysa eski cevap yerinde durur.
+          // The server does the same: if the new answer stayed empty, the old answer stays in place.
           return {
             ...restore,
             error: next.error,
@@ -622,7 +622,7 @@ export default function ChatView() {
     const lastUser = [...messages].reverse().find((m) => m.role === "user");
     const conversationId = heldIdRef.current;
 
-    // Sohbet hiç oluşmadıysa (ilk istek sunucuya ulaşmadı) soruyu baştan gönder.
+    // If the conversation was never created (the first request did not reach the server), send the question from scratch.
     if (!conversationId) {
       if (!lastUser) return;
       const overrides = prepareOverrides();
@@ -707,7 +707,7 @@ export default function ChatView() {
       userKey: key,
       start: (onEvent, signal) =>
         streamEditMessage(conversationId, messageId, { message: text, ...overrides }, onEvent, signal),
-      // İstek reddedildiyse sunucuda hiçbir şey değişmedi: ekrandaki kırpılmış listeyi geri al.
+      // If the request was rejected nothing changed on the server: restore the truncated on-screen list.
       onRequestError: () => {
         void showConversation(conversationId).then(() =>
           setChatError("Mesaj düzenlenemedi; sohbet sunucudaki hâliyle yeniden yüklendi."),
@@ -770,8 +770,8 @@ export default function ChatView() {
     }
   };
 
-  // Mesaj satırları `memo` ile sarılı: akış sırasında her token'da yalnızca değişen mesaj çizilsin
-  // diye eylemlerin başvuruları sabit tutulur.
+  // Message rows are wrapped in `memo`: the action references are kept stable so that only the
+  // changed message is rendered on every token during a stream.
   const regenerate = useStableCallback(handleRegenerate);
   const edit = useStableCallback(handleEdit);
   const ask = useStableCallback((text: string) => {

@@ -66,13 +66,13 @@ import {
   usePolling,
 } from "./shared";
 
-// ---------------------------------------------------------------- ızgara girişi
+// ---------------------------------------------------------------- grid input
 
 type Axis = { id: number; field: string; values: string };
 
 const FIRST_AXES: Axis[] = [{ id: 0, field: "", values: "" }];
 
-/** Eksenleri `grid` sözlüğüne çevirir; hata varsa eksen kimliği → mesaj döner. */
+/** Converts the axes into the `grid` dictionary; on error returns axis id → message. */
 function resolveGrid(
   axes: Axis[],
   fields: OptionField[],
@@ -101,7 +101,7 @@ function resolveGrid(
     const field = fields.find((f) => f.name === name);
     const values: unknown[] = [];
     for (const token of tokens) {
-      // Liste türündeki alanlarda (ör. document_ids) her değer tek öğeli listedir.
+      // For list-typed fields (e.g. document_ids) each value is a single-item list.
       const parsed = parseOptionValue(field, token);
       if ("error" in parsed) {
         errors[axis.id] = `"${token}": ${parsed.error}`;
@@ -131,13 +131,13 @@ function parseConfigs(text: string): { configs: EvalJson[] | null; error: string
   }
 }
 
-// ---------------------------------------------------------------- sonuç tablosu
+// ---------------------------------------------------------------- results table
 
 type ColumnKey = keyof EvalExperimentRow;
 type Column = {
   key: ColumnKey;
   label: string;
-  /** "max": büyük olan iyi; "min": küçük olan iyi; yoksa en iyi vurgulanmaz. */
+  /** "max": higher is better; "min": lower is better; otherwise the best is not highlighted. */
   best?: "max" | "min";
   kind: "metric" | "ms" | "text" | "status";
   answersOnly?: boolean;
@@ -170,7 +170,7 @@ function sortValue(row: EvalExperimentRow, column: Column): string | number | nu
   return null;
 }
 
-/** Her sütunda en iyi değer (en az iki satır ölçülmüşse). */
+/** Best value in each column (if at least two rows were measured). */
 function bestValues(rows: EvalExperimentRow[]): Partial<Record<ColumnKey, number>> {
   const best: Partial<Record<ColumnKey, number>> = {};
   for (const column of COLUMNS) {
@@ -211,7 +211,7 @@ function ExperimentDetail({
     return [...ran].sort((a, b) => {
       const x = sortValue(a, column);
       const y = sortValue(b, column);
-      // Boş değerler yönden bağımsız olarak sona gider.
+      // Empty values go last regardless of direction.
       if (x == null && y == null) return 0;
       if (x == null) return 1;
       if (y == null) return -1;
@@ -406,7 +406,7 @@ function ExperimentDetail({
   );
 }
 
-// ---------------------------------------------------------------- sekme
+// ---------------------------------------------------------------- tab
 
 export default function ExperimentsTab({
   options,
@@ -501,7 +501,7 @@ export default function ExperimentsTab({
   const listActive = experiments?.some((item) => item.active > 0) ?? false;
   const detailActive = shown?.status === "running";
 
-  // Süren deney varken ilerlemeyi yokla (sekme gizliyken durur).
+  // Poll progress while an experiment is running (stops while the tab is hidden).
   usePolling(() => {
     if (selectedId && detailActive) void loadDetail(selectedId);
     void loadList();

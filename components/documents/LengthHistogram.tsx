@@ -6,15 +6,15 @@ const HEIGHT = 182;
 const PAD = { top: 28, right: 8, bottom: 24, left: 30 };
 
 /**
- * Parça uzunluğu (karakter) histogramı. Kovalar backend'den eşit genişlikte
- * ve kesintisiz gelir. Ekran okuyucular için aynı veri gizli tabloda da verilir.
+ * Chunk length (characters) histogram. Buckets come from the backend with equal width
+ * and no gaps. For screen readers the same data is also given in a hidden table.
  */
 export function LengthHistogram({
   buckets,
   median,
 }: {
   buckets: HistogramBucket[];
-  /** Verilirse ortanca dikey çizgiyle işaretlenir. */
+  /** If given, the median is marked with a vertical line. */
   median?: number;
 }) {
   if (buckets.length === 0) return null;
@@ -27,7 +27,7 @@ export function LengthHistogram({
   const span = Math.max(1, end - start);
   const step = plotWidth / buckets.length;
   const gap = Math.min(4, step * 0.15);
-  // Eksen etiketleri sıkışmasın diye en çok ~8 sınır yazılır.
+  // At most ~8 boundaries are written so that the axis labels are not cramped.
   const labelEvery = Math.max(1, Math.ceil(buckets.length / 8));
   const x = (value: number) => PAD.left + ((value - start) / span) * plotWidth;
   const y = (count: number) => PAD.top + plotHeight - (count / maxCount) * plotHeight;
@@ -41,7 +41,7 @@ export function LengthHistogram({
         aria-label={`Parça uzunluğu dağılımı: ${total} parça, ${buckets.length} aralık, en kalabalık aralıkta ${maxCount} parça`}
         className="h-auto w-full max-w-2xl"
       >
-        {/* Yatay kılavuz çizgileri: 0, yarı, en çok */}
+        {/* Horizontal guide lines: 0, half, max */}
         {[0, 0.5, 1].map((ratio) => {
           const value = Math.round(maxCount * ratio);
           const lineY = y(maxCount * ratio);

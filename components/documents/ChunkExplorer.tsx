@@ -20,7 +20,7 @@ import { formatNumber } from "./labels";
 import { Pagination } from "./Pagination";
 
 const LIMIT = 20;
-/** Bu uzunluğu aşan metinlerde yalnızca seçili parçanın çevresi çizilir. */
+/** For texts longer than this, only the surroundings of the selected chunk are rendered. */
 const FULL_RENDER_LIMIT = 60_000;
 const CONTEXT_CHARS = 6_000;
 
@@ -28,7 +28,7 @@ type Selection = { kind: "chunk"; chunk: DocumentChunk } | { kind: "first" } | {
 
 type Range = { start: number; end: number };
 
-/** Parçanın tam metindeki aralığı; kayıtlı aralık yoksa (dalga 0) metin içinde aranır. */
+/** The chunk's range in the full text; if no range is stored (wave 0) it is searched for in the text. */
 function locate(chunk: DocumentChunk, text: string): Range | null {
   if (chunk.char_start != null && chunk.char_end != null && chunk.char_end <= text.length) {
     return { start: chunk.char_start, end: chunk.char_end };
@@ -59,7 +59,7 @@ function HeadingPath({ path }: { path: string[] | null }) {
   );
 }
 
-/** Tam metin; seçili aralık <mark> ile vurgulanır ve görünür alana kaydırılır. */
+/** Full text; the selected range is highlighted with <mark> and scrolled into view. */
 function FullText({ text, range }: { text: string; range: Range | null }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLElement>(null);
@@ -76,7 +76,7 @@ function FullText({ text, range }: { text: string; range: Range | null }) {
     const container = containerRef.current;
     const mark = markRef.current;
     if (!container) return;
-    // Yalnızca metin kutusu kaydırılır; sayfanın kendisi yerinde kalır.
+    // Only the text box is scrolled; the page itself stays in place.
     container.scrollTop = mark ? Math.max(0, mark.offsetTop - container.clientHeight / 4) : 0;
   }, [range?.start, range?.end, text]);
 
@@ -114,8 +114,8 @@ function FullText({ text, range }: { text: string; range: Range | null }) {
 }
 
 /**
- * Parça gezgini: solda belgenin parçaları (sayfalı, metin ve sayfa süzgeçli),
- * sağda seçili parçanın üstverisi ve belgenin tam metninde vurgulanmış yeri.
+ * Chunk explorer: on the left the document's chunks (paginated, with text and page filters),
+ * on the right the selected chunk's metadata and its highlighted place in the document's full text.
  */
 export default function ChunkExplorer({
   documentId,
@@ -125,11 +125,11 @@ export default function ChunkExplorer({
   initialChunkId,
 }: {
   documentId: string;
-  /** Belge yeniden işlendiğinde değişen anahtar; parçalar ve metin yeniden yüklenir. */
+  /** Key that changes when the document is reprocessed; chunks and text are reloaded. */
   version: string;
   chunkCount: number | null;
   pageCount: number | null;
-  /** Adresteki `?chunk=<id>`: açılışta bu parça seçilir. */
+  /** `?chunk=<id>` in the address: this chunk is selected on open. */
   initialChunkId: number | null;
 }) {
   const { noteFailure } = useHealth();
@@ -157,7 +157,7 @@ export default function ChunkExplorer({
     getDocumentText(documentId, signal),
   );
 
-  // Adresteki parça: hangi sayfada olduğunu bulup listeyi oraya getir.
+  // Chunk in the address: find which page it is on and bring the list there.
   useEffect(() => {
     if (initialChunkId == null) return;
     const controller = new AbortController();
@@ -205,12 +205,12 @@ export default function ChunkExplorer({
   const canPrev = selected != null && selected.idx > 0;
   const canNext = selected != null && (lastIdx == null || selected.idx < lastIdx);
 
-  /** Belge sırasındaki önceki/sonraki parçaya geçer (süzgeçlerden bağımsız). */
+  /** Moves to the previous/next chunk in document order (independent of the filters). */
   const step = async (direction: -1 | 1) => {
     if (!selected || stepping) return;
     const position = items.findIndex((c) => c.id === selected.id);
     const neighbor = position >= 0 ? items[position + direction] : undefined;
-    // Süzgeç yokken liste belge sırasındadır; komşu eldeyse istek gerekmez.
+    // Without filters the list is in document order; if the neighbour is at hand no request is needed.
     if (!filtered && neighbor && neighbor.idx === selected.idx + direction) {
       setSelection({ kind: "chunk", chunk: neighbor });
       return;
@@ -351,7 +351,7 @@ export default function ChunkExplorer({
               offset={offset}
               onOffsetChange={(next) => {
                 setOffset(next);
-                // Seçim elle yapılmadıysa yeni sayfanın ilk parçasını izler.
+                // If the selection was not made by hand, it follows the first chunk of the new page.
                 if (selection.kind !== "chunk") setSelection({ kind: "first" });
               }}
             />

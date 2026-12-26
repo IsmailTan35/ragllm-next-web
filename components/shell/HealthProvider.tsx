@@ -21,19 +21,19 @@ export type HealthState =
 
 type HealthContextValue = {
   state: HealthState;
-  /** Backend'e ulaşılıyor mu (modeller hazır olmasa da). */
+  /** Whether the backend is reachable (even if the models are not ready). */
   online: boolean;
-  /** Embedding ve dil modeli hazır mı. */
+  /** Whether the embedding and language models are ready. */
   ready: boolean;
-  /** Durumu hemen yeniden yoklar. */
+  /** Polls the status again immediately. */
   recheck: () => void;
-  /** Bir API hatası ağ hatasıysa durumu yeniden yoklar; her catch bloğunda çağrılabilir. */
+  /** Polls the status again if an API error is a network error; can be called in every catch block. */
   noteFailure: (err: unknown) => void;
 };
 
 const HealthContext = createContext<HealthContextValue | null>(null);
 
-/** Backend ve model durumunu yoklar; kabuktaki gösterge ve sayfalar buradan okur. */
+/** Polls the backend and model status; the indicator in the shell and the pages read from here. */
 export function HealthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<HealthState>({ kind: "loading" });
   const [epoch, setEpoch] = useState(0);
@@ -86,7 +86,7 @@ export function useHealth(): HealthContextValue {
   return ctx;
 }
 
-/** Durum iyi değilse kullanıcıya gösterilecek açıklama; her şey hazırsa null. */
+/** Explanation to show the user when the status is not good; null if everything is ready. */
 export function healthWarning(state: HealthState): string | null {
   if (state.kind === "loading") return null;
   if (state.kind === "unreachable") {

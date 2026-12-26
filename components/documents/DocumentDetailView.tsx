@@ -177,7 +177,7 @@ function StatsCard({ documentId, version }: { documentId: string; version: strin
   );
 }
 
-/** `/documents/[id]`: üstveri, işlemler, istatistikler ve parça gezgini. */
+/** `/documents/[id]`: metadata, actions, statistics and the chunk explorer. */
 export default function DocumentDetailView() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
@@ -240,10 +240,10 @@ export default function DocumentDetailView() {
   const tagsDirty = tagDraft != null && !sameTags(tagDraft, tags);
   const type = documentType(doc);
   const metadataEntries = Object.entries(doc.metadata ?? {});
-  // Belge yeniden işlendiğinde parça, metin ve istatistikleri yeniden yüklemek için.
+  // To reload chunks, text and statistics when the document is reprocessed.
   const version = `${doc.status}:${doc.processed_at ?? ""}:${doc.chunk_count ?? ""}`;
 
-  /** İsteği çalıştırır; başarılıysa belgeyi cevapla günceller. */
+  /** Runs the request; on success updates the document with the response. */
   const run = async (action: () => Promise<DocumentInfo>, okTitle: string, failTitle: string) => {
     if (working) return false;
     setWorking(true);
@@ -277,7 +277,7 @@ export default function DocumentDetailView() {
     );
     if (ok) {
       setDialog(null);
-      // Yeni parçaların kimlikleri değişir; adresteki eski parça bağlantısı düşürülür.
+      // The new chunks get different ids; the old chunk link in the address is dropped.
       dropChunkParam();
     }
   };

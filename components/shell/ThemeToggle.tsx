@@ -26,7 +26,7 @@ const OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string; title: str
   { value: "system", label: "Sistem", title: "İşletim sistemi ayarını izle" },
 ];
 
-/** Açık / koyu / sistem seçimi. Tercih localStorage'da saklanır. */
+/** Light / dark / system selection. The preference is stored in localStorage. */
 export function ThemeToggle({ className }: { className?: string }) {
   const preference = useSyncExternalStore<ThemePreference>(
     subscribe,
@@ -34,8 +34,8 @@ export function ThemeToggle({ className }: { className?: string }) {
     () => "system",
   );
 
-  // Geliştirmede Strict Mode <html> özniteliklerini sıfırlar; yeniden uygula.
-  // "system" seçiliyken işletim sistemi teması değişirse de izle.
+  // In development Strict Mode resets the <html> attributes; reapply.
+  // Also watch for OS theme changes while "system" is selected.
   useLayoutEffect(() => {
     applyTheme(preference);
     if (preference !== "system") return;
@@ -50,7 +50,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       if (next === "system") window.localStorage.removeItem(THEME_STORAGE_KEY);
       else window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
-      // depolama kapalı: tercih yalnızca bu oturumda geçerli olmaz
+      // storage unavailable: the preference only applies to this session
     }
     applyTheme(next);
     listeners.forEach((listener) => listener());

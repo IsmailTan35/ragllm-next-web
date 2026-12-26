@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 import type { DocumentInfo, DocumentStage } from "@/lib/api";
 import { STAGE_LABELS } from "./labels";
 
-/** İşlenen belgenin aşaması, ayrıntısı ve ilerleme çubuğu. */
+/** Stage, detail and progress bar of the document being processed. */
 export function StageProgress({
   doc,
   className,
@@ -17,7 +17,7 @@ export function StageProgress({
     <div className={cn("min-w-32", className)}>
       <div className="flex items-baseline justify-between gap-2 text-xs text-muted">
         <span className="truncate">
-          {/* Ayrıntı aşama adıyla başlıyorsa ("OCR: sayfa 2/3") ad yinelenmez. */}
+          {/* If the detail starts with the stage name ("OCR: sayfa 2/3") the name is not repeated. */}
           {doc.stage_detail?.toLocaleLowerCase("tr").startsWith(stage.toLocaleLowerCase("tr"))
             ? doc.stage_detail
             : `${stage}${doc.stage_detail ? ` · ${doc.stage_detail}` : ""}`}

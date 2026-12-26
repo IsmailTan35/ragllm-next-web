@@ -43,7 +43,7 @@ const INTERRUPTED_LABELS: Record<string, string> = {
   client_disconnected: "Yarıda kesildi: bağlantı kapandı",
 };
 
-/** Satır içi küçük eylem düğmesi (cevabın altındaki sıra). */
+/** Small inline action button (the row below the answer). */
 function ActionButton({
   icon,
   label,
@@ -54,7 +54,7 @@ function ActionButton({
 }: {
   icon: IconName;
   label: string;
-  /** Verilirse açık/kapalı düğme olarak duyurulur. */
+  /** If given, it is announced as a toggle button. */
   pressed?: boolean;
   tone?: "ok" | "danger";
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label">) {
@@ -97,8 +97,8 @@ function SourceItem({ source, dimmed }: { source: Source; dimmed?: boolean }) {
 }
 
 /**
- * Kaynak listesi. Cevap doğrulandıysa (`used` biliniyorsa) atıf yapılanlar ve
- * yapılmayanlar ayrı gruplarda gösterilir.
+ * Source list. If the answer was verified (`used` is known), cited and
+ * uncited sources are shown in separate groups.
  */
 function Sources({ sources }: { sources: Source[] }) {
   const verified = sources.some((s) => typeof s.used === "boolean");
@@ -176,7 +176,7 @@ function Warnings({ warnings }: { warnings: AnswerWarning[] }) {
   );
 }
 
-/** Beğen / beğenme düğmeleri ve beğenmeme için neden + not formu. */
+/** Like / dislike buttons and the reason + note form for a dislike. */
 function Feedback({
   message,
   reasons,
@@ -258,7 +258,7 @@ function Feedback({
                     checked={reason === option.value}
                     onChange={() => setReason(option.value)}
                     onClick={() => {
-                      // Seçili nedene yeniden tıklamak seçimi kaldırır (neden isteğe bağlı).
+                      // Clicking the selected reason again clears the selection (the reason is optional).
                       if (reason === option.value) setReason("");
                     }}
                     className="sr-only"
@@ -604,7 +604,7 @@ export default function MessageList({
   messages: ChatMessage[];
   loading: boolean;
   hasReadyDocuments: boolean;
-  /** Bir cevap akıyor; yeniden üretme, düzenleme ve takip soruları kilitlenir. */
+  /** An answer is streaming; regenerate, edit and follow-up questions are locked. */
   busy: boolean;
   hasConversation: boolean;
   reasons: FeedbackReasonOption[];

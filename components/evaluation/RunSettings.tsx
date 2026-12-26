@@ -4,7 +4,7 @@ import { Field, Input, Select } from "@/components/ui";
 import type { EvalDataset, EvalLabeled, EvalRunConfig } from "@/lib/api";
 import { Checkbox, labelOf } from "./shared";
 
-/** Çalıştırma ve deney formlarının ortak alanları (backend'deki `RunSettings`). */
+/** Shared fields of the run and experiment forms (`RunSettings` in the backend). */
 export type RunSettingsDraft = {
   datasetId: string;
   withAnswers: boolean;
@@ -25,7 +25,7 @@ export const DEFAULT_RUN_SETTINGS: RunSettingsDraft = {
   scopeToDataset: false,
 };
 
-/** Taslağı istek alanlarına çevirir; hata varsa `error` döner. */
+/** Converts the draft into request fields; returns `error` on failure. */
 export function resolveRunSettings(
   draft: RunSettingsDraft,
 ): { config: EvalRunConfig & { dataset_id: string } } | { error: string } {
@@ -60,7 +60,7 @@ export function RunSettingsFields({
   questionTypes: EvalLabeled[] | undefined;
 }) {
   const dataset = datasets?.find((d) => d.id === draft.datasetId);
-  // Tür listesi: seçili kümede geçen türler (yoksa backend'in bildiği tüm türler).
+  // Type list: the types present in the selected dataset (otherwise all types the backend knows).
   const typeIds = dataset
     ? Object.keys(dataset.type_counts)
     : (questionTypes ?? []).map((t) => t.id);

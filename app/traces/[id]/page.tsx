@@ -4,8 +4,8 @@ import TraceDetailView from "@/components/traces/TraceDetailView";
 
 export const metadata: Metadata = { title: "İz" };
 
-// Dinamik [id] parametresi istek anında bilinir (cacheComponents açık);
-// useParams okuyan bileşen Suspense içinde olmalı.
+// The dynamic [id] parameter is known at request time (cacheComponents is on);
+// the component reading useParams must be inside Suspense.
 export default function TracePage() {
   return (
     <Suspense fallback={null}>

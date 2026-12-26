@@ -5,7 +5,7 @@ export type Conversation = {
   title: string;
   created_at: string;
   updated_at: string;
-  /** Aşağıdakiler eski backend sürümlerinde yoktur. */
+  /** The following do not exist in old backend versions. */
   pinned?: boolean;
   archived?: boolean;
   message_count?: number;
@@ -19,20 +19,20 @@ export type Source = {
   snippet: string;
   score: number;
   chunk_id?: number | null;
-  /** Cevapta bu kaynağa atıf yapıldı mı (yalnızca kayıtlı asistan mesajlarında). */
+  /** Whether this source was cited in the answer (only on saved assistant messages). */
   used?: boolean;
 };
 
 export type AnswerWarningType = "invalid_citation" | "unsupported_number" | "unsupported_code";
 
 export type AnswerWarning = {
-  /** Bilinen türler `AnswerWarningType`; backend yeni tür ekleyebilir. */
+  /** Known types are `AnswerWarningType`; the backend may add new types. */
   type: string;
   value: string | number;
   message: string;
 };
 
-/** `null`: tamamlandı; "timeout" | "error" | "client_disconnected": yarım cevap. */
+/** `null`: completed; "timeout" | "error" | "client_disconnected": partial answer. */
 export type Interrupted = "timeout" | "error" | "client_disconnected" | (string & {}) | null;
 
 export type FeedbackRating = "up" | "down";
@@ -44,9 +44,9 @@ export type MessageFeedback = {
   updated_at?: string;
 };
 
-/** Mesajın `meta` alanı; eski mesajlarda boş nesnedir, bu yüzden her alan isteğe bağlı. */
+/** The message's `meta` field; it is an empty object on old messages, so every field is optional. */
 export type MessageMeta = {
-  // asistan
+  // assistant
   trace_id?: string | null;
   model?: string | null;
   template?: string | null;
@@ -57,7 +57,7 @@ export type MessageMeta = {
   interrupted?: Interrupted;
   followups?: string[];
   version?: number;
-  // kullanıcı
+  // user
   edited?: boolean;
   original_content?: string;
 };
@@ -72,7 +72,7 @@ export type Message = {
   feedback?: MessageFeedback | null;
 };
 
-/** Sohbetin kalıcı seçenekleri (`PATCH /api/conversations/{id}`). */
+/** Persistent options of the conversation (`PATCH /api/conversations/{id}`). */
 export type ConversationOptions = {
   options?: Record<string, unknown>;
   generation?: Record<string, unknown>;
@@ -88,10 +88,10 @@ export type ConversationDetail = Conversation & {
 export type ArchivedFilter = "false" | "true" | "all";
 
 export type ConversationListParams = {
-  /** Varsayılan "false": arşivlenenler gizli. */
+  /** Default "false": archived ones are hidden. */
   archived?: ArchivedFilter;
   pinned?: boolean;
-  /** Başlıkta arar. */
+  /** Searches in the title. */
   q?: string;
 };
 
@@ -104,7 +104,7 @@ function toQuery(params: Record<string, string | number | boolean | null | undef
   return text ? `?${text}` : "";
 }
 
-/** Sabitlenenler önce, sonra son güncellenen. `limit` gönderilmez; cevap düz listedir. */
+/** Pinned first, then most recently updated. `limit` is not sent; the response is a flat list. */
 export const listConversations = (signal?: AbortSignal, params: ConversationListParams = {}) =>
   getJson<Conversation[]>(`/api/conversations${toQuery(params)}`, { signal });
 
@@ -135,7 +135,7 @@ export type ConversationSearchResult = {
   q: string;
 };
 
-/** Başlıklarda ve mesaj metinlerinde arar (`q` en az 2 karakter). */
+/** Searches in titles and message texts (`q` at least 2 characters). */
 export const searchConversations = (
   q: string,
   params: { limit?: number; offset?: number; archived?: ArchivedFilter } = {},
@@ -149,7 +149,7 @@ export type ConversationPatch = {
   title?: string;
   pinned?: boolean;
   archived?: boolean;
-  /** `null` temizler. */
+  /** `null` clears it. */
   options?: Record<string, unknown> | null;
   generation?: Record<string, unknown> | null;
   collection_ids?: Array<string | number> | null;
@@ -157,17 +157,17 @@ export type ConversationPatch = {
 
 export type ConversationPatchResult = Conversation & {
   options?: ConversationOptions | null;
-  /** Ör. koleksiyon desteği yüklü değilse uyarı metinleri. */
+  /** Warning texts, e.g. if collection support is not installed. */
   notes?: string[];
 };
 
-/** Yeniden adlandırma, sabitleme, arşivleme, kalıcı seçenekler. Yalnızca verilen alanlar değişir. */
+/** Rename, pin, archive, persistent options. Only the given fields change. */
 export const updateConversation = (id: string, patch: ConversationPatch) =>
   sendJson<ConversationPatchResult>(`/api/conversations/${id}`, patch, { method: "PATCH" });
 
 export type GeneratedTitle = { id: string; title: string; generated: boolean; model: string | null };
 
-/** İlk kullanıcı mesajından LLM ile başlık üretir ve kaydeder. */
+/** Generates a title with the LLM from the first user message and saves it. */
 export const generateConversationTitle = (id: string) =>
   getJson<GeneratedTitle>(`/api/conversations/${id}/title`, { method: "POST" });
 
@@ -177,8 +177,8 @@ export const conversationExportUrl = (id: string, format: ExportFormat) =>
   `/api/conversations/${id}/export${toQuery({ format })}`;
 
 /**
- * Sohbeti dışa aktarır ve içeriği Blob olarak döndürür. Dosya adı istemcide
- * üretilir: `Content-Disposition` başlığı CORS nedeniyle okunamayabilir.
+ * Exports the conversation and returns the content as a Blob. The file name is
+ * generated on the client: the `Content-Disposition` header may be unreadable due to CORS.
  */
 export async function exportConversation(id: string, format: ExportFormat): Promise<Blob> {
   const res = await request(conversationExportUrl(id, format));
@@ -200,7 +200,7 @@ export type MessageVersions = {
   versions: MessageVersion[];
 };
 
-/** Yeniden üretilen bir cevabın eski sürümleri (eskiden yeniye). */
+/** Old versions of a regenerated answer (oldest to newest). */
 export const listMessageVersions = (conversationId: string, messageId: number, signal?: AbortSignal) =>
   getJson<MessageVersions>(
     `/api/conversations/${conversationId}/messages/${messageId}/versions`,

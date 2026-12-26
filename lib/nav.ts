@@ -1,15 +1,15 @@
 import type { IconName } from "@/components/ui/Icon";
 
 /**
- * Sol gezinme çubuğundaki öğeler. Yeni sayfa eklemek için buraya bir satır
- * ekleyin ve `app/<yol>/page.tsx` dosyasını oluşturun; kabuk gerisini halleder.
- * Başka satırları yeniden sıralamayın ya da biçimlendirmeyin.
+ * Items in the left navigation bar. To add a new page, add a line here
+ * and create the `app/<path>/page.tsx` file; the shell handles the rest.
+ * Do not reorder or reformat the other lines.
  */
 export type NavItem = {
   href: string;
   label: string;
   icon: IconName;
-  /** "exact": yalnızca tam yol eşleşince etkin; "prefix" (varsayılan): alt yollar da etkin sayılır. */
+  /** "exact": active only when the full path matches; "prefix" (default): sub-paths count as active too. */
   match?: "exact" | "prefix";
 };
 

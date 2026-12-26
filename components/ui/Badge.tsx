@@ -11,7 +11,7 @@ const TONES: Record<BadgeTone, string> = {
   danger: "bg-danger/12 text-danger",
 };
 
-/** Küçük durum etiketi. */
+/** Small status label. */
 export function Badge({
   tone = "neutral",
   className,

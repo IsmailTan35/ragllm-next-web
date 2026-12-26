@@ -20,12 +20,12 @@ function useTabs(): TabsContextValue {
 }
 
 /**
- * Sekmeler (denetimli):
+ * Tabs (controlled):
  * <Tabs value={tab} onChange={setTab}>
  *   <TabList label="..."><Tab value="a">A</Tab><Tab value="b">B</Tab></TabList>
  *   <TabPanel value="a">...</TabPanel>
  * </Tabs>
- * Ok tuşları, Home ve End sekmeler arasında gezdirir.
+ * Arrow keys, Home and End move between tabs.
  */
 export function Tabs({
   value,

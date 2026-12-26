@@ -1,19 +1,19 @@
 /**
- * Backend ile konuşan ortak katman: temel adres, hata türü, JSON istekleri
- * ve NDJSON akışı. Alan dosyaları (documents.ts, chat.ts ...) yalnızca
- * buradaki yardımcıları kullanır; doğrudan fetch çağırmaz.
+ * Shared layer that talks to the backend: base URL, error type, JSON requests
+ * and the NDJSON stream. Domain files (documents.ts, chat.ts ...) only use
+ * the helpers here; they do not call fetch directly.
  */
 
 export const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
 ).replace(/\/+$/, "");
 
-/** status 0: backend'e hiç ulaşılamadı (ağ hatası). */
+/** status 0: the backend could not be reached at all (network error). */
 export class ApiError extends Error {
   status: number;
-  /** Backend hata kodu verdiyse (ör. model uç noktaları: "model_too_large"). */
+  /** If the backend gave an error code (e.g. model endpoints: "model_too_large"). */
   code?: string;
-  /** Hata gövdesindeki ham `detail` değeri (alan düzeyinde ayrıştırma için). */
+  /** Raw `detail` value from the error body (for field-level parsing). */
   detail?: unknown;
 
   constructor(status: number, message: string, extra?: { code?: string; detail?: unknown }) {
@@ -25,7 +25,7 @@ export class ApiError extends Error {
   }
 }
 
-/** Hata bir ApiError ise ve kodu taşıyorsa onu döndürür. */
+/** Returns the code if the error is an ApiError and carries one. */
 export function errorCode(err: unknown): string | undefined {
   return err instanceof ApiError ? err.code : undefined;
 }
@@ -46,15 +46,15 @@ export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "Beklenmeyen bir hata oluştu";
 }
 
-/** FastAPI hata gövdesinden okunabilir bir mesaj çıkarır. */
+/** Extracts a readable message from a FastAPI error body. */
 function detailToMessage(detail: unknown): string | null {
   if (typeof detail === "string" && detail) return detail;
-  // Model uç noktaları: { message: "...", code: "..." }
+  // Model endpoints: { message: "...", code: "..." }
   if (detail && typeof detail === "object" && !Array.isArray(detail) && "message" in detail) {
     const message = (detail as { message: unknown }).message;
     if (typeof message === "string" && message) return message;
   }
-  // Doğrulama hataları: [{ loc: [...], msg: "..." }, ...]
+  // Validation errors: [{ loc: [...], msg: "..." }, ...]
   if (Array.isArray(detail)) {
     const parts = detail
       .map((item) =>
@@ -83,12 +83,12 @@ async function errorFromResponse(res: Response): Promise<ApiError> {
       }
     }
   } catch {
-    // gövde JSON değil; genel mesaj kalır
+    // body is not JSON; the generic message stays
   }
   return new ApiError(res.status, message, { code, detail });
 }
 
-/** Ham istek. Başarısız yanıtlarda ApiError fırlatır. */
+/** Raw request. Throws ApiError on failed responses. */
 export async function request(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
@@ -106,7 +106,7 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** JSON gövdeli istek (varsayılan POST) ve JSON yanıt. */
+/** Request with a JSON body (default POST) and a JSON response. */
 export function sendJson<T>(
   path: string,
   body: unknown,
@@ -120,14 +120,14 @@ export function sendJson<T>(
   });
 }
 
-/** Yanıt gövdesi beklenmeyen istek (ör. DELETE → 204). */
+/** Request with no expected response body (e.g. DELETE → 204). */
 export async function sendVoid(path: string, init?: RequestInit): Promise<void> {
   await request(path, init);
 }
 
 /**
- * NDJSON akışını okur ve her satırı sırayla `onEvent`'e verir. Akış bitince
- * döner; `signal` ile kesilirse AbortError fırlatır. Bozuk satırlar atlanır.
+ * Reads an NDJSON stream and passes each line to `onEvent` in order. Returns when
+ * the stream ends; throws AbortError if aborted via `signal`. Malformed lines are skipped.
  */
 export async function streamNdjson<T>(
   path: string,
@@ -166,7 +166,7 @@ export async function streamNdjson<T>(
   emit(buffer + decoder.decode());
 }
 
-/** Bir isteğin tarayıcıda ölçülen süresini (ms) sonucuyla birlikte döndürür. */
+/** Returns a request's duration measured in the browser (ms) together with its result. */
 export async function timed<T>(run: () => Promise<T>): Promise<{ value: T; durationMs: number }> {
   const started = performance.now();
   const value = await run();

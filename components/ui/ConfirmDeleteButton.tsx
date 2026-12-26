@@ -8,12 +8,12 @@ import { Icon } from "./Icon";
 const DISARM_MS = 4000;
 
 /**
- * İki tıklamalı silme onayı. İlk tıklama düğmeyi "kurar" ve onay metnini
- * gösterir, ikinci tıklama `onConfirm` çağırır. Odak kaybında ya da birkaç
- * saniye sonra kendiliğinden sıfırlanır.
+ * Two-click delete confirmation. The first click "arms" the button and shows
+ * the confirmation text, the second click calls `onConfirm`. It resets by itself
+ * on focus loss or after a few seconds.
  *
- * `children` verilmezse yalnızca çöp kutusu simgesi (satır içi kullanım),
- * verilirse metinli düğme (ör. "Seçilenleri sil") olur.
+ * Without `children` it is just a trash icon (inline use); with `children`
+ * it becomes a button with text (e.g. "Seçilenleri sil").
  */
 export function ConfirmDeleteButton({
   label,
@@ -23,7 +23,7 @@ export function ConfirmDeleteButton({
   children,
   className,
 }: {
-  /** Erişilebilir ad, ör. "Belgeyi sil". */
+  /** Accessible name, e.g. "Belgeyi sil". */
   label: string;
   onConfirm: () => void;
   confirmText?: string;

@@ -14,10 +14,10 @@ const TABS = ["datasets", "runs", "compare", "experiments"] as const;
 type TabId = (typeof TABS)[number];
 
 /**
- * Değerlendirme panosu. Etkin sekme ve seçimler adreste tutulur
- * (`?tab=compare&base=…&candidate=…`); böylece bağlantı paylaşılabilir ve
- * yenilemede aynı görünüm gelir. `useSearchParams` kullandığı için sayfa
- * bunu `<Suspense>` içinde çizer.
+ * Evaluation dashboard. The active tab and selections are kept in the URL
+ * (`?tab=compare&base=…&candidate=…`); this makes the link shareable and
+ * a refresh shows the same view. Because it uses `useSearchParams`, the page
+ * renders it inside `<Suspense>`.
  */
 export default function EvaluationView() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function EvaluationView() {
   const requested = searchParams.get("tab");
   const tab: TabId = TABS.includes(requested as TabId) ? (requested as TabId) : "datasets";
 
-  /** Adresteki parametreleri günceller; null/boş değer parametreyi siler. */
+  /** Updates the parameters in the URL; a null/empty value removes the parameter. */
   const setParams = useCallback(
     (changes: Record<string, string | null>) => {
       const next = new URLSearchParams(searchParams.toString());

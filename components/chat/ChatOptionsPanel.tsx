@@ -66,8 +66,8 @@ function CollectionPicker({
 }
 
 /**
- * İstek başına seçenekler paneli (sağdan açılır). Alanlar ayar şemasından
- * gelir; her alanın "varsayılan" (isteğe yazılmaz) durumu vardır.
+ * Per-request options panel (slides in from the right). Fields come from the
+ * settings schema; every field has a "default" state (not written to the request).
  */
 export default function ChatOptionsPanel({
   open,
@@ -88,13 +88,13 @@ export default function ChatOptionsPanel({
   value: ChatOptionsState;
   onChange: (next: ChatOptionsState) => void;
   sections: SettingsSection[];
-  /** Şema backend'den alınamadı; yalnızca temel alanlar gösteriliyor. */
+  /** The schema could not be fetched from the backend; only the basic fields are shown. */
   usingFallback: boolean;
-  /** Geçerli çalışma zamanı ayarları (varsayılanı göstermek için); yoksa şemadaki varsayılan. */
+  /** Current runtime settings (to show the default); otherwise the default from the schema. */
   settings: SettingsState | null;
   models: string[];
   documents: DocumentOption[];
-  /** null: koleksiyon uç noktası yok ya da erişilemedi; alan gizlenir. */
+  /** null: the collections endpoint is missing or unreachable; the field is hidden. */
   collections: ChatCollection[] | null;
   errors: Record<string, string>;
   activeCount: number;
@@ -143,7 +143,7 @@ export default function ChatOptionsPanel({
   const generationFields = split(generation);
   const template = value.generation.template;
   const followups = value.generation.followups;
-  // Yalnızca ilgili seçim yapılmışken anlamlı olan alanlar.
+  // Fields that are only meaningful while the related choice is selected.
   const visibleGeneration = generationFields.primary.filter((field) => {
     if (field.name === "custom_system_prompt") {
       return template === "custom" || !isEmptyDraft(value.generation.custom_system_prompt);

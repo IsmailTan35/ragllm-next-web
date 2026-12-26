@@ -4,9 +4,9 @@ import { Field, Input, Select, Textarea } from "@/components/ui";
 import { fmtValue } from "./shared";
 
 /**
- * `GET /api/evaluation/options` içindeki `RagOptions` JSON şemasından form
- * alanları üretir. Alan adları burada sabit yazılmaz: arama hattına eklenen
- * yeni bir seçenek kendiliğinden görünür. Şema alınamazsa düz JSON kutusu kullanılır.
+ * Generates form fields from the `RagOptions` JSON schema in
+ * `GET /api/evaluation/options`. Field names are not hard-coded here: a new option
+ * added to the search pipeline shows up automatically. If the schema cannot be fetched, a plain JSON box is used.
  */
 
 export type OptionKind = "enum" | "boolean" | "integer" | "number" | "string" | "list" | "json";
@@ -14,11 +14,11 @@ export type OptionKind = "enum" | "boolean" | "integer" | "number" | "string" | 
 export type OptionField = {
   name: string;
   kind: OptionKind;
-  /** `enum` için seçenekler. */
+  /** Options for `enum`. */
   choices: unknown[];
   min?: number;
   max?: number;
-  /** Sunucunun çözülmüş varsayılanı (yoksa şemadaki varsayılan). */
+  /** The server's resolved default (otherwise the default in the schema). */
   defaultValue: unknown;
   description?: string;
 };
@@ -29,7 +29,7 @@ function isNode(value: unknown): value is SchemaNode {
   return value != null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** `$ref` ve `anyOf: [X, null]` sarmalayıcılarını açar. */
+/** Unwraps `$ref` and `anyOf: [X, null]` wrappers. */
 function unwrap(node: SchemaNode, root: SchemaNode, depth = 0): SchemaNode {
   if (depth > 5) return node;
   if (typeof node.$ref === "string") {
@@ -74,7 +74,7 @@ function kindOf(node: SchemaNode): OptionKind {
 
 const asNumber = (value: unknown) => (typeof value === "number" ? value : undefined);
 
-/** Şemayı alan listesine çevirir; şema beklenen biçimde değilse boş liste döner. */
+/** Converts the schema into a field list; returns an empty list if the schema is not in the expected shape. */
 export function parseRagSchema(
   schema: Record<string, unknown> | null | undefined,
   defaults: Record<string, unknown> | null | undefined,
@@ -97,7 +97,7 @@ export function parseRagSchema(
   });
 }
 
-/** Tek bir metni alan türüne göre değere çevirir. Hata varsa `error` döner. */
+/** Converts a single text into a value based on the field type. Returns `error` on failure. */
 export function parseOptionValue(
   field: OptionField | undefined,
   raw: string,
@@ -105,7 +105,7 @@ export function parseOptionValue(
   const text = raw.trim();
   if (text === "null") return { value: null };
   if (!field) {
-    // Şema yok: JSON olarak okunabiliyorsa öyle, değilse metin.
+    // No schema: parse as JSON if possible, otherwise text.
     try {
       return { value: JSON.parse(text) };
     } catch {
@@ -145,12 +145,12 @@ export function parseOptionValue(
   }
 }
 
-/** Formdaki ham değerler: alan adı → metin; `json` şema yokken kullanılan düz JSON. */
+/** Raw values in the form: field name → text; `json` is the plain JSON used when there is no schema. */
 export type OptionsDraft = { values: Record<string, string>; json: string };
 
 export const EMPTY_DRAFT: OptionsDraft = { values: {}, json: "" };
 
-/** Taslağı `options` sözlüğüne çevirir. Boş bırakılan alanlar gönderilmez (sunucu varsayılanı). */
+/** Converts the draft into the `options` dictionary. Fields left empty are not sent (server default). */
 export function resolveDraft(
   fields: OptionField[],
   draft: OptionsDraft,
@@ -190,7 +190,7 @@ function hint(field: OptionField, defaultLabel: string): string {
   return parts.join(" · ");
 }
 
-/** Şemadan üretilen seçenek alanları. Boş bırakılan alan sunucu varsayılanına düşer. */
+/** Option fields generated from the schema. A field left empty falls back to the server default. */
 export function RagOptionsFields({
   fields,
   draft,
@@ -203,9 +203,9 @@ export function RagOptionsFields({
   draft: OptionsDraft;
   onChange: (draft: OptionsDraft) => void;
   errors?: Record<string, string>;
-  /** Formda gösterilmeyecek alanlar. */
+  /** Fields not to show in the form. */
   exclude?: string[];
-  /** Alan ipucundaki taban değerin adı (ör. iz yeniden çalıştırmada "izdeki"). */
+  /** Name of the base value in the field hint (e.g. "izdeki" in trace replay). */
   defaultLabel?: string;
 }) {
   if (!fields.length) {

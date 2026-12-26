@@ -39,7 +39,7 @@ import { formatDateTime } from "@/lib/format";
 
 const PAGE_SIZE = 20;
 
-/** Adresteki süzgeç parametreleri (hepsi metin). `offset` sayfalamadır, formda yoktur. */
+/** Filter parameters in the URL (all text). `offset` is pagination and is not in the form. */
 const FILTER_KEYS = [
   "q",
   "model",
@@ -59,7 +59,7 @@ function readDraft(params: URLSearchParams): FilterDraft {
   return Object.fromEntries(FILTER_KEYS.map((key) => [key, params.get(key) ?? ""])) as FilterDraft;
 }
 
-/** `datetime-local` değeri (yerel saat) → ISO 8601; geçersizse undefined. */
+/** `datetime-local` value (local time) → ISO 8601; undefined if invalid. */
 function toIso(local: string): string | undefined {
   if (!local) return undefined;
   const date = new Date(local);
@@ -245,8 +245,8 @@ function TraceBadges({ trace }: { trace: TraceSummary }) {
 }
 
 /**
- * İz listesi. Süzgeçler ve sayfa adreste tutulur; bu yüzden sayfa bunu
- * `<Suspense>` içinde çizer.
+ * Trace list. Filters and the page are kept in the URL; that is why the page
+ * renders it inside `<Suspense>`.
  */
 export default function TracesView() {
   const router = useRouter();
@@ -329,7 +329,7 @@ export default function TracesView() {
       title="İzler"
       description="Her sohbet isteğinin kaydı: aşama süreleri, bulunan parçalar, uyarılar ve geri bildirim. Bir izi açıp aynı ya da değiştirilmiş seçeneklerle yeniden çalıştırabilirsiniz."
     >
-      {/* Adres değişince (geri/ileri dahil) form adresteki değerlerle yeniden kurulur. */}
+      {/* When the URL changes (including back/forward) the form is rebuilt from the values in the URL. */}
       <FilterForm key={queryString} initial={draft} models={models} onApply={(next) => navigate(next, 0)} />
 
       {loadError && <Alert tone="danger">İzler alınamadı: {loadError}</Alert>}

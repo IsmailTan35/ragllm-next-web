@@ -16,13 +16,13 @@ const KIND_LABEL: Record<SearchQueryInfo["kind"], string> = {
   hyde: "HyDE",
 };
 
-/** Aşama süreleri: yığılmış çubuk + her aşamanın değeri (yalnızca renge dayanmaz). */
+/** Stage durations: stacked bar + each stage's value (does not rely on color alone). */
 function Timings({ detail, durationMs }: { detail: SearchDetail; durationMs: number }) {
   const timings = detail.timings ?? {};
   const known = new Set(STAGES.map((s) => s.key).concat("total_ms"));
   const stages = [
     ...STAGES.filter((s) => typeof timings[s.key] === "number"),
-    // Backend'in ileride ekleyebileceği aşamalar da gösterilsin.
+    // Also show stages the backend may add in the future.
     ...Object.keys(timings)
       .filter((key) => !known.has(key) && key.endsWith("_ms") && typeof timings[key] === "number")
       .map((key) => ({ key, label: key.replace(/_ms$/, ""), bar: "bg-muted" })),
@@ -77,8 +77,8 @@ function Timings({ detail, durationMs }: { detail: SearchDetail; durationMs: num
 }
 
 /**
- * Bir aramanın izleme özeti (`POST /api/search/detail`): aşama süreleri,
- * kullanılan sorgular, reranker ve vektör deposu durumu, çözülmüş seçenekler.
+ * Trace summary of a search (`POST /api/search/detail`): stage durations,
+ * queries used, reranker and vector store status, resolved options.
  */
 export default function RunSummary({
   detail,

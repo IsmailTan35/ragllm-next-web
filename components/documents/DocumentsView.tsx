@@ -51,7 +51,7 @@ import { StageProgress } from "./StageProgress";
 import { STATUS_LABELS, StatusBadge } from "./StatusBadge";
 import UploadPanel from "./UploadPanel";
 
-/** Backend kaydı en sık 0,3 saniyede bir günceller; bir saniyeden biraz uzun yoklama yeterli. */
+/** The backend updates the record at most every 0.3 seconds; polling a bit slower than once a second is enough. */
 const POLL_MS = 1500;
 const PAGE_SIZES = [20, 50, 100];
 const BULK_REINDEX_LIMIT = 200;
@@ -95,7 +95,7 @@ export default function DocumentsView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  // Koleksiyon süzgeci adreste tutulur: Koleksiyonlar sayfası buraya bağlantı verir.
+  // The collection filter is kept in the address: the Collections page links here.
   const collectionFilter = searchParams.get("collection") ?? "";
 
   const [nameFilter, setNameFilter] = useState("");
@@ -136,7 +136,7 @@ export default function DocumentsView() {
   const tagCounts = tagsResource.latest ?? [];
   const tagNames = tagCounts.map((t) => t.tag);
 
-  // Yeni sayfa yüklenirken önceki liste ekranda kalır.
+  // The previous list stays on screen while a new page loads.
   const page = list.data ?? list.latest;
   const documents = page?.items ?? null;
   const total = page?.total ?? 0;
@@ -218,7 +218,7 @@ export default function DocumentsView() {
     if (!ids.length || working) return;
     setWorking(true);
     const results = await Promise.allSettled(ids.map((id) => deleteDocument(id)));
-    // 404: belge zaten yok; silinmiş sayılır.
+    // 404: the document is already gone; treated as deleted.
     const failed = results.filter(
       (r): r is PromiseRejectedResult => r.status === "rejected" && !isNotFound(r.reason),
     );
@@ -229,7 +229,7 @@ export default function DocumentsView() {
       }),
     );
     setSelected((prev) => new Set([...prev].filter((id) => !removed.has(id))));
-    // Son sayfa boşaldıysa bir önceki dolu sayfaya dön.
+    // If the last page became empty, go back to the previous non-empty page.
     const remaining = Math.max(0, total - removed.size);
     setOffset((prev) => Math.min(prev, Math.max(0, Math.ceil(remaining / pageSize) - 1) * pageSize));
     setWorking(false);
@@ -326,7 +326,7 @@ export default function DocumentsView() {
     }
   };
 
-  // Tür süzgeci: backend'in desteklediği uzantılar, noktasız.
+  // Type filter: the extensions the backend supports, without the dot.
   const typeChoices = [...new Set(options.extensions.map((ext) => ext.replace(/^\./, "")))].sort();
 
   return (

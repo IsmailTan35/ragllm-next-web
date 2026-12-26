@@ -1,17 +1,17 @@
 import { getJson } from "./client";
 import type { DocumentMetadata, DocumentStatus } from "./documents";
 
-/** Bir belge parçası (embedding dönmez). */
+/** A document chunk (the embedding is not returned). */
 export type DocumentChunk = {
   id: number;
   document_id: string;
-  /** Belge içindeki sıra, 0'dan. */
+  /** Order within the document, from 0. */
   idx: number;
   page: number | null;
   content: string;
-  /** Parçanın başladığı yerde geçerli başlıklar, dıştan içe. */
+  /** Headings in effect where the chunk starts, outermost to innermost. */
   heading_path: string[] | null;
-  /** Tam metindeki aralık; dalga 0 parçalarında null. */
+  /** Range in the full text; null for wave 0 chunks. */
   char_start: number | null;
   char_end: number | null;
   char_count: number;
@@ -35,12 +35,12 @@ export type ChunkWithNeighbors = {
 };
 
 export type ChunkQuery = {
-  /** 1–200, varsayılan 20. */
+  /** 1–200, default 20. */
   limit?: number;
   offset?: number;
-  /** Yalnızca bu sayfanın (slayt, çalışma sayfası) parçaları. */
+  /** Only the chunks of this page (slide, worksheet). */
   page?: number;
-  /** Parça metninde geçen ifade. */
+  /** Phrase occurring in the chunk text. */
   q?: string;
 };
 
@@ -57,9 +57,9 @@ export function listDocumentChunks(documentId: string, query: ChunkQuery = {}, s
 }
 
 /**
- * Parça ve aynı belgedeki önceki/sonraki `neighbors` (0–10) parça. `chunkId`,
- * arama sonuçlarındaki `id` değeridir. 404: parça yok (belge yeniden
- * indekslendiyse eski kimlikler geçersizdir).
+ * The chunk and the previous/next `neighbors` (0–10) chunks in the same document. `chunkId`
+ * is the `id` value in search results. 404: no such chunk (if the document was
+ * re-indexed, the old ids are invalid).
  */
 export const getChunk = (chunkId: number, neighbors = 1, signal?: AbortSignal) =>
   getJson<ChunkWithNeighbors>(`/api/chunks/${chunkId}?neighbors=${neighbors}`, { signal });

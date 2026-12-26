@@ -14,10 +14,10 @@ export default function Composer({
 }: {
   streaming: boolean;
   disabled?: boolean;
-  /** false dönerse (ör. seçeneklerde geçersiz değer) metin kutuda kalır. */
+  /** If it returns false (e.g. an invalid value in the options) the text stays in the box. */
   onSend: (text: string) => boolean | void;
   onStop: () => void;
-  /** Kutunun altındaki ipucu satırına eklenen içerik (ör. etkin seçenekler). */
+  /** Content added to the hint line below the box (e.g. active options). */
   footer?: ReactNode;
 }) {
   const [text, setText] = useState("");

@@ -41,7 +41,7 @@ import TemplatesPanel from "./TemplatesPanel";
 
 const TEMPLATES_TAB = "__templates";
 
-/** Kendi düzenleyicisi olan alanlar bölüm formunda gösterilmez. */
+/** Fields that have their own editor are not shown in the section form. */
 const HIDDEN_FIELDS: Record<string, string[]> = { generation: ["custom_system_prompt"] };
 
 const SECTION_NOTES: Record<string, string> = {
@@ -115,7 +115,7 @@ function SectionForm({
     const values: Record<string, unknown> = {};
     for (const { field, result } of changed) {
       if (!result.ok) local[field.name] = result.error;
-      // Boş bırakılan alan `null` gönderilir: kaydı silinir ve varsayılana döner.
+      // A field left empty is sent as `null`: its record is deleted and it returns to the default.
       else values[field.name] = result.value ?? null;
     }
     if (Object.keys(local).length > 0) {
@@ -263,7 +263,7 @@ type Fetched = {
   documents: DocumentOption[] | null;
 };
 
-/** Şema ve ayarlar zorunlu; yardımcı listeler gelmezse form yine çalışır (model ve belge alanları sadeleşir). */
+/** Schema and settings are required; if the helper lists fail to load the form still works (model and document fields are simplified). */
 async function fetchAll(): Promise<Fetched> {
   const [schema, state, templates, models, documents] = await Promise.allSettled([
     getSettingsSchema(),
@@ -295,8 +295,8 @@ async function fetchAll(): Promise<Fetched> {
 }
 
 /**
- * Çalışma zamanı ayarları. Form `GET /api/settings/schema` cevabından üretilir:
- * backend'e eklenen her alan kendiliğinden görünür.
+ * Runtime settings. The form is generated from the `GET /api/settings/schema` response:
+ * every field added to the backend shows up automatically.
  */
 export default function SettingsView() {
   const { online, noteFailure } = useHealth();
@@ -308,7 +308,7 @@ export default function SettingsView() {
   const [models, setModels] = useState<string[]>([]);
   const [documents, setDocuments] = useState<DocumentOption[]>([]);
   const [tab, setTab] = useState<string | null>(null);
-  /** Sunucudan yeni durum geldikçe artar; formlar taslaklarını bununla sıfırlar. */
+  /** Increments whenever new state arrives from the server; forms reset their drafts with it. */
   const [version, setVersion] = useState(0);
   const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [resettingAll, setResettingAll] = useState(false);
@@ -332,7 +332,7 @@ export default function SettingsView() {
 
   const load = useCallback(() => fetchAll().then(apply), [apply]);
 
-  // İlk yükleme ve backend yeniden erişilebilir olduğunda yenileme.
+  // Initial load, and refresh when the backend becomes reachable again.
   useEffect(() => {
     void fetchAll().then(apply);
   }, [online, apply]);

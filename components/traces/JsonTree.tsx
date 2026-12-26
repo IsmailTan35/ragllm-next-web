@@ -1,8 +1,8 @@
 import { cn } from "@/lib/cn";
 
 /**
- * JSON değerini açılır-kapanır ağaç olarak gösterir. Düğümler yerel
- * <details> öğeleridir: klavyeyle (Tab, Enter/Boşluk) açılıp kapanır.
+ * Shows a JSON value as a collapsible tree. Nodes are native
+ * <details> elements: they open and close with the keyboard (Tab, Enter/Space).
  */
 
 const OPEN_DEPTH = 2;
@@ -68,7 +68,7 @@ export default function JsonTree({
   className,
 }: {
   value: unknown;
-  /** Ekran okuyucular için ağacın adı. */
+  /** Name of the tree for screen readers. */
   label: string;
   className?: string;
 }) {

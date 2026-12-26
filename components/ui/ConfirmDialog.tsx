@@ -5,9 +5,9 @@ import { Button } from "./Button";
 import { Dialog } from "./Dialog";
 
 /**
- * Onay penceresi: geri alınamayan ya da etkisi büyük işlemler için. Esc ve
- * "Vazgeç" kapatır; pencere açılınca odak kapatma düğmesine gider, yani
- * Enter yanlışlıkla onaylamaz. Odak tuzağı yerel <dialog>'dan gelir.
+ * Confirmation dialog: for irreversible or high-impact operations. Esc and
+ * "Vazgeç" close it; when the dialog opens focus goes to the close button, so
+ * Enter does not confirm by accident. The focus trap comes from the native <dialog>.
  */
 export function ConfirmDialog({
   open,
@@ -23,14 +23,14 @@ export function ConfirmDialog({
 }: {
   open: boolean;
   title: string;
-  /** Neyin olacağını anlatan metin. */
+  /** Text describing what will happen. */
   children?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   tone?: "danger" | "primary";
-  /** İşlem sürerken düğmeler kilitlenir. */
+  /** Buttons are locked while the operation is in progress. */
   busy?: boolean;
-  /** Onay düğmesini kilitler (ör. seçim yapılmadan onaylanamayan pencereler). */
+  /** Locks the confirm button (e.g. dialogs that cannot be confirmed before a choice is made). */
   confirmDisabled?: boolean;
   onConfirm: () => void;
   onClose: () => void;

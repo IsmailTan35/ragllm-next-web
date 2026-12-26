@@ -61,7 +61,7 @@ import {
   usePolling,
 } from "./shared";
 
-// ---------------------------------------------------------------- özet bölümleri
+// ---------------------------------------------------------------- summary sections
 
 function StatCard({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
@@ -100,7 +100,7 @@ function MetricCards({ metrics }: { metrics: EvalMetrics }) {
   return <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{cards}</dl>;
 }
 
-/** Bir bölümün tüm metrikleri; etiketi bilinmeyen (yeni) alanlar ham adıyla gösterilir. */
+/** All metrics of a section; (new) fields without a known label are shown with their raw name. */
 function SectionTable({
   title,
   section,
@@ -234,7 +234,7 @@ function LatencyTable({ metrics }: { metrics: EvalMetrics }) {
                 <Td align="right" className="whitespace-nowrap tabular-nums">{fmtMs(stat.mean)}</Td>
                 <Td align="right" className="tabular-nums">{stat.n}</Td>
                 <Td>
-                  {/* Açık çubuk p95, koyu çubuk p50; değerler yandaki sütunlarda yazılı. */}
+                  {/* Light bar is p95, dark bar is p50; the values are written in the columns beside it. */}
                   <div aria-hidden="true" className="relative h-2 rounded-full bg-raised">
                     <div
                       className="absolute inset-y-0 left-0 rounded-full bg-accent/35"
@@ -299,7 +299,7 @@ function ErrorTable({ metrics, options }: { metrics: EvalMetrics; options: EvalO
   );
 }
 
-// ---------------------------------------------------------------- soru ayrıntısı
+// ---------------------------------------------------------------- question detail
 
 const VERDICTS: Record<string, { label: string; tone: BadgeTone }> = {
   correct: { label: "doğru", tone: "ok" },
@@ -338,7 +338,7 @@ function tri(value: boolean | null | undefined, yes = "evet", no = "hayır"): st
   return value == null ? "ölçülmedi" : value ? yes : no;
 }
 
-/** Parçanın `n`, kimlik ve metin dışındaki sayısal alanları (sıra ve puanlar). */
+/** The chunk's numeric fields other than `n`, the id and the text (rank and scores). */
 function hitScores(hit: EvalHit): [string, number][] {
   return Object.entries(hit).filter(
     (entry): entry is [string, number] =>
@@ -353,7 +353,7 @@ function ResultDetail({
   options,
 }: {
   result: EvalResult;
-  /** Metinleriyle parçalar; henüz yüklenmediyse listedeki metinsiz parçalar. */
+  /** Chunks with their texts; if not loaded yet, the text-less chunks from the list. */
   hits: EvalHit[];
   contentState: "loading" | "ready" | "error";
   options: EvalOptions | null;
@@ -576,7 +576,7 @@ function ResultDetail({
   );
 }
 
-// ---------------------------------------------------------------- soru tablosu
+// ---------------------------------------------------------------- question table
 
 type Filters = { onlyFailed: boolean; type: string };
 type Loaded<T> = { key: string; data: T };
@@ -593,14 +593,14 @@ function ResultsSection({
   const [list, setList] = useState<Loaded<EvalResult[]> | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
-  // Parça metinleri ilk satır açıldığında, süzgeç başına bir kez istenir.
+  // Chunk texts are requested when the first row is opened, once per filter.
   const [content, setContent] = useState<Loaded<Map<number, EvalHit[]>> | null>(null);
   const [contentError, setContentError] = useState<string | null>(null);
 
   const runId = run.id;
   const done = run.progress.done;
   const filterKey = `${filters.onlyFailed}|${filters.type}`;
-  // Çalıştırma sürerken yeni sonuçlar geldikçe (done değiştikçe) hem liste hem metinler eskir.
+  // While the run is in progress, both the list and the texts go stale as new results arrive (as done changes).
   const contentKey = `${filterKey}|${done}`;
 
   useEffect(() => {
@@ -811,7 +811,7 @@ function ResultsSection({
   );
 }
 
-// ---------------------------------------------------------------- sayfa
+// ---------------------------------------------------------------- page
 
 function OptionsCard({ run }: { run: EvalRun }) {
   const resolved = Object.entries(run.options ?? {});
@@ -898,7 +898,7 @@ export default function RunDetailView() {
 
   const shown = run && run.id === id ? run : null;
   const active = shown ? isEvalActive(shown.status) : false;
-  // Çalıştırma sürerken durumu ve ilerlemeyi yokla (sekme gizliyken durur).
+  // Poll status and progress while the run is in progress (stops while the tab is hidden).
   usePolling(() => void load(), active);
 
   const handleCancel = async () => {

@@ -45,12 +45,12 @@ export function strategyLabel(strategy: string): string {
   return STRATEGY_LABELS[strategy as ChunkStrategy] ?? strategy;
 }
 
-/** Belgenin türü: backend'in `file_type` alanı, yoksa dosya adının uzantısı. */
+/** The document's type: the backend's `file_type` field, otherwise the file name's extension. */
 export function documentType(doc: Pick<DocumentInfo, "file_type" | "filename">): string {
   return doc.file_type || fileExtension(doc.filename);
 }
 
-/** Backend'e ulaşılamadığında formu kurmak için kullanılan değerler (docs/api/ingestion.md). */
+/** Values used to build the form when the backend is unreachable (docs/api/ingestion.md). */
 export const FALLBACK_INGEST_OPTIONS: IngestOptions = {
   extensions: [...ACCEPTED_EXTENSIONS],
   strategies: ["recursive", "markdown", "sentence", "semantic"],

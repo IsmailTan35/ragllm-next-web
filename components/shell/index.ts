@@ -1,4 +1,4 @@
-/** Kabuk parçaları: sayfalar çoğunlukla yalnızca Page ve useHealth kullanır. */
+/** Shell parts: pages mostly use only Page and useHealth. */
 export { AppShell } from "./AppShell";
 export { healthWarning, useHealth, type HealthState } from "./HealthProvider";
 export { Page } from "./Page";

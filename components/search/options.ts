@@ -8,7 +8,7 @@ import type {
   VectorStoreName,
 } from "@/lib/api";
 
-/** Arama laboratuvarındaki bir yapılandırmanın form durumu. Boş sayı alanı NaN tutulur. */
+/** Form state of a configuration in the search lab. An empty number field is kept as NaN. */
 export type LabOptions = {
   mode: SearchMode;
   top_k: number;
@@ -23,7 +23,7 @@ export type LabOptions = {
   expansion_queries: number;
   vector_store: VectorStoreName;
   native_hybrid: boolean;
-  /** null: deponun varsayılanı. */
+  /** null: the store's default. */
   ef_search: number | null;
 };
 
@@ -37,7 +37,7 @@ export type NumericKey =
   | "expansion_queries"
   | "ef_search";
 
-/** Backend'e ulaşılamadığında formu kurmak için kullanılan değerler (docs/api/retrieval.md). */
+/** Values used to build the form when the backend is unreachable (docs/api/retrieval.md). */
 export const FALLBACK_SEARCH_CONFIG: SearchConfig = {
   defaults: {
     mode: "hybrid",
@@ -120,7 +120,7 @@ export function defaultLabOptions(config: SearchConfig): LabOptions {
   };
 }
 
-/** Karşılaştırmanın ikinci yapılandırması için başlangıç: aynı ayarlar, farklı mod. */
+/** Starting point for the second configuration of the comparison: same settings, different mode. */
 export function defaultCompareOptions(config: SearchConfig): LabOptions {
   const base = defaultLabOptions(config);
   return { ...base, mode: base.mode === "vector" ? "hybrid" : "vector" };
@@ -133,7 +133,7 @@ export function supportsNativeHybrid(options: LabOptions, config: SearchConfig):
   );
 }
 
-/** Seçeneğin bu yapılandırmada etkisi var mı (etkisizse alan devre dışı gösterilir). */
+/** Whether the option has any effect in this configuration (if not, the field is shown disabled). */
 export function isRelevant(key: keyof LabOptions, options: LabOptions, config: SearchConfig): boolean {
   const native = options.native_hybrid && supportsNativeHybrid(options, config);
   switch (key) {
@@ -199,7 +199,7 @@ export function labErrors(options: LabOptions, config: SearchConfig): LabErrors 
   return errors;
 }
 
-/** Formu istek alanlarına çevirir. Etkisiz ve boş alanlar gönderilmez (backend varsayılanı geçerli olur). */
+/** Converts the form into request fields. Ineffective and empty fields are not sent (the backend default applies). */
 export function toSearchOptions(options: LabOptions, config: SearchConfig): SearchOptions {
   const request: SearchOptions = {
     mode: options.mode,
@@ -224,7 +224,7 @@ export function toSearchOptions(options: LabOptions, config: SearchConfig): Sear
   return request;
 }
 
-/** Yapılandırmanın tek satırlık özeti (karşılaştırma başlıkları için). */
+/** One-line summary of the configuration (for comparison headings). */
 export function describeOptions(options: LabOptions, config: SearchConfig): string {
   const native = options.native_hybrid && supportsNativeHybrid(options, config);
   const parts: string[] = [MODE_LABELS[options.mode] ?? options.mode, `K=${options.top_k}`];

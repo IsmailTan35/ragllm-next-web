@@ -1,4 +1,4 @@
-/** Ekranda gösterilen değerler için ortak biçimlendiriciler. */
+/** Shared formatters for values shown on screen. */
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -21,7 +21,7 @@ export function formatDuration(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} sn`;
 }
 
-/** "rapor.final.PDF" → "pdf"; uzantı yoksa boş dize. */
+/** "rapor.final.PDF" → "pdf"; empty string if there is no extension. */
 export function fileExtension(filename: string): string {
   const dot = filename.lastIndexOf(".");
   return dot > 0 ? filename.slice(dot + 1).toLowerCase() : "";

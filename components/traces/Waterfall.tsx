@@ -3,19 +3,19 @@ import { LATENCY_LABELS, fmtMs } from "@/components/evaluation/shared";
 import { cn } from "@/lib/cn";
 
 /**
- * Aşama sürelerinin yatay şelale grafiği (yalnızca CSS). İz her aşamanın
- * süresini saklar, başlangıç anını saklamaz; bu yüzden aşamalar hattın bilinen
- * sırasıyla art arda dizilir. Her satırda süre metin olarak da yazılıdır;
- * çubuklar süslemedir (aria-hidden).
+ * Horizontal waterfall chart of stage durations (CSS only). The trace stores
+ * each stage's duration but not its start time; so the stages are laid out
+ * one after another in the pipeline's known order. Each row also has the
+ * duration written as text; the bars are decoration (aria-hidden).
  */
 
-/** Hattın aşama sırası (bkz. ragllm-api `RETRIEVAL_STAGES` ve cevap üretimi). */
+/** Stage order of the pipeline (see ragllm-api `RETRIEVAL_STAGES` and answer generation). */
 const BEFORE_LLM = ["rewrite_ms", "expand_ms", "embed_ms", "search_ms", "rerank_ms"];
 const AFTER_RETRIEVAL = ["queue_ms", "llm_ms", "followups_ms"];
-/** Başka bir sürenin içinde ölçülen ya da toplam olan anahtarlar; ayrı satır olmaz. */
+/** Keys measured inside another duration or that are totals; they get no separate row. */
 const NOT_A_STAGE = ["total_ms", "first_token_ms"];
 
-/** Çubuk zeminindeki çeyrek çizgileri (eksen etiketleriyle hizalı). */
+/** Quarter lines on the bar background (aligned with the axis labels). */
 const GRID_LINES = {
   backgroundImage: "linear-gradient(to right, var(--line) 1px, transparent 1px)",
   backgroundSize: "25% 100%",
@@ -40,7 +40,7 @@ export function buildSpans(timings: Record<string, number | null | undefined>): 
     return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? raw : null;
   };
   const known = new Set([...BEFORE_LLM, ...AFTER_RETRIEVAL, ...NOT_A_STAGE]);
-  // Bilinmeyen (sonradan eklenen) aşamalar arama aşamalarının sonuna, LLM'den önceye konur.
+  // Unknown (later-added) stages are placed at the end of the search stages, before the LLM.
   const unknown = Object.keys(timings).filter((key) => key.endsWith("_ms") && !known.has(key));
   const order = [...BEFORE_LLM, ...unknown, ...AFTER_RETRIEVAL];
 
@@ -78,7 +78,7 @@ export default function Waterfall({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      {/* Zaman ekseni */}
+      {/* Time axis */}
       <div className="grid grid-cols-[minmax(7rem,12rem)_1fr_5.5rem] items-end gap-x-3" aria-hidden="true">
         <span />
         <div className="relative h-4 text-[0.6875rem] text-muted">

@@ -55,7 +55,7 @@ function asString(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-/** `extra.generation.used_sources` (yoksa boş). */
+/** `extra.generation.used_sources` (empty if absent). */
 export function usedSources(extra: Record<string, unknown> | null | undefined): number[] {
   const generation = extra?.generation;
   if (!generation || typeof generation !== "object") return [];
@@ -131,9 +131,9 @@ function Side({
 }
 
 /**
- * İzin sorusunu aynı ya da değiştirilmiş seçeneklerle yeniden çalıştırır ve
- * özgün iz ile yeni sonucu yan yana gösterir. Sohbete mesaj eklenmez; backend
- * yeni bir iz kaydeder.
+ * Re-runs the trace's question with the same or modified options and
+ * shows the original trace and the new result side by side. No message is added
+ * to the conversation; the backend records a new trace.
  */
 export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
   const { online, noteFailure } = useHealth();
@@ -148,13 +148,13 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
   const [original, setOriginal] = useState<{ answer: string | null; note?: string } | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
-  // Taban, izin kayıtlı seçenekleridir; ipuçlarında "izdeki" değer olarak gösterilir.
+  // The base is the trace's recorded options; shown in hints as the "izdeki" value.
   const fields = useMemo(
     () => parseRagSchema(evalOptions?.rag_options_schema, trace.options),
     [evalOptions, trace.options],
   );
 
-  // Özgün cevap izde saklanmaz; bağlı sohbet mesajından okunur.
+  // The original answer is not stored in the trace; it is read from the linked conversation message.
   const { conversation_id: conversationId, message_id: messageId } = trace;
   useEffect(() => {
     if (!conversationId || messageId == null) return;

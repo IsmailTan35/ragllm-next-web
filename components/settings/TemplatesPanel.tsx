@@ -16,9 +16,9 @@ const CUSTOM = "custom";
 const FALLBACK_MAX_LENGTH = 8000;
 
 /**
- * Hazır sistem istemi şablonları ve kullanıcı tanımlı şablon düzenleyicisi.
- * Varsayılan şablon `generation.template`, özel istem
- * `generation.custom_system_prompt` ayarıdır.
+ * Built-in system prompt templates and the user-defined template editor.
+ * The default template is the `generation.template` setting, the custom prompt
+ * is the `generation.custom_system_prompt` setting.
  */
 export default function TemplatesPanel({
   templates,
@@ -26,7 +26,7 @@ export default function TemplatesPanel({
   schema,
   onSaved,
 }: {
-  /** null: liste henüz gelmedi ya da alınamadı. */
+  /** null: the list has not arrived yet or could not be fetched. */
   templates: PromptTemplate[] | null;
   state: SettingsState;
   schema: SettingsSchema;

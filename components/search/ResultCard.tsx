@@ -23,7 +23,7 @@ const ORIGIN_LABEL: Record<Origin, string | null> = {
   unknown: null,
 };
 
-/** Kartın sol kenar rengi kaynağı bir bakışta gösterir. */
+/** The card's left border color shows the source at a glance. */
 const ORIGIN_EDGE: Record<Origin, string> = {
   both: "border-l-ok",
   vector: "border-l-accent",
@@ -37,7 +37,7 @@ function formatScore(value: number | null | undefined, digits = 4): string {
   return typeof value === "number" ? value.toFixed(digits) : "-";
 }
 
-/** Sıra farkı göstergesi: pozitif değer parçanın yukarı çıktığı anlamına gelir. */
+/** Rank difference indicator: a positive value means the chunk moved up. */
 export function RankDelta({ delta, title }: { delta: number; title?: string }) {
   if (delta === 0) {
     return (
@@ -65,11 +65,11 @@ function Score({ label, title, children, dim }: { label: string; title: string; 
   );
 }
 
-/** Karşılaştırmada parçanın öteki yapılandırmadaki durumu. */
+/** The chunk's status in the other configuration of the comparison. */
 export type CompareMark = {
-  /** Öteki yapılandırmanın adı, ör. "B". */
+  /** Name of the other configuration, e.g. "B". */
   otherLabel: string;
-  /** Öteki listedeki sıra; parça orada yoksa null. */
+  /** Rank in the other list; null if the chunk is not there. */
   otherRank: number | null;
 };
 
@@ -85,12 +85,12 @@ export default function ResultCard({
   result: SearchResult;
   terms: string[];
   /**
-   * Parçanın, dönen parçalar arasında RRF puanına göre sırası. Reranker
-   * uygulandıysa `rank` ile farkı sıra değişimini verir.
+   * The chunk's rank by RRF score among the returned chunks. If the reranker
+   * was applied, its difference from `rank` gives the rank change.
    */
   fusionRank?: number | null;
   compare?: CompareMark;
-  /** Yan yana karşılaştırmada: metin kutusu sınırlı yükseklikte. */
+  /** In side-by-side comparison: the text box has a limited height. */
   compact?: boolean;
 }) {
   const origin = originOf(result);

@@ -4,7 +4,7 @@ import DocumentsView from "@/components/documents/DocumentsView";
 
 export const metadata: Metadata = { title: "Belgeler" };
 
-// DocumentsView adresteki ?collection=<id> değerini okur; bu yüzden Suspense içinde olmalı.
+// DocumentsView reads the ?collection=<id> value from the URL; so it must be inside Suspense.
 export default function DocumentsPage() {
   return (
     <Suspense fallback={null}>

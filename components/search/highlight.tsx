@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Sorgudaki kelimeler (en az 2 karakter, yinelenenler atılır, uzun olan önce). */
+/** Words in the query (at least 2 characters, duplicates dropped, longer ones first). */
 export function queryTerms(query: string): string[] {
   const words = query
     .toLocaleLowerCase("tr")
@@ -14,9 +14,9 @@ function escapeRegExp(text: string): string {
 }
 
 /**
- * Metindeki sorgu kelimelerini <mark> ile sarar. Eşleşme büyük/küçük harfe
- * duyarsızdır ve kelime başından aranır ("iade" → "iadeler"); Türkçe ekler
- * yüzünden kelimenin tamamı değil, yalnızca eşleşen kısım vurgulanır.
+ * Wraps the query words in the text with <mark>. Matching is case-insensitive
+ * and anchored at the start of a word ("iade" → "iadeler"); because of Turkish
+ * suffixes, only the matching part is highlighted, not the whole word.
  */
 export function highlight(text: string, terms: string[]): ReactNode {
   if (!terms.length) return text;

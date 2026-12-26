@@ -53,7 +53,7 @@ type Run = {
 
 type Outcome = { query: string; runs: Run[] };
 
-/** Dönen parçalar içinde RRF puanına göre sıra (reranker öncesi sıranın yaklaşığı). */
+/** Rank by RRF score among the returned chunks (an approximation of the pre-reranker rank). */
 function fusionRanks(hits: SearchResult[]): Map<number, number> | null {
   if (!hits.some((hit) => hit.rerank_rank != null)) return null;
   const order = hits
@@ -74,7 +74,7 @@ function ResultList({
 }: {
   run: Run;
   terms: string[];
-  /** Karşılaştırmadaki öteki çalıştırma. */
+  /** The other run in the comparison. */
   other?: Run;
   compact?: boolean;
 }) {
@@ -155,7 +155,7 @@ export default function SearchView() {
   const config = configResource.latest ?? FALLBACK_SEARCH_CONFIG;
 
   const [query, setQuery] = useState("");
-  // null: henüz dokunulmadı; backend varsayılanları gösterilir.
+  // null: not touched yet; backend defaults are shown.
   const [draftA, setDraftA] = useState<LabOptions | null>(null);
   const [draftB, setDraftB] = useState<LabOptions | null>(null);
   const [comparing, setComparing] = useState(false);
@@ -199,7 +199,7 @@ export default function SearchView() {
     );
 
     try {
-      // Backend belge kimlikleriyle süzer; koleksiyon seçildiyse kimlikler şimdi alınır.
+      // The backend filters by document ids; if a collection is selected, the ids are fetched now.
       let documentIds: string[] | undefined;
       if (scope.kind === "documents") documentIds = scope.documentIds;
       else if (scope.kind === "collection") {
@@ -208,7 +208,7 @@ export default function SearchView() {
       }
 
       const runs: Run[] = [];
-      // Sırayla çalıştırılır: eşzamanlı istekler birbirinin süre ölçümünü bozar.
+      // Run sequentially: concurrent requests distort each other's timing.
       for (const [label, options] of [
         ["A", a],
         ["B", b],
@@ -235,7 +235,7 @@ export default function SearchView() {
       }
       if (signal.aborted) return;
       setOutcome({ query: trimmed, runs });
-      // Seçenek paneli uzun olabilir; sonuçlar görünür alana getirilir.
+      // The options panel can be long; the results are scrolled into view.
       requestAnimationFrame(() =>
         resultsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }),
       );

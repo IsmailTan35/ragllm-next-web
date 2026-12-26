@@ -58,7 +58,7 @@ const STAGE_LABELS: Record<string, string> = {
   followups: "Takip soruları",
 };
 
-/** Bilinen aşamalar hattaki sırasıyla, bilinmeyenler sonda ada göre. */
+/** Known stages in pipeline order, unknown ones at the end by name. */
 const STAGE_ORDER = Object.keys(STAGE_LABELS);
 
 const dayLabel = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
@@ -82,7 +82,7 @@ function StatCard({ label, value, detail }: { label: string; value: ReactNode; d
   );
 }
 
-/** Günlük soru sayısı: her gün bir sütun; hatalı sorular sütunun üstünde ayrı renkte. */
+/** Daily question count: one column per day; failed questions in a separate colour on top of the column. */
 function DailyChart({ days }: { days: StatsDay[] }) {
   const max = Math.max(1, ...days.map((d) => d.questions));
   const total = days.reduce((sum, d) => sum + d.questions, 0);
@@ -110,7 +110,7 @@ function DailyChart({ days }: { days: StatsDay[] }) {
             return (
               <g key={day.date}>
                 <title>{`${formatDay(day.date)}: ${day.questions} soru${day.errors ? `, ${day.errors} hata` : ""}`}</title>
-                {/* Boş günlerde de ipucu çıksın diye görünmez tam boy alan */}
+                {/* Invisible full-height area so that the tooltip also shows on empty days */}
                 <rect x={index} y={0} width={1} height={height} fill="transparent" />
                 <rect
                   x={index + gap / 2}
@@ -172,7 +172,7 @@ function DailyChart({ days }: { days: StatsDay[] }) {
   );
 }
 
-/** Aşama gecikmeleri: koyu çubuk p50, açık çubuk p95; ölçek en büyük p95. */
+/** Stage latencies: dark bar p50, light bar p95; the scale is the largest p95. */
 function LatencyChart({ latency }: { latency: Record<string, StatsLatency> }) {
   const stages = Object.keys(latency).sort((a, b) => {
     const x = STAGE_ORDER.indexOf(a);
@@ -221,7 +221,7 @@ function LatencyChart({ latency }: { latency: Record<string, StatsLatency> }) {
   );
 }
 
-/** Etiketli yatay çubuk listesi (belge atıfları, beğenmeme nedenleri). */
+/** Labelled horizontal bar list (document citations, dislike reasons). */
 function BarList({
   items,
   tone = "accent",
@@ -387,7 +387,7 @@ function FeedbackSummary({
 
 type Fetched = { stats: Stats | null; recent: FeedbackItem[] | null; error: unknown };
 
-/** İstatistikler zorunlu; son geri bildirimler gelmezse o bölüm gösterilmez. */
+/** Statistics are required; if the recent feedback does not arrive that section is not shown. */
 async function fetchStats(days: Period, signal?: AbortSignal): Promise<Fetched> {
   const [stats, feedback] = await Promise.allSettled([
     getStats({ days: Number(days), top: 10 }, signal),
@@ -400,7 +400,7 @@ async function fetchStats(days: Period, signal?: AbortSignal): Promise<Fetched> 
   };
 }
 
-/** Kullanım istatistikleri: sayılar, günlük sorular, gecikmeler, modeller, geri bildirim. */
+/** Usage statistics: counts, daily questions, latencies, models, feedback. */
 export default function StatsView() {
   const { online, noteFailure } = useHealth();
   const toast = useToast();
@@ -427,7 +427,7 @@ export default function StatsView() {
     [noteFailure],
   );
 
-  // İlk yükleme, dönem değişimi ve backend yeniden erişilebilir olduğunda yenileme.
+  // Initial load, period change, and refresh when the backend becomes reachable again.
   useEffect(() => {
     const controller = new AbortController();
     void fetchStats(period, controller.signal).then((result) => {

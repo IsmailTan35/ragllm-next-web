@@ -3,11 +3,11 @@ import type { ChatDoneEvent, ChatOverrides } from "./chat";
 import type { FeedbackRating, MessageFeedback, Source } from "./conversations";
 
 /**
- * İz (trace) uç noktaları. İz görüntüleyici sayfası (`/traces`) ayrı bir işte
- * gelir; burada yalnızca istemci işlevleri ve sohbetten verilen bağlantı vardır.
+ * Trace endpoints. The trace viewer page (`/traces`) comes in a separate task;
+ * only the client functions and the link given from the chat are here.
  */
 
-/** Sohbetteki "iz" bağlantısının hedefi. */
+/** Target of the "iz" link in the chat. */
 export const traceHref = (traceId: string) => `/traces/${encodeURIComponent(traceId)}`;
 
 export type TraceSummary = {
@@ -19,7 +19,7 @@ export type TraceSummary = {
   rewritten_query: string | null;
   model: string | null;
   options: Record<string, unknown> | null;
-  /** Aşama süreleri: `total_ms`, `search_ms`, `llm_ms`, `queue_ms`, `followups_ms`... */
+  /** Stage durations: `total_ms`, `search_ms`, `llm_ms`, `queue_ms`, `followups_ms`... */
   timings: Record<string, number> | null;
   hit_count: number;
   error: string | null;
@@ -32,7 +32,7 @@ export type TraceSummary = {
 
 export type TraceDetail = Omit<TraceSummary, "hit_count" | "feedback" | "no_answer" | "interrupted" | "warning_count" | "replay_of"> & {
   hits: Array<Record<string, unknown>>;
-  /** `extra.generation`: cevap üretiminin kaydı; `extra.replay_of`: yeniden çalıştırmanın kaynağı. */
+  /** `extra.generation`: record of the answer generation; `extra.replay_of`: source of the replay. */
   extra: Record<string, unknown> | null;
   feedback: MessageFeedback | null;
 };
@@ -41,7 +41,7 @@ export type TraceListParams = {
   limit?: number;
   offset?: number;
   conversation_id?: string;
-  /** ISO 8601 (dahil). */
+  /** ISO 8601 (inclusive). */
   date_from?: string;
   date_to?: string;
   model?: string;
@@ -86,8 +86,8 @@ export type TraceReplayResult = Omit<ChatDoneEvent, "type"> & {
 };
 
 /**
- * İzin sorusunu aynı ya da değiştirilmiş seçeneklerle yeniden çalıştırır (akışsız,
- * tek JSON). Sohbete mesaj eklenmez; yeni bir iz kaydedilir.
+ * Re-runs the trace's question with the same or modified options (non-streaming,
+ * a single JSON). No message is added to the conversation; a new trace is recorded.
  */
 export const replayTrace = (id: string, overrides: ChatOverrides = {}, signal?: AbortSignal) =>
   sendJson<TraceReplayResult>(

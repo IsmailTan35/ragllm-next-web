@@ -4,7 +4,7 @@ import TracesView from "@/components/traces/TracesView";
 
 export const metadata: Metadata = { title: "İzler" };
 
-// TracesView süzgeçleri ve sayfayı adresten okur; bu yüzden Suspense içinde olmalı.
+// TracesView reads the filters and the page from the URL; so it must be inside Suspense.
 export default function TracesPage() {
   return (
     <Suspense fallback={null}>

@@ -98,8 +98,8 @@ function CollectionForm({
 }
 
 /**
- * Silme onayının gövdesi. Koleksiyonda belge varsa belgelere ne olacağı
- * seçilmeden onay düğmesi etkinleşmez.
+ * Body of the delete confirmation. If the collection has documents, the confirm
+ * button stays disabled until what happens to the documents is chosen.
  */
 function DeleteChoice({
   collection,
@@ -244,7 +244,7 @@ export default function CollectionsView() {
       setDialog(null);
     } catch (err) {
       noteFailure(err);
-      // 409: bu arada koleksiyona belge eklenmiş olabilir; liste yenilenir ve seçim istenir.
+      // 409: documents may have been added to the collection in the meantime; the list is refreshed and a choice is requested.
       toast({ tone: "danger", title: "Koleksiyon silinemedi", description: errorMessage(err) });
     } finally {
       setWorking(false);

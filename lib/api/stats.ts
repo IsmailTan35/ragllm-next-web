@@ -48,9 +48,9 @@ export type StatsFeedback = {
   down: number;
   rated: number;
   answers: number;
-  /** Geri bildirim verilen cevap oranı. */
+  /** Share of answers that received feedback. */
   rate: number | null;
-  /** Beğeni / verilen geri bildirim. */
+  /** Likes / feedback given. */
   satisfaction: number | null;
   down_reasons: Array<{ reason: string; count: number }>;
 };
@@ -58,19 +58,19 @@ export type StatsFeedback = {
 export type StatsDocument = {
   document_id: string | null;
   filename: string | null;
-  /** Cevapta atıf yapılan parça sayısı. */
+  /** Number of chunks cited in the answer. */
   citations: number;
-  /** Modele verilen parça sayısı. */
+  /** Number of chunks given to the model. */
   retrieved: number;
   answers: number;
 };
 
-/** Backend sürümüne göre bölümler eksik olabilir; arayüz her birini ayrı ayrı denetler. */
+/** Sections may be missing depending on the backend version; the UI checks each one separately. */
 export type Stats = {
   period_days?: number;
   counts?: Partial<StatsCounts>;
   questions_per_day?: StatsDay[];
-  /** Aşama adı → süreler (`rewrite`, `embed`, `search`, `first_token`, `llm`, `total`, `queue`...). */
+  /** Stage name → durations (`rewrite`, `embed`, `search`, `first_token`, `llm`, `total`, `queue`...). */
   latency_ms?: Record<string, StatsLatency>;
   models?: StatsModel[];
   answers?: Partial<StatsAnswers>;
@@ -80,7 +80,7 @@ export type Stats = {
   generation_queue?: GenerationQueue;
 };
 
-/** `days` (1–365) dönemli bölümleri sınırlar; `counts` her zaman tüm veriyi sayar. */
+/** `days` (1–365) limits the period-based sections; `counts` always counts all data. */
 export const getStats = (params: { days?: number; top?: number } = {}, signal?: AbortSignal) => {
   const query = new URLSearchParams();
   if (params.days != null) query.set("days", String(params.days));

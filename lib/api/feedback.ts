@@ -5,7 +5,7 @@ export type FeedbackReason = "wrong_info" | "incomplete" | "wrong_source" | "irr
 
 export type FeedbackReasonOption = { value: FeedbackReason | (string & {}); label: string };
 
-/** `GET /api/feedback/reasons` cevap vermezse kullanılan yerel liste. */
+/** Local list used if `GET /api/feedback/reasons` does not respond. */
 export const FEEDBACK_REASONS: FeedbackReasonOption[] = [
   { value: "wrong_info", label: "Yanlış bilgi" },
   { value: "incomplete", label: "Eksik" },
@@ -25,7 +25,7 @@ export function feedbackReasonLabel(
 export type FeedbackInput = {
   rating: FeedbackRating;
   reason?: string | null;
-  /** En fazla 2000 karakter. */
+  /** At most 2000 characters. */
   comment?: string | null;
 };
 
@@ -40,7 +40,7 @@ export type FeedbackRecord = {
   updated_at: string;
 };
 
-/** Mesaj başına tek kayıt; yeniden gönderim günceller. Hatalar: 404, 409 (kullanıcı mesajı), 422. */
+/** One record per message; re-submitting updates it. Errors: 404, 409 (user message), 422. */
 export const putFeedback = (messageId: number, body: FeedbackInput) =>
   sendJson<FeedbackRecord>(`/api/messages/${messageId}/feedback`, body, { method: "PUT" });
 
@@ -84,7 +84,7 @@ export type FeedbackItem = {
 };
 
 export type FeedbackListParams = {
-  /** Varsayılan "down". */
+  /** Default "down". */
   rating?: FeedbackRating | "all";
   reason?: string;
   limit?: number;
@@ -106,6 +106,6 @@ export const listFeedback = (params: FeedbackListParams = {}, signal?: AbortSign
     { signal },
   );
 
-/** Değerlendirme veri kümesi biçiminde JSONL dosyasının yolu (API_URL'e göreli). */
+/** Path of the JSONL file in evaluation dataset format (relative to API_URL). */
 export const feedbackExportPath = (params: Pick<FeedbackListParams, "rating" | "reason"> = {}) =>
   `/api/feedback/export${toQuery(params)}`;

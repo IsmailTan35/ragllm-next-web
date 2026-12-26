@@ -1,15 +1,15 @@
 import type { SettingsField } from "@/lib/api";
 
 /**
- * Şemadan üretilen form alanlarının ortak mantığı: taslak değer ↔ API değeri
- * dönüşümü, istemci tarafı doğrulama ve Türkçe etiketler. Ayarlar sayfası ve
- * sohbetteki istek seçenekleri paneli aynı kodu kullanır.
+ * Shared logic of the schema-generated form fields: draft value ↔ API value
+ * conversion, client-side validation and Turkish labels. The settings page and
+ * the request options panel in the chat use the same code.
  */
 
 /**
- * Bir alanın formdaki hâli. Metin ve sayı alanları yazılırken dize olarak
- * tutulur; `null` yalnızca üç durumlu (devral / açık / kapalı) alanlarda
- * "devral" demektir.
+ * A field's state in the form. Text and number fields are kept as strings
+ * while being typed; `null` means "inherit" only in tri-state
+ * (inherit / on / off) fields.
  */
 export type FieldDraft = string | boolean | string[] | null;
 
@@ -72,7 +72,7 @@ export function isNumeric(field: SettingsField): boolean {
   return field.type === "integer" || field.type === "number";
 }
 
-/** Değer açık/kapalı/devral seçimiyle mi gösterilir (onay kutusu yerine)? */
+/** Is the value shown as an on/off/inherit choice (instead of a checkbox)? */
 export function isTriState(field: SettingsField, inherit: boolean): boolean {
   return field.type === "boolean" && (inherit || field.nullable);
 }
@@ -81,7 +81,7 @@ export function isLongText(field: SettingsField): boolean {
   return field.widget === "textarea" || (field.type === "string" && (field.max_length ?? 0) > 300);
 }
 
-/** API değerini formdaki taslağa çevirir. */
+/** Converts an API value into the form draft. */
 export function toDraft(field: SettingsField, value: unknown): FieldDraft {
   if (field.type === "boolean") return typeof value === "boolean" ? value : null;
   if (field.type === "array") {
@@ -92,7 +92,7 @@ export function toDraft(field: SettingsField, value: unknown): FieldDraft {
   return String(value);
 }
 
-/** Devral modunda her alanın "seçilmedi" taslağı. */
+/** The "not selected" draft of each field in inherit mode. */
 export function emptyDraft(field: SettingsField): FieldDraft {
   if (field.type === "boolean") return null;
   if (field.type === "array" && field.widget === "documents") return [];
@@ -105,7 +105,7 @@ export function isEmptyDraft(draft: FieldDraft | undefined): boolean {
 
 const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 6 });
 
-/** Sınırların kısa özeti, ör. "1–50". */
+/** Short summary of the limits, e.g. "1–50". */
 export function boundsHint(field: SettingsField): string | null {
   if (isNumeric(field)) {
     const low =
@@ -129,7 +129,7 @@ export function boundsHint(field: SettingsField): string | null {
   return null;
 }
 
-/** Varsayılan değerin okunur hâli (yer tutucu ve ipucu için). */
+/** Readable form of the default value (for the placeholder and the hint). */
 export function formatValue(field: SettingsField, value: unknown): string {
   if (value == null || value === "") return "yok";
   if (typeof value === "boolean") return value ? "Açık" : "Kapalı";
@@ -143,10 +143,10 @@ export function formatValue(field: SettingsField, value: unknown): string {
 }
 
 export type ParsedDraft =
-  | { ok: true; /** `undefined`: alan boş bırakıldı (devral / varsayılana dön). */ value: unknown }
+  | { ok: true; /** `undefined`: the field was left empty (inherit / reset to default). */ value: unknown }
   | { ok: false; error: string };
 
-/** Taslağı API değerine çevirir ve şemadaki sınırlara göre doğrular. */
+/** Converts the draft into an API value and validates it against the limits in the schema. */
 export function parseDraft(field: SettingsField, draft: FieldDraft | undefined): ParsedDraft {
   if (field.type === "boolean") {
     return { ok: true, value: typeof draft === "boolean" ? draft : undefined };
@@ -163,7 +163,7 @@ export function parseDraft(field: SettingsField, draft: FieldDraft | undefined):
   }
 
   const raw = typeof draft === "string" ? draft : "";
-  // Uzun metinlerde (istem) baştaki ve sondaki boşluklar anlamlı olabilir; yalnızca boşluk kontrolü yapılır.
+  // In long texts (prompt) leading and trailing whitespace can be meaningful; only a whitespace-only check is done.
   const text = isLongText(field) ? raw : raw.trim();
   if (!text.trim()) return { ok: true, value: undefined };
 
@@ -206,7 +206,7 @@ export function parseDraft(field: SettingsField, draft: FieldDraft | undefined):
   return { ok: true, value: text };
 }
 
-/** İki API değeri aynı mı (dizilerde sıra önemsiz)? */
+/** Are two API values the same (order does not matter in arrays)? */
 export function sameValue(a: unknown, b: unknown): boolean {
   const norm = (v: unknown) => {
     if (v == null || v === "") return null;

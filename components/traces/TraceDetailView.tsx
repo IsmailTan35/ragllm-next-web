@@ -37,7 +37,7 @@ import JsonTree from "./JsonTree";
 import ReplayPanel, { usedSources } from "./ReplayPanel";
 import Waterfall from "./Waterfall";
 
-/** Parça tablosunda sayısal sütunların tercih edilen sırası; diğerleri sonra, `score` en sonda gelir. */
+/** Preferred order of numeric columns in the chunk table; the rest come after, `score` comes last. */
 const SCORE_ORDER = ["vector_rank", "keyword_rank", "vector_score", "keyword_score"];
 const SCORE_LABELS: Record<string, string> = {
   vector_rank: "Vektör sırası",
@@ -351,7 +351,7 @@ export default function TraceDetailView() {
         </section>
       </div>
 
-      {/* Başka bir ize geçildiğinde form ve sonuç sıfırlansın. */}
+      {/* Reset the form and the result when switching to another trace. */}
       <ReplayPanel key={shown.id} trace={shown} />
     </Page>
   );

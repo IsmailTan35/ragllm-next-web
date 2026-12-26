@@ -48,9 +48,9 @@ function HealthBanner() {
 }
 
 /**
- * Uygulama kabuğu: kalıcı sol gezinme (dar ekranda açılır menü), durum
- * göstergesi, tema seçimi, bildirimler ve sayfa alanı. app/layout.tsx içinde
- * bir kez kullanılır; sayfalar yalnızca kendi içeriklerini döndürür.
+ * Application shell: persistent left navigation (a drawer menu on narrow screens),
+ * status indicator, theme selection, notifications and the page area. Used once
+ * in app/layout.tsx; pages return only their own content.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);

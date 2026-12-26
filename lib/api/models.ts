@@ -14,9 +14,9 @@ export type ModelInfo = {
   capabilities?: string[];
   modified_at?: string | null;
   digest?: string | null;
-  /** Model şu an bellekte mi. */
+  /** Whether the model is currently in memory. */
   loaded: boolean;
-  /** Bellekteyse Ollama'nın bildirdiği değer; değilse dosya boyutundan tahmin (`vram_estimated`). */
+  /** If in memory, the value reported by Ollama; otherwise an estimate from the file size (`vram_estimated`). */
   vram_bytes: number | null;
   vram_estimated?: boolean;
   loaded_context_length?: number | null;
@@ -24,13 +24,13 @@ export type ModelInfo = {
   fits_gpu: boolean;
   is_default_chat: boolean;
   is_embedding_model: boolean;
-  /** Sohbet için seçilebilir mi (`options.model` ya da varsayılan). */
+  /** Whether it can be selected for chat (`options.model` or the default). */
   selectable: boolean;
 };
 
 export type ModelDefaults = {
   chat_model: string;
-  /** "settings": çalışma zamanı ayarı; "env": LLM_MODEL ortam değişkeni. */
+  /** "settings": runtime setting; "env": the LLM_MODEL environment variable. */
   chat_model_source: "settings" | "env" | (string & {});
   env_chat_model: string;
   embedding_model: string;
@@ -51,7 +51,7 @@ export type ModelsResponse = {
   generation_queue: GenerationQueue;
 };
 
-/** Hata: 503 `ollama_unreachable` (ApiError.code). */
+/** Error: 503 `ollama_unreachable` (ApiError.code). */
 export const listModels = (kind?: ModelKind, signal?: AbortSignal) =>
   getJson<ModelsResponse>(`/api/models${kind ? `?kind=${kind}` : ""}`, { signal });
 
@@ -59,13 +59,13 @@ export const getDefaultModels = (signal?: AbortSignal) =>
   getJson<ModelDefaults>("/api/models/default", { signal });
 
 /**
- * Varsayılan sohbet modelini seçer. Hatalar (ApiError.code): 404 `model_not_found`,
- * 409 `not_a_chat_model`, 409 `model_too_large` (`force: true` ile yine de seçilir).
+ * Selects the default chat model. Errors (ApiError.code): 404 `model_not_found`,
+ * 409 `not_a_chat_model`, 409 `model_too_large` (still selected with `force: true`).
  */
 export const setDefaultChatModel = (name: string, force = false) =>
   sendJson<ModelDefaults>("/api/models/default", { chat_model: name, force }, { method: "PUT" });
 
-/** Varsayılan sohbet modelini LLM_MODEL ortam değişkenine döndürür. */
+/** Resets the default chat model to the LLM_MODEL environment variable. */
 export const resetDefaultChatModel = () =>
   getJson<ModelDefaults>("/api/models/default", { method: "DELETE" });
 
@@ -84,8 +84,8 @@ export type PullEvent =
 const PULL_EVENTS: ReadonlySet<string> = new Set(["progress", "done", "error"]);
 
 /**
- * Modeli indirir; ilerlemeyi NDJSON olarak akıtır. `signal` ile kesilirse
- * indirme durur; aynı adla yeniden istek kaldığı yerden sürdürür.
+ * Downloads the model; streams progress as NDJSON. If aborted via `signal`
+ * the download stops; a new request with the same name resumes where it left off.
  */
 export function pullModel(
   name: string,
@@ -109,13 +109,13 @@ export function pullModel(
   );
 }
 
-/** Model adındaki ":" ve "/" yol içinde kalır (`/api/models/{name:path}`). */
+/** The ":" and "/" in the model name stay in the path (`/api/models/{name:path}`). */
 function modelPath(name: string): string {
   return name.split("/").map(encodeURIComponent).join("/");
 }
 
 /**
- * Hatalar (ApiError.code): 409 `embedding_model_locked`, 409 `default_model_in_use`,
+ * Errors (ApiError.code): 409 `embedding_model_locked`, 409 `default_model_in_use`,
  * 404 `model_not_found`, 503 `ollama_unreachable`.
  */
 export const deleteModel = (name: string) =>
@@ -132,7 +132,7 @@ const MODEL_ERROR_TEXT: Record<string, string> = {
   ollama_error: "Ollama bir hata döndürdü.",
 };
 
-/** Model uç noktası hata kodunun kısa Türkçe başlığı (ayrıntı için sunucu mesajını da gösterin). */
+/** Short Turkish title for a model endpoint error code (also show the server message for details). */
 export function modelErrorTitle(code: string | null | undefined): string | null {
   return code ? (MODEL_ERROR_TEXT[code] ?? null) : null;
 }

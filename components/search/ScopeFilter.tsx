@@ -5,7 +5,7 @@ import { useResource } from "@/components/documents/hooks";
 import { Alert, Button, Field, Input, Select, Spinner } from "@/components/ui";
 import { errorMessage, listCollections, listDocuments } from "@/lib/api";
 
-/** Aramanın kapsamı: tüm belgeler, bir koleksiyon ya da elle seçilen belgeler. */
+/** Scope of the search: all documents, one collection, or manually selected documents. */
 export type SearchScope =
   | { kind: "all" }
   | { kind: "collection"; collectionId: string }
@@ -18,8 +18,8 @@ export function scopeIsValid(scope: SearchScope): boolean {
 }
 
 /**
- * Belge / koleksiyon süzgeci. Backend aramayı belge kimlikleriyle süzer;
- * koleksiyon seçilirse kimlikler arama anında listeden alınır.
+ * Document / collection filter. The backend filters the search by document ids;
+ * if a collection is selected, the ids are taken from the list at search time.
  */
 export default function ScopeFilter({
   value,

@@ -17,7 +17,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
-/** Değerlendirme ekranlarının ortak parçaları: biçimlendirme, rozetler, yoklama, indirme. */
+/** Shared pieces of the evaluation screens: formatting, badges, polling, download. */
 
 export const POLL_MS = 2000;
 
@@ -25,7 +25,7 @@ export const runHref = (id: string) => `/evaluation/runs/${encodeURIComponent(id
 
 export const collator = new Intl.Collator("tr", { numeric: true, sensitivity: "base" });
 
-// ---------------------------------------------------------------- biçimlendirme
+// ---------------------------------------------------------------- formatting
 
 const decimal = (digits: number) =>
   new Intl.NumberFormat("tr-TR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -53,7 +53,7 @@ export function isRate(value: unknown): value is EvalRate {
   );
 }
 
-/** Oran ya da düz sayıdan sıralanabilir tek sayı; ölçülmediyse null. */
+/** A single sortable number from a rate or a plain number; null if not measured. */
 export function metricNumber(value: EvalMetricValue): number | null {
   if (isRate(value)) return value.rate;
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -63,14 +63,14 @@ export function fmtPercent(rate: number): string {
   return `%${fmtNum(rate * 100, 1)}`;
 }
 
-/** `{rate, count, total}` → "%88,5 (46/52)"; düz sayı → "0,936"; yoksa "–". */
+/** `{rate, count, total}` → "%88,5 (46/52)"; plain number → "0,936"; otherwise "–". */
 export function fmtMetric(value: EvalMetricValue): string {
   if (isRate(value)) return `${fmtPercent(value.rate)} (${value.count}/${value.total})`;
   if (typeof value === "number") return Number.isInteger(value) ? String(value) : fmtNum(value);
   return "–";
 }
 
-/** Oranı iki satırda gösterir: yüzde ve altında sayım. */
+/** Shows the rate on two lines: the percentage and the count below it. */
 export function MetricCell({ value }: { value: EvalMetricValue }) {
   if (isRate(value)) {
     return (
@@ -86,7 +86,7 @@ export function MetricCell({ value }: { value: EvalMetricValue }) {
   return <span className="text-muted">–</span>;
 }
 
-/** JSON değerini kısa metne çevirir (seçenek tabloları için). */
+/** Converts a JSON value into short text (for option tables). */
 export function fmtValue(value: unknown): string {
   if (value === undefined) return "–";
   if (value === null) return "null";
@@ -97,14 +97,14 @@ export function fmtValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** "mode=hybrid, top_k=6" biçiminde özet. */
+/** Summary in the form "mode=hybrid, top_k=6". */
 export function fmtOptions(options: Record<string, unknown> | null | undefined): string {
   const entries = Object.entries(options ?? {});
   if (!entries.length) return "varsayılan";
   return entries.map(([key, value]) => `${key}=${fmtValue(value)}`).join(", ");
 }
 
-// ---------------------------------------------------------------- etiketler
+// ---------------------------------------------------------------- labels
 
 export const STATUS_LABELS: Record<string, string> = {
   queued: "Kuyrukta",
@@ -179,7 +179,7 @@ export const LATENCY_LABELS: Record<string, string> = {
   judge_faithfulness_ms: "hakem: sadakat",
 };
 
-/** Karşılaştırmadaki düz metrik adı ("retrieval.mrr", "latency.llm_ms.p50") için okunur etiket. */
+/** Readable label for a flat metric name in the comparison ("retrieval.mrr", "latency.llm_ms.p50"). */
 export function metricLabel(metric: string): string {
   const [section, key, stat] = metric.split(".");
   if (section === "retrieval") return RETRIEVAL_LABELS[key] ?? key;
@@ -197,9 +197,9 @@ export function labelOf(
   return items?.find((item) => item.id === id)?.label ?? id;
 }
 
-// ---------------------------------------------------------------- küçük bileşenler
+// ---------------------------------------------------------------- small components
 
-/** Erişilebilir ilerleme çubuğu; değer metin olarak da yazılır. */
+/** Accessible progress bar; the value is also written as text. */
 export function ProgressBar({
   done,
   total,
@@ -237,7 +237,7 @@ export function ProgressBar({
   );
 }
 
-/** İyileşme / gerileme işareti: renk + ok + metin (yalnızca renge dayanmaz). */
+/** Improvement / regression marker: color + arrow + text (does not rely on color alone). */
 export function ChangeMark({
   change,
   compact = false,
@@ -302,7 +302,7 @@ export function Checkbox({
   );
 }
 
-/** JSON ve Markdown indirme düğmeleri. */
+/** JSON and Markdown download buttons. */
 export function ExportButtons({
   target,
   formats = ["json", "markdown"],
@@ -346,7 +346,7 @@ export function ExportButtons({
   );
 }
 
-/** Önceki / sonraki sayfa düğmeleri. */
+/** Previous / next page buttons. */
 export function Pager({
   offset,
   limit,
@@ -375,11 +375,11 @@ export function Pager({
   );
 }
 
-// ---------------------------------------------------------------- kancalar
+// ---------------------------------------------------------------- hooks
 
 /**
- * `enabled` iken `tick`'i düzenli çağırır. Sekme gizlendiğinde durur,
- * yeniden görününce hemen bir kez çağırıp sürdürür.
+ * Calls `tick` at a regular interval while `enabled`. Stops when the tab is hidden,
+ * and on becoming visible again calls it once immediately and resumes.
  */
 export function usePolling(tick: () => void, enabled: boolean, intervalMs: number = POLL_MS) {
   const saved = useRef(tick);
@@ -414,7 +414,7 @@ export function usePolling(tick: () => void, enabled: boolean, intervalMs: numbe
   }, [enabled, intervalMs]);
 }
 
-/** `GET /options`: form şeması, soru türleri, hata etiketleri. Backend geri gelince yeniden dener. */
+/** `GET /options`: form schema, question types, error labels. Retries when the backend comes back. */
 export function useEvalOptions(): { options: EvalOptions | null; error: string | null } {
   const { online, noteFailure } = useHealth();
   const [options, setOptions] = useState<EvalOptions | null>(null);

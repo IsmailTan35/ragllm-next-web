@@ -31,8 +31,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Bir arama yapılandırmasının seçenek paneli. Seçim listeleri, varsayılanlar
- * ve sayı sınırları `GET /api/search/config` cevabından gelir.
+ * Options panel of a search configuration. Select lists, defaults
+ * and number limits come from the `GET /api/search/config` response.
  */
 export default function OptionsPanel({
   title,
@@ -42,7 +42,7 @@ export default function OptionsPanel({
   actions,
   className,
 }: {
-  /** Panelin erişilebilir adı ve başlığı, ör. "Yapılandırma A". */
+  /** Accessible name and heading of the panel, e.g. "Yapılandırma A". */
   title: string;
   value: LabOptions;
   onChange: (next: LabOptions) => void;

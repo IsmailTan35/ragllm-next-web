@@ -8,17 +8,17 @@ export type QueryExpansion = "none" | "multi_query" | "hyde";
 export type VectorStoreName = "pgvector" | "qdrant";
 
 /**
- * Arama seçenekleri (`RagOptions` ile aynı alanlar). Hepsi isteğe bağlıdır;
- * verilmeyen alan backend varsayılanına düşer. `null` göndermeyin: alanı
- * hiç eklemeyin.
+ * Search options (same fields as `RagOptions`). All are optional;
+ * a field not given falls back to the backend default. Do not send `null`:
+ * omit the field entirely.
  */
 export type SearchOptions = {
   mode?: SearchMode;
   /** 1–50 */
   top_k?: number;
-  /** Her aramadan alınan aday sayısı, 1–500. */
+  /** Number of candidates taken from each search, 1–500. */
   candidates?: number;
-  /** Verilirse yalnızca bu belgelerde aranır; boş liste sonuç döndürmez. */
+  /** If given, only these documents are searched; an empty list returns no results. */
   document_ids?: string[];
   vector_weight?: number;
   keyword_weight?: number;
@@ -29,45 +29,45 @@ export type SearchOptions = {
   query_expansion?: QueryExpansion;
   expansion_queries?: number;
   vector_store?: VectorStoreName;
-  /** Yalnızca `supports_native_hybrid` olan depoda ve `mode=hybrid` iken anlamlı. */
+  /** Only meaningful on a store with `supports_native_hybrid` and when `mode=hybrid`. */
   native_hybrid?: boolean;
-  /** HNSW arama genişliği; verilmezse deponun varsayılanı. */
+  /** HNSW search width; the store's default if not given. */
   ef_search?: number;
-  /** Sorgu genişletmede kullanılan LLM. */
+  /** The LLM used for query expansion. */
   model?: string;
 };
 
 export type SearchRequest = SearchOptions & { query: string };
 
 export type SearchResult = {
-  /** Parça kimliği (`chunks.id`). */
+  /** Chunk id (`chunks.id`). */
   id: number;
   content: string;
   page: number | null;
   document_id: string;
   filename: string;
-  /** Vektör aramasındaki sıra; parça o aramadan gelmediyse null. */
+  /** Rank in the vector search; null if the chunk did not come from that search. */
   vector_rank: number | null;
-  /** Anahtar kelime aramasındaki sıra; parça o aramadan gelmediyse null. */
+  /** Rank in the keyword search; null if the chunk did not come from that search. */
   keyword_rank: number | null;
-  /** Birleşik (RRF) puan. */
+  /** Fused (RRF) score. */
   score: number;
-  /** Kosinüs benzerliği; `keyword` modunda null. */
+  /** Cosine similarity; null in `keyword` mode. */
   vector_score?: number | null;
-  /** Ham anahtar kelime puanı (ts_rank_cd ya da BM25). */
+  /** Raw keyword score (ts_rank_cd or BM25). */
   keyword_score?: number | null;
-  /** Cross-encoder ilgililik puanı (0–1); reranker uygulanmadıysa null. */
+  /** Cross-encoder relevance score (0–1); null if the reranker was not applied. */
   rerank_score?: number | null;
-  /** Reranker sonrası sıra (1'den); uygulanmadıysa null. */
+  /** Rank after the reranker (from 1); null if not applied. */
   rerank_rank?: number | null;
 };
 
 export type SearchQueryInfo = {
   kind: "original" | "variant" | "hyde";
   text: string;
-  /** Sorgu vektör aramasında kullanıldı mı. */
+  /** Whether the query was used in the vector search. */
   vector: boolean;
-  /** Sorgu anahtar kelime aramasında kullanıldı mı. */
+  /** Whether the query was used in the keyword search. */
   keyword: boolean;
 };
 
@@ -102,7 +102,7 @@ export type SearchExtra = {
 export type SearchDetail = {
   query: string;
   queries: SearchQueryInfo[];
-  /** Çözülmüş seçenekler (varsayılanlar doldurulmuş). */
+  /** Resolved options (defaults filled in). */
   options: Record<string, unknown>;
   timings: SearchTimings;
   extra: SearchExtra;
@@ -172,7 +172,7 @@ export type SearchConfig = {
 };
 
 export type VectorStoreSync = {
-  /** pgvector: her zaman "source". Qdrant: idle, syncing, ok, unavailable, error. */
+  /** pgvector: always "source". Qdrant: idle, syncing, ok, unavailable, error. */
   state?: string;
   last_sync_at?: string | null;
   last_duration_ms?: number | null;
@@ -183,7 +183,7 @@ export type VectorStoreSync = {
   runs?: number;
   error?: string | null;
   listening?: boolean;
-  /** pgvector için sayı; Qdrant için eksik/fazla parça sayıları (Qdrant kapalıysa yok). */
+  /** A count for pgvector; missing/extra chunk counts for Qdrant (absent if Qdrant is down). */
   pending?: number | { missing: number; stale: number; postgres_count: number };
   in_sync?: boolean;
 };
@@ -209,7 +209,7 @@ export type VectorStoreStatus = {
   url?: string;
   collection?: string;
   collection_exists?: boolean;
-  /** Depodaki parça (nokta) sayısı; depo kapalıysa yok. */
+  /** Number of chunks (points) in the store; absent if the store is down. */
   count?: number;
   index?: VectorStoreIndex;
   sync?: VectorStoreSync;
@@ -225,12 +225,12 @@ export type QdrantSyncResult = {
   rebuilt?: boolean;
   collection_created?: boolean;
   duration_ms?: number;
-  /** true: aynı anda başka bir backend örneği eşitliyordu. */
+  /** true: another backend instance was syncing at the same time. */
   skipped?: boolean;
   reason?: string;
 };
 
-/** /api/search: yanıt düz liste ya da `{ results: [...] }` olabilir. */
+/** /api/search: the response can be a flat list or `{ results: [...] }`. */
 export async function searchChunks(
   body: SearchRequest,
   signal?: AbortSignal,
@@ -244,21 +244,21 @@ export async function searchChunks(
   return Array.isArray(data?.results) ? data.results : [];
 }
 
-/** Aynı arama; üretilen sorgular, aşama süreleri, reranker ve depo durumu ile. */
+/** The same search; with generated queries, stage durations, reranker and store status. */
 export const searchDetail = (body: SearchRequest, signal?: AbortSignal) =>
   sendJson<SearchDetail>("/api/search/detail", body, { signal });
 
-/** Seçilebilir değerler, varsayılanlar, sınırlar, reranker ve depo durumu. Hata döndürmez. */
+/** Selectable values, defaults, limits, reranker and store status. Does not return an error. */
 export const getSearchConfig = (signal?: AbortSignal) =>
   getJson<SearchConfig>("/api/search/config", { signal });
 
 export const getVectorStores = (signal?: AbortSignal) =>
   getJson<VectorStores>("/api/vector-stores", { signal });
 
-/** Qdrant'ı şimdi eşitler. 503: Qdrant'a ulaşılamıyor. */
+/** Syncs Qdrant now. 503: Qdrant is unreachable. */
 export const syncQdrant = () =>
   getJson<QdrantSyncResult>("/api/vector-stores/qdrant/sync", { method: "POST" });
 
-/** Qdrant koleksiyonunu silip PostgreSQL'deki parçalardan baştan kurar. 503: Qdrant'a ulaşılamıyor. */
+/** Deletes the Qdrant collection and rebuilds it from the chunks in PostgreSQL. 503: Qdrant is unreachable. */
 export const rebuildQdrant = () =>
   getJson<QdrantSyncResult>("/api/vector-stores/qdrant/rebuild", { method: "POST" });

@@ -3,9 +3,9 @@ import { listCollections } from "./collections";
 import type { AnswerWarning, Interrupted, Source } from "./conversations";
 
 /**
- * İstek başına arama seçenekleri (`RagOptions` alt kümesi). Yalnızca verilen
- * alanlar sohbetin ve ayarların değerini ezer. Tam alan listesi
- * `GET /api/settings/schema` → `rag` bölümündedir; bilinmeyen alan 422 döner.
+ * Per-request search options (a subset of `RagOptions`). Only the given
+ * fields override the conversation's and the settings' values. The full field list
+ * is in `GET /api/settings/schema` → the `rag` section; an unknown field returns 422.
  */
 export type RagRequestOptions = {
   mode?: "hybrid" | "vector" | "keyword";
@@ -16,7 +16,7 @@ export type RagRequestOptions = {
   [key: string]: unknown;
 };
 
-/** İstek başına cevap üretimi seçenekleri (`GenerationOptions` alt kümesi). */
+/** Per-request answer generation options (a subset of `GenerationOptions`). */
 export type GenerationRequestOptions = {
   template?: string;
   custom_system_prompt?: string;
@@ -56,13 +56,13 @@ export type ChatUsage = {
 export type ChatContextInfo = {
   hits_total?: number | null;
   hits_used?: number | null;
-  /** Bağlam bütçesine sığmadığı için modele verilmeyen kaynak numaraları. */
+  /** Source numbers not given to the model because they did not fit the context budget. */
   dropped?: number[] | null;
   truncated?: unknown;
   summary_used?: boolean | null;
 };
 
-/** Bilinen hata kodları; backend yeni kod ekleyebilir. */
+/** Known error codes; the backend may add new codes. */
 export type ChatErrorCode =
   | "model_not_found"
   | "ollama_unreachable"
@@ -72,7 +72,7 @@ export type ChatErrorCode =
 
 export type ChatDoneEvent = {
   type: "done";
-  /** Beklenmeyen sunucu hatasında `done` yalnızca `trace_id: null` taşır; diğer alanlar isteğe bağlıdır. */
+  /** On an unexpected server error `done` carries only `trace_id: null`; the other fields are optional. */
   trace_id?: string | null;
   message_id?: number | null;
   used_sources?: number[];
@@ -89,9 +89,9 @@ export type ChatEvent =
       type: "meta";
       conversation_id: string;
       user_message_id?: number;
-      /** Yeniden üretmede: yerine yazılan asistan mesajı (son mesaj kullanıcınınsa null). */
+      /** On regenerate: the assistant message that was replaced (null if the last message is the user's). */
       regenerated_message_id?: number | null;
-      /** Düzenlemede. */
+      /** On edit. */
       edited?: boolean;
       removed_messages?: number;
     }
@@ -125,7 +125,7 @@ const ERROR_TEXT: Record<string, string> = {
   internal_error: "Sunucuda beklenmeyen bir hata oluştu.",
 };
 
-/** Akıştaki `error` olayının koduna göre Türkçe açıklama; bilinmeyen kodda sunucunun mesajı. */
+/** Turkish description for the code of the stream's `error` event; the server's message for an unknown code. */
 export function chatErrorText(code: string | null | undefined, message?: string | null): string {
   const known = code ? ERROR_TEXT[code] : undefined;
   if (known) return known;
@@ -147,7 +147,7 @@ function streamEvents(
       signal,
     },
     (raw) => {
-      // Tanınmayan olay türleri (backend'in ileride ekleyecekleri) sessizce yok sayılır.
+      // Unrecognized event types (ones the backend adds in the future) are silently ignored.
       if (!raw || typeof raw !== "object") return;
       const type = (raw as { type?: unknown }).type;
       if (typeof type !== "string" || !KNOWN_EVENTS.has(type)) return;
@@ -156,7 +156,7 @@ function streamEvents(
   );
 }
 
-/** Boş `options`/`generation` gövdeye hiç eklenmez (eski biçimdeki istekle aynı kalır). */
+/** Empty `options`/`generation` are not added to the body at all (stays identical to the old-format request). */
 function withOverrides<T extends object>(base: T, overrides?: ChatOverrides): T & ChatOverrides {
   const body: T & ChatOverrides = { ...base };
   if (overrides?.options && Object.keys(overrides.options).length > 0) {
@@ -169,8 +169,8 @@ function withOverrides<T extends object>(base: T, overrides?: ChatOverrides): T 
 }
 
 /**
- * /api/chat NDJSON akışını okur ve her olayı sırayla `onEvent`'e verir.
- * Akış bitince (ya da `signal` ile kesilince AbortError fırlatarak) döner.
+ * Reads the /api/chat NDJSON stream and passes each event to `onEvent` in order.
+ * Returns when the stream ends (or, if aborted via `signal`, by throwing AbortError).
  */
 export function streamChat(
   body: ChatRequest,
@@ -181,7 +181,7 @@ export function streamChat(
   return streamEvents("/api/chat", withOverrides(base, { options, generation }), onEvent, signal);
 }
 
-/** Son cevabı yeniden üretir (son mesaj kullanıcınınsa eksik cevabı üretir). Aynı olay akışı. */
+/** Regenerates the last answer (generates the missing answer if the last message is the user's). Same event stream. */
 export function streamRegenerate(
   conversationId: string,
   overrides: ChatOverrides,
@@ -196,7 +196,7 @@ export function streamRegenerate(
   );
 }
 
-/** Kullanıcı mesajını değiştirir, sonraki mesajları siler ve yeni metne cevap üretir. */
+/** Changes the user message, deletes the following messages and generates an answer to the new text. */
 export function streamEditMessage(
   conversationId: string,
   messageId: number,
@@ -214,9 +214,9 @@ export function streamEditMessage(
 }
 
 /**
- * Sohbetteki koleksiyon filtresi için en küçük okuma yardımcıları. Koleksiyon
- * yönetimi (oluşturma, taşıma...) bu dosyanın işi değildir; o sayfa kendi
- * `lib/api/collections.ts` dosyasını getirir.
+ * Minimal read helpers for the collection filter in the chat. Collection
+ * management (create, move...) is not this file's job; that page brings its
+ * own `lib/api/collections.ts` file.
  */
 export type ChatCollection = {
   id: string;
@@ -225,10 +225,10 @@ export type ChatCollection = {
   document_count?: number;
 };
 
-/** Koleksiyon listesi; tek kaynak `lib/api/collections.ts` içindeki istektir. */
+/** Collection list; the single source is the request in `lib/api/collections.ts`. */
 export const listChatCollections: (signal?: AbortSignal) => Promise<ChatCollection[]> = listCollections;
 
-/** Koleksiyondaki hazır belgelerin kimlikleri (`options.document_ids` için). */
+/** Ids of the ready documents in the collection (for `options.document_ids`). */
 export async function listCollectionDocumentIds(
   collectionId: string,
   signal?: AbortSignal,

@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { cn } from "@/lib/cn";
 
-/** Az sayıda seçenek için yan yana düğmeli tekli seçim (radyo grubu). */
+/** Single selection with side-by-side buttons for a small number of options (radio group). */
 export function Segmented<T extends string>({
   label,
   value,

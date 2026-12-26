@@ -9,7 +9,7 @@ import { Icon } from "./Icon";
 
 export type SortDirection = "asc" | "desc";
 
-/** Yatay kaydırılabilir tablo kabı. `caption` ekran okuyucular içindir. */
+/** Horizontally scrollable table container. `caption` is for screen readers. */
 export function Table({
   caption,
   className,
@@ -58,8 +58,8 @@ export function Tr({
 }
 
 /**
- * Sütun başlığı. `onSort` verilirse başlık düğme olur ve `sort` yönü
- * aria-sort ile duyurulur.
+ * Column header. If `onSort` is given the header becomes a button and the `sort`
+ * direction is announced with aria-sort.
  */
 export function Th({
   sort,

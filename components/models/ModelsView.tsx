@@ -110,7 +110,7 @@ function Summary({ data }: { data: ModelsResponse }) {
   );
 }
 
-/** Model yönetimi: liste, varsayılan sohbet modeli, indirme (ilerleme akışı) ve silme. */
+/** Model management: list, default chat model, pull (progress stream) and delete. */
 export default function ModelsView() {
   const { online, noteFailure, recheck } = useHealth();
   const toast = useToast();
@@ -138,7 +138,7 @@ export default function ModelsView() {
     }
   }, [noteFailure]);
 
-  // İlk yükleme ve backend yeniden erişilebilir olduğunda yenileme.
+  // Initial load, and refresh when the backend becomes reachable again.
   useEffect(() => {
     void load();
   }, [online, load]);

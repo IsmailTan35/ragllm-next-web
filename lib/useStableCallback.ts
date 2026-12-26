@@ -3,11 +3,11 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 
 /**
- * Başvurusu hiç değişmeyen ama her çağrıda en güncel `fn`'i çalıştıran
- * geri çağırım. `memo` ile sarılı alt bileşenlere (ör. mesaj satırları)
- * verilen olay işleyicileri için: üst bileşen her render olduğunda alt
- * bileşenler yeniden çizilmez. Yalnızca olay işleyicilerinde çağırın,
- * render sırasında değil.
+ * A callback whose reference never changes but which runs the latest `fn`
+ * on every call. For event handlers passed to child components wrapped in
+ * `memo` (e.g. message rows): the children are not re-rendered every time
+ * the parent renders. Call it only in event handlers,
+ * not during render.
  */
 export function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
   const ref = useRef(fn);

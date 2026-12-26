@@ -133,7 +133,7 @@ export default function RunsTab({
     return () => controller.abort();
   }, [online, load]);
 
-  // Süren çalıştırma varken listeyi yokla (sekme gizliyken durur).
+  // Poll the list while a run is in progress (stops while the tab is hidden).
   const hasActive = page?.items.some((run) => isEvalActive(run.status)) ?? false;
   usePolling(() => void load(), hasActive);
 
@@ -202,13 +202,13 @@ export default function RunsTab({
     }
   };
 
-  // Karşılaştırma için en çok iki çalıştırma seçilir; üçüncü seçim en eskisini bırakır.
+  // At most two runs are selected for comparison; a third selection drops the oldest.
   const togglePicked = (id: string) =>
     setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(-2)));
 
   const compare = () => {
     if (picked.length !== 2) return;
-    // Taban: listede daha eski olan (liste yeniden eskiye sıralı).
+    // Base: the older one in the list (the list is sorted newest to oldest).
     const order = page?.items.map((run) => run.id) ?? [];
     const [newer, older] = [...picked].sort((a, b) => order.indexOf(a) - order.indexOf(b));
     onCompare(older, newer);

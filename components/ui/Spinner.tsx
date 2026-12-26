@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-/** Dönen yükleme göstergesi. `label` ekran okuyucular içindir. */
+/** Spinning loading indicator. `label` is for screen readers. */
 export function Spinner({
   size = 16,
   label = "Yükleniyor",

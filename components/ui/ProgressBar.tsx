@@ -9,8 +9,8 @@ const TONES = {
 } as const;
 
 /**
- * Yatay ilerleme / oran çubuğu. `value` 0–1 arasıdır; `null` ise yüzdesi
- * bilinmeyen (belirsiz) ilerleme gösterilir.
+ * Horizontal progress / ratio bar. `value` is between 0 and 1; if `null`,
+ * indeterminate progress (unknown percentage) is shown.
  */
 export function ProgressBar({
   value,
@@ -19,7 +19,7 @@ export function ProgressBar({
   className,
 }: {
   value: number | null;
-  /** Ekran okuyucular için, ör. "İndirme ilerlemesi". */
+  /** For screen readers, e.g. "İndirme ilerlemesi". */
   label: string;
   tone?: keyof typeof TONES;
   className?: string;

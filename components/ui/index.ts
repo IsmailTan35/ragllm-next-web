@@ -1,5 +1,5 @@
 /**
- * Ortak arayüz bileşenleri. Sayfalar buradan içe aktarır:
+ * Shared UI components. Pages import from here:
  * import { Button, Card, useToast } from "@/components/ui";
  */
 export { Alert } from "./Alert";

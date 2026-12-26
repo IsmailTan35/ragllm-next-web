@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "./Icon";
 
-/** Liste boşken ya da henüz veri yokken gösterilen açıklama. */
+/** Explanation shown when a list is empty or there is no data yet. */
 export function EmptyState({
   icon,
   title,

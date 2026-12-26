@@ -8,7 +8,7 @@ const TONES = {
   info: "border-line bg-panel text-fg",
 } as const;
 
-/** Sayfa içi kalıcı uyarı kutusu (geçici bildirimler için useToast kullanın). */
+/** Persistent in-page alert box (use useToast for transient notifications). */
 export function Alert({
   tone = "info",
   children,

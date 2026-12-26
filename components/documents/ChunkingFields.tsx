@@ -9,13 +9,13 @@ import type {
 } from "@/lib/api";
 import { STRATEGY_HINTS, strategyLabel } from "./labels";
 
-/** Form durumu: sayılar yazılırken boş kalabilsin diye metin tutulur. */
+/** Form state: kept as text so that numbers can be empty while being typed. */
 export type ChunkingForm = {
   strategy: ChunkStrategy;
   size: string;
   overlap: string;
   contextual: boolean;
-  /** Boş: eşik belgenin kendi dağılımından seçilir. */
+  /** Empty: the threshold is chosen from the document's own distribution. */
   semanticThreshold: string;
 };
 
@@ -58,7 +58,7 @@ export function hasChunkingErrors(errors: ChunkingErrors): boolean {
   return Object.keys(errors).length > 0;
 }
 
-/** Form geçerliyken istek alanlarına çevirir. */
+/** Converts to request fields when the form is valid. */
 export function chunkingRequestFrom(form: ChunkingForm): ChunkingRequest {
   const request: ChunkingRequest = {
     strategy: form.strategy,
@@ -82,7 +82,7 @@ export function sameChunking(a: ChunkingForm, b: ChunkingForm): boolean {
   );
 }
 
-/** Parçalama ayarları: strateji, boyut, örtüşme, bağlamsal parça, anlamsal eşik. */
+/** Chunking settings: strategy, size, overlap, contextual chunk, semantic threshold. */
 export function ChunkingFields({
   value,
   onChange,
@@ -96,7 +96,7 @@ export function ChunkingFields({
 }) {
   const errors = chunkingErrors(value, options.limits);
   const semantic = value.strategy === "semantic";
-  // Belgenin kayıtlı stratejisi listede yoksa (eski kayıt) yine de gösterilsin.
+  // Show the document's stored strategy even if it is not in the list (old record).
   const strategies = options.strategies.includes(value.strategy)
     ? options.strategies
     : [...options.strategies, value.strategy];
@@ -133,7 +133,7 @@ export function ChunkingFields({
           onChange={(e) => {
             const size = e.target.value;
             const half = Math.floor(Number(size) / 2);
-            // Boyut küçülünce örtüşme geçerli kalsın diye yarıya indirilir.
+            // When the size shrinks, the overlap is halved so that it stays valid.
             const overlap =
               Number.isFinite(half) && half >= 0 && Number(value.overlap) > half && Number(size) >= options.limits.chunk_size_min
                 ? String(half)

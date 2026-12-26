@@ -22,9 +22,9 @@ function read(key: string): string | null {
 }
 
 /**
- * localStorage'da JSON olarak saklanan değer. Sunucuda ve ilk hydration
- * sırasında `fallback` döner; böylece hydration uyuşmazlığı olmaz.
- * `fallback` sabit bir başvuru olmalı (bileşen dışında tanımlayın).
+ * A value stored as JSON in localStorage. On the server and during the first
+ * hydration it returns `fallback`; this avoids a hydration mismatch.
+ * `fallback` must be a stable reference (define it outside the component).
  */
 export function useLocalStorage<T>(key: string, fallback: T) {
   const raw = useSyncExternalStore(
@@ -47,7 +47,7 @@ export function useLocalStorage<T>(key: string, fallback: T) {
       try {
         window.localStorage.setItem(key, JSON.stringify(next));
       } catch {
-        // depolama kapalı ya da dolu: değer yalnızca saklanmaz
+        // storage is disabled or full: the value is simply not persisted
       }
       listeners.forEach((listener) => listener());
     },

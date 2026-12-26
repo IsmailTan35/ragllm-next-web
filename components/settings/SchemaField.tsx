@@ -17,7 +17,7 @@ import {
 
 export type DocumentOption = { id: string; filename: string };
 
-/** Belge seçici: süzülebilir onay kutusu listesi. Boş seçim "tüm belgeler" demektir. */
+/** Document picker: a filterable checkbox list. An empty selection means "all documents". */
 function DocumentPicker({
   id,
   selected,
@@ -36,7 +36,7 @@ function DocumentPicker({
   const [filter, setFilter] = useState("");
   const needle = filter.trim().toLocaleLowerCase("tr");
   const known = new Set(documents.map((d) => d.id));
-  // Listede olmayan (silinmiş ya da henüz yüklenmemiş) seçimler de görünür kalsın ki kaldırılabilsin.
+  // Selections not in the list (deleted or not loaded yet) stay visible too, so they can be removed.
   const missing = selected.filter((value) => !known.has(value));
   const visible = needle
     ? documents.filter((d) => d.filename.toLocaleLowerCase("tr").includes(needle))
@@ -111,12 +111,12 @@ function DocumentPicker({
 }
 
 /**
- * Ayar şemasındaki tek bir alanı çizer: etiket, uygun denetim (widget, enum,
- * sınırlar), açıklama ve alan düzeyinde hata.
+ * Renders a single field of the settings schema: label, the appropriate control (widget, enum,
+ * limits), description and field-level error.
  *
- * `inherit`: istek seçenekleri panelindeki kip. Her alanın bir "seçilmedi"
- * durumu vardır ve o durumda alan isteğe hiç eklenmez; yer tutucu geçerli
- * varsayılanı gösterir.
+ * `inherit`: the mode in the request options panel. Each field has a "not selected"
+ * state, and in that state the field is not added to the request at all; the placeholder
+ * shows the effective default.
  */
 export function SchemaField({
   field,
@@ -138,14 +138,14 @@ export function SchemaField({
   id: string;
   error?: string | null;
   inherit?: boolean;
-  /** Alan boş bırakıldığında geçerli olacak değer (ipucu için). */
+  /** The value that applies when the field is left empty (for the hint). */
   defaultValue?: unknown;
-  /** `widget: "model"` için seçilebilir sohbet modelleri. */
+  /** Selectable chat models for `widget: "model"`. */
   models?: string[];
-  /** `widget: "documents"` için belgeler. */
+  /** Documents for `widget: "documents"`. */
   documents?: DocumentOption[];
   disabled?: boolean;
-  /** Etiketin sağına konan öğeler (rozet, "varsayılana dön" düğmesi...). */
+  /** Items placed to the right of the label (badge, "reset to default" button...). */
   trailing?: ReactNode;
   hideDescription?: boolean;
 }) {

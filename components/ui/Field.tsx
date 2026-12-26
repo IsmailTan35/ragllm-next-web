@@ -11,7 +11,7 @@ const CONTROL =
   "transition-colors hover:border-muted/60 focus-visible:border-accent " +
   "disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger";
 
-/** className içinde genişlik (w-...) verilmediyse denetim satırı doldurur. */
+/** If no width (w-...) is given in className, the control fills the row. */
 function width(className?: string): string | false {
   return !/(^|\s)w-/.test(className ?? "") && "w-full";
 }
@@ -20,7 +20,7 @@ export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputEleme
   return <input className={cn(CONTROL, width(className), "h-9", className)} {...rest} />;
 }
 
-/** `ref` de verilebilir (ör. düzenleyiciye odaklanmak için). */
+/** `ref` can also be given (e.g. to focus the editor). */
 export function Textarea({ className, ...rest }: ComponentProps<"textarea">) {
   return <textarea className={cn(CONTROL, width(className), "py-2", className)} {...rest} />;
 }
@@ -30,7 +30,7 @@ export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectEl
 }
 
 /**
- * Etiket + denetim + yardım/hata metni. Denetimi `children` olarak verin:
+ * Label + control + help/error text. Pass the control as `children`:
  * <Field label="Sorgu"><Input ... /></Field>
  */
 export function Field({

@@ -39,7 +39,7 @@ import { Checkbox, ExportButtons, labelOf } from "./shared";
 
 type ImportError = { message: string; status: number; line: number | null; lineText: string | null };
 
-/** Backend 422 mesajındaki `satır N:` önekinden satır numarasını ve o satırın metnini çıkarır. */
+/** Extracts the row number and that row's text from the `satır N:` prefix in the backend 422 message. */
 function describeImportError(err: unknown, jsonl: string): ImportError {
   const message = errorMessage(err);
   const match = /satır\s+(\d+)/i.exec(message);
@@ -86,7 +86,7 @@ export default function DatasetsTab({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [detail, setDetail] = useState<EvalDatasetDetail | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
-  // Aynı küme yeniden içe aktarıldığında (replace) soruları yeniden istemek için.
+  // To request the questions again when the same dataset is re-imported (replace).
   const [detailEpoch, setDetailEpoch] = useState(0);
 
   const [name, setName] = useState("");
@@ -118,7 +118,7 @@ export default function DatasetsTab({
     return () => controller.abort();
   }, [online, load]);
 
-  // Seçili kümenin soruları.
+  // Questions of the selected dataset.
   useEffect(() => {
     if (!selectedId) return;
     const controller = new AbortController();
@@ -170,7 +170,7 @@ export default function DatasetsTab({
       setDescription("");
       setJsonl("");
       setReplace(false);
-      // Aynı küme yeniden içe aktarıldıysa (replace) açık soru tablosu eskimesin.
+      // If the same dataset was re-imported (replace), keep the open question table from going stale.
       setDetail(null);
       setDetailEpoch((n) => n + 1);
       onSelect(created.id);

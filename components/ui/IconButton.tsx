@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "./Icon";
 
-/** Yalnızca simge içeren düğme. `label` zorunlu: aria-label ve ipucu olur. */
+/** Icon-only button. `label` is required: it becomes the aria-label and the tooltip. */
 export function IconButton({
   icon,
   label,

@@ -20,10 +20,10 @@ const ITEM_HEIGHT = 34;
 const EDGE = 8;
 
 /**
- * Açılır eylem menüsü. Düğme `aria-haspopup="menu"` taşır; açılınca ilk öğeye
- * odaklanır. Ok tuşları, Home ve End öğeler arasında gezdirir; Esc ya da dışarı
- * tıklama kapatır ve odağı düğmeye geri verir. Menü `position: fixed` ile
- * çizilir, böylece kaydırılabilir listeler onu kırpmaz.
+ * Dropdown action menu. The button carries `aria-haspopup="menu"`; on open the first
+ * item is focused. Arrow keys, Home and End move between items; Esc or an outside
+ * click closes it and returns focus to the button. The menu is rendered with
+ * `position: fixed`, so scrollable lists do not clip it.
  */
 export function Menu({
   label,
@@ -32,7 +32,7 @@ export function Menu({
   size = "sm",
   className,
 }: {
-  /** Düğmenin erişilebilir adı, ör. "Sohbet eylemleri". */
+  /** Accessible name of the button, e.g. "Sohbet eylemleri". */
   label: string;
   icon?: IconName;
   items: MenuItem[];
@@ -90,7 +90,7 @@ export function Menu({
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Escape") {
-      // <dialog> içindeyken Esc pencereyi de kapatmasın.
+      // Inside a <dialog>, Esc should not close the dialog as well.
       e.preventDefault();
       e.stopPropagation();
       close(true);

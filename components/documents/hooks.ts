@@ -13,15 +13,15 @@ import { isAbortError } from "@/lib/api";
 type ResourceState<T> = { key: string | null; data: T | null; error: unknown };
 
 /**
- * `key` değiştikçe (ve backend yeniden erişilebilir olunca) `load` çağrılır.
+ * `load` is called whenever `key` changes (and when the backend becomes reachable again).
  *
- * - `data`: yalnızca şu anki anahtarın verisi; yeni anahtar yüklenirken null.
- * - `latest`: en son başarıyla gelen veri (sayfa değiştirirken eski listeyi
- *   ekranda tutmak için).
- * - `reload()`: aynı anahtarı sessizce yeniden yükler (yoklama için uygundur).
- * - `mutate()`: veriyi yerinde günceller (iyimser güncelleme).
+ * - `data`: data of the current key only; null while a new key is loading.
+ * - `latest`: the most recent successfully loaded data (to keep the old list
+ *   on screen while changing pages).
+ * - `reload()`: silently reloads the same key (suitable for polling).
+ * - `mutate()`: updates the data in place (optimistic update).
  *
- * `key` null ise hiçbir şey yüklenmez.
+ * Nothing is loaded if `key` is null.
  */
 export function useResource<T>(key: string | null, load: (signal: AbortSignal) => Promise<T>) {
   const { online, noteFailure } = useHealth();
@@ -39,7 +39,7 @@ export function useResource<T>(key: string | null, load: (signal: AbortSignal) =
       (error: unknown) => {
         if (controller.signal.aborted || isAbortError(error)) return;
         noteFailure(error);
-        // Sessiz yenileme başarısız olursa eldeki veri ekranda kalır.
+        // If a silent refresh fails, the data at hand stays on screen.
         setState((prev) => ({ key, data: prev.key === key ? prev.data : null, error }));
       },
     );
@@ -69,7 +69,7 @@ function subscribeVisibility(listener: () => void) {
   return () => document.removeEventListener("visibilitychange", listener);
 }
 
-/** Tarayıcı sekmesi görünür mü (arka plandaki sekmede false). */
+/** Whether the browser tab is visible (false in a background tab). */
 export function useDocumentVisible(): boolean {
   return useSyncExternalStore(
     subscribeVisibility,
@@ -79,8 +79,8 @@ export function useDocumentVisible(): boolean {
 }
 
 /**
- * `active` iken ve sekme görünürken `tick` işlevini `intervalMs` aralıkla
- * çağırır. Sekme gizlenince durur; yeniden görünür olunca hemen bir kez çağırır.
+ * Calls `tick` every `intervalMs` while `active` and the tab is visible.
+ * Stops when the tab is hidden; calls once immediately when it becomes visible again.
  */
 export function usePolling(active: boolean, tick: () => void, intervalMs: number) {
   const visible = useDocumentVisible();
@@ -92,7 +92,7 @@ export function usePolling(active: boolean, tick: () => void, intervalMs: number
     return () => clearInterval(timer);
   }, [active, visible, intervalMs]);
 
-  // Sekme yeniden görünür olduğunda bir aralık beklemeden yenile.
+  // Refresh without waiting for an interval when the tab becomes visible again.
   useEffect(() => {
     if (!active) return;
     const onVisible = () => {
@@ -103,7 +103,7 @@ export function usePolling(active: boolean, tick: () => void, intervalMs: number
   }, [active]);
 }
 
-/** Değer `delayMs` boyunca değişmeden kalınca güncellenen kopya (yazarken istek atmamak için). */
+/** Copy that updates once the value stays unchanged for `delayMs` (to avoid sending requests while typing). */
 export function useDebounced<T>(value: T, delayMs = 300): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {

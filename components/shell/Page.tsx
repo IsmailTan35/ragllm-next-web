@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * Standart sayfa düzeni: başlık, açıklama, sağda eylemler ve kaydırılabilir
- * içerik. Kendi düzenini kuran sayfalar (ör. sohbet) bunu kullanmak zorunda
- * değil; <main> alanı tam yüksekliktedir.
+ * Standard page layout: title, description, actions on the right and scrollable
+ * content. Pages that build their own layout (e.g. chat) do not have to use
+ * this; the <main> area is full height.
  */
 export function Page({
   title,
@@ -16,7 +16,7 @@ export function Page({
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
-  /** "wide": tablolar için; "narrow": form ve okuma sayfaları için. */
+  /** "wide": for tables; "narrow": for form and reading pages. */
   width?: "wide" | "narrow";
   children: ReactNode;
 }) {

@@ -1,15 +1,15 @@
 import { getJson } from "./client";
 
 /**
- * İz görüntüleyicinin (`/traces/[id]`) `traces.ts` içinde olmayan ek çağrıları.
- * Liste, ayrıntı, yeniden çalıştırma ve silme `traces.ts` içindedir.
- * `lib/api/index.ts` üzerinden dışa aktarılmaz; doğrudan içe aktarın:
+ * Extra calls of the trace viewer (`/traces/[id]`) that are not in `traces.ts`.
+ * List, detail, replay and delete are in `traces.ts`.
+ * Not exported through `lib/api/index.ts`; import it directly:
  * import { fetchTraceAnswer } from "@/lib/api/trace-detail";
  */
 
 /**
- * İz cevabın metnini saklamaz; özgün cevap, izin bağlı olduğu sohbet
- * mesajından okunur. Mesaj bulunamazsa null döner (sohbet silinmişse 404 fırlar).
+ * The trace does not store the answer text; the original answer is read from the
+ * conversation message the trace is linked to. Returns null if the message is not found (throws 404 if the conversation was deleted).
  */
 export async function fetchTraceAnswer(
   conversationId: string,

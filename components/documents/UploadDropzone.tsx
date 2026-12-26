@@ -5,7 +5,7 @@ import { Button, Icon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { ACCEPTED_EXTENSIONS } from "@/lib/api";
 
-/** Dosya seçme düğmesi ve sürükle-bırak alanı. Uzantı ve boyut denetimini çağıran yapar. */
+/** File picker button and drag-and-drop area. The caller does the extension and size checks. */
 export default function UploadDropzone({
   uploading,
   onFiles,
@@ -14,7 +14,7 @@ export default function UploadDropzone({
 }: {
   uploading: boolean;
   onFiles: (files: File[]) => void;
-  /** Kabul edilen uzantılar, noktalı (".pdf"). */
+  /** Accepted extensions, with the dot (".pdf"). */
   extensions?: readonly string[];
   maxUploadMb?: number;
 }) {

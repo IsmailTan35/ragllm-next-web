@@ -1,6 +1,6 @@
 /**
- * API katmanının tek giriş noktası: import { listDocuments } from "@/lib/api";
- * Yeni alan için `lib/api/<alan>.ts` açın ve buraya bir `export *` satırı ekleyin.
+ * Single entry point of the API layer: import { listDocuments } from "@/lib/api";
+ * For a new domain, create `lib/api/<domain>.ts` and add an `export *` line here.
  */
 export * from "./client";
 export * from "./health";

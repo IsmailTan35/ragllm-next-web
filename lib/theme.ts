@@ -1,4 +1,4 @@
-/** Tema tercihi: tarayıcıda saklanır, <html data-theme> özniteliğine yansır. */
+/** Theme preference: stored in the browser, reflected on the <html data-theme> attribute. */
 
 export const THEME_STORAGE_KEY = "ragllm-theme";
 
@@ -8,8 +8,8 @@ export type ResolvedTheme = "light" | "dark";
 export const THEME_PREFERENCES: ThemePreference[] = ["light", "dark", "system"];
 
 /**
- * İlk boyamadan önce çalışan satır içi betik (app/layout.tsx <head> içinde).
- * Saklanan tercihi okur, "system" ise işletim sistemi ayarına bakar.
+ * Inline script that runs before first paint (in app/layout.tsx <head>).
+ * Reads the stored preference; if it is "system", checks the operating system setting.
  */
 export const THEME_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem(${JSON.stringify(
   THEME_STORAGE_KEY,
@@ -20,7 +20,7 @@ export function readThemePreference(): ThemePreference {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (stored === "light" || stored === "dark") return stored;
   } catch {
-    // depolama kapalı
+    // storage is disabled
   }
   return "system";
 }

@@ -139,7 +139,7 @@ function StoreColumn({ store, isDefault }: { store: VectorStoreStatus; isDefault
   );
 }
 
-/** Vektör depolarının durumu (`GET /api/vector-stores`) ve Qdrant eşitleme düğmeleri. */
+/** Status of the vector stores (`GET /api/vector-stores`) and the Qdrant sync buttons. */
 export default function VectorStoresCard() {
   const { noteFailure } = useHealth();
   const toast = useToast();

@@ -1,8 +1,8 @@
 import { API_URL, getJson, sendJson, sendVoid } from "./client";
 
 /**
- * Backend'e ulaşılamadığında kullanılan yedek uzantı listesi. Güncel liste
- * `getIngestOptions()` cevabındaki `extensions` alanındadır.
+ * Fallback extension list used when the backend is unreachable. The current list
+ * is in the `extensions` field of the `getIngestOptions()` response.
  */
 export const ACCEPTED_EXTENSIONS = [
   ".pdf",
@@ -30,7 +30,7 @@ export const ACCEPTED_EXTENSIONS = [
 
 export type DocumentStatus = "processing" | "ready" | "failed";
 
-/** İşleme aşaması: queued → extracting / ocr → chunking → embedding → writing → done | failed. */
+/** Processing stage: queued → extracting / ocr → chunking → embedding → writing → done | failed. */
 export type DocumentStage =
   | "queued"
   | "extracting"
@@ -45,7 +45,7 @@ export type DocumentSourceType = "file" | "url" | "text";
 
 export type ChunkStrategy = "recursive" | "markdown" | "sentence" | "semantic";
 
-/** Belgenin parçalarının üretildiği ayarlar (belge nesnesindeki `chunking`). */
+/** The settings the document's chunks were produced with (`chunking` on the document object). */
 export type ChunkingSettings = {
   strategy: ChunkStrategy;
   size: number;
@@ -54,7 +54,7 @@ export type ChunkingSettings = {
   semantic_threshold: number | null;
 };
 
-/** Yükleme ve yeniden indeksleme isteklerindeki parçalama alanları; verilmeyen alan varsayılana düşer. */
+/** Chunking fields in upload and re-index requests; a field not given falls back to the default. */
 export type ChunkingRequest = {
   strategy?: ChunkStrategy;
   chunk_size?: number;
@@ -77,13 +77,13 @@ export type DocumentInfo = {
   used_ocr: boolean | null;
   created_at: string;
 
-  // Dalga 1 alanları. Eski bir backend bunları döndürmeyebilir; bu yüzden isteğe bağlılar.
+  // Wave 1 fields. An old backend may not return them; that is why they are optional.
   stage?: DocumentStage;
-  /** 0–100; bir işleme boyunca geri gitmez. */
+  /** 0–100; does not go backwards during a single processing run. */
   progress?: number;
-  /** Gösterilmeye hazır aşama ayrıntısı: "OCR: sayfa 2/3", "32/87 parça". */
+  /** Display-ready stage detail: "OCR: sayfa 2/3", "32/87 parça". */
   stage_detail?: string | null;
-  /** Saklanan dosyanın uzantısı, noktasız. */
+  /** Extension of the stored file, without the dot. */
   file_type?: string | null;
   source_type?: DocumentSourceType;
   source_url?: string | null;
@@ -92,26 +92,26 @@ export type DocumentInfo = {
   collection_name?: string;
   tags?: string[];
   metadata?: DocumentMetadata;
-  /** Dalga 0'da işlenmiş belgelerde null. */
+  /** null for documents processed in wave 0. */
   chunking?: ChunkingSettings | null;
   char_count?: number | null;
   token_estimate?: number | null;
-  /** Son yeniden indeksleme başarısız olduysa nedeni; belge eski parçalarıyla `ready` kalır. */
+  /** The reason if the last re-index failed; the document stays `ready` with its old chunks. */
   reindex_error?: string | null;
   processed_at?: string | null;
   updated_at?: string | null;
 };
 
-/** Yükleme uç noktalarının cevabı: belge + kopya bilgisi. */
+/** Response of the upload endpoints: document + duplicate info. */
 export type UploadedDocument = DocumentInfo & {
-  /** true: yeni belge oluşturulmadı, aynı içerikli var olan belge döndü. */
+  /** true: no new document was created, the existing document with the same content was returned. */
   duplicate?: boolean;
   duplicate_of?: string | null;
 };
 
 export type OnDuplicate = "return" | "allow";
 
-/** Yükleme (dosya, URL, metin) isteklerinin ortak seçenekleri. */
+/** Shared options of the upload (file, URL, text) requests. */
 export type IngestRequestOptions = ChunkingRequest & {
   collection_id?: string;
   tags?: string[];
@@ -148,12 +148,12 @@ export const DOCUMENT_SORT_KEYS = [
 export type DocumentSortKey = (typeof DOCUMENT_SORT_KEYS)[number];
 
 export type DocumentQuery = {
-  /** Belge adında geçen metin. */
+  /** Text occurring in the document name. */
   q?: string;
-  /** Hepsini taşıyan belgeler. */
+  /** Documents carrying all of them. */
   tags?: string[];
   collection_id?: string;
-  /** Dosya türleri (noktasız); herhangi biri. */
+  /** File types (without the dot); any of them. */
   types?: string[];
   status?: DocumentStatus;
   source_type?: DocumentSourceType;
@@ -207,9 +207,9 @@ export type DocumentStats = {
 
 export type DocumentUpdate = {
   filename?: string;
-  /** Bütünüyle yenisiyle değiştirilir; silmek için []. */
+  /** Replaced entirely with the new one; [] to clear. */
   tags?: string[];
-  /** Bütünüyle yenisiyle değiştirilir. */
+  /** Replaced entirely with the new one. */
   metadata?: DocumentMetadata;
   collection_id?: string;
 };
@@ -240,15 +240,15 @@ function documentQueryString(query: DocumentQuery, paging?: { limit: number; off
   return text ? `?${text}` : "";
 }
 
-/** Tüm belgelerin düz listesi, yeniden eskiye (dalga 0 ile aynı). */
+/** Flat list of all documents, newest to oldest (same as wave 0). */
 export const listDocuments = (signal?: AbortSignal) =>
   getJson<DocumentInfo[]>("/api/documents", { signal });
 
-/** Süzülmüş ve sıralanmış düz liste (sayfalama yok). */
+/** Filtered and sorted flat list (no pagination). */
 export const listDocumentsBy = (query: DocumentQuery, signal?: AbortSignal) =>
   getJson<DocumentInfo[]>(`/api/documents${documentQueryString(query)}`, { signal });
 
-/** Süzülmüş, sıralanmış ve sayfalanmış liste; `total` süzgeçlere uyan toplam sayıdır. */
+/** Filtered, sorted and paginated list; `total` is the total count matching the filters. */
 export const queryDocuments = (
   query: DocumentQuery,
   paging: { limit: number; offset: number },
@@ -261,7 +261,7 @@ export const listDocumentTags = (signal?: AbortSignal) =>
 export const getIngestOptions = (signal?: AbortSignal) =>
   getJson<IngestOptions>("/api/documents/options", { signal });
 
-/** Çoklu dosya yükleme. Seçenekler istekteki tüm dosyalara uygulanır. */
+/** Multi-file upload. The options apply to all files in the request. */
 export function uploadDocuments(files: File[], options: IngestRequestOptions = {}) {
   const form = new FormData();
   for (const file of files) form.append("files", file);
@@ -281,7 +281,7 @@ export function uploadDocuments(files: File[], options: IngestRequestOptions = {
   return getJson<UploadedDocument[]>("/api/documents", { method: "POST", body: form });
 }
 
-/** Sayfa istek sırasında indirilir; hata (engelli adres, zaman aşımı...) hemen döner. */
+/** The page is downloaded during the request; an error (blocked address, timeout...) is returned immediately. */
 export const importDocumentFromUrl = (
   body: IngestRequestOptions & { url: string; filename?: string },
 ) => sendJson<UploadedDocument>("/api/documents/url", body);
@@ -299,27 +299,27 @@ export const updateDocument = (id: string, patch: DocumentUpdate) =>
 export const deleteDocument = (id: string) =>
   sendVoid(`/api/documents/${id}`, { method: "DELETE" });
 
-/** Verilmeyen alanlar belgenin mevcut ayarından gelir. 409: belge şu anda işleniyor. */
+/** Fields not given come from the document's current setting. 409: the document is currently being processed. */
 export const reindexDocument = (id: string, chunking: ChunkingRequest = {}) =>
   sendJson<DocumentInfo>(`/api/documents/${id}/reindex`, chunking);
 
-/** Yalnızca sayılan belgelere uygulanır (1–200 kimlik). */
+/** Applied only to the listed documents (1–200 ids). */
 export const reindexDocuments = (documentIds: string[], chunking: ChunkingRequest = {}) =>
   sendJson<BulkReindexResult>("/api/documents/reindex", {
     document_ids: documentIds,
     ...chunking,
   });
 
-/** Başarısız belgeyi yüklendiği ayarlarla yeniden işler. 409: belge `failed` değil. */
+/** Re-processes a failed document with the settings it was uploaded with. 409: the document is not `failed`. */
 export const retryDocument = (id: string) =>
   getJson<DocumentInfo>(`/api/documents/${id}/retry`, { method: "POST" });
 
-/** Çıkarılmış tam metin. 409: belge henüz işleniyor; 404: metin yok. */
+/** Extracted full text. 409: the document is still being processed; 404: no text. */
 export const getDocumentText = (id: string, signal?: AbortSignal) =>
   getJson<DocumentText>(`/api/documents/${id}/text`, { signal });
 
 export const getDocumentStats = (id: string, signal?: AbortSignal) =>
   getJson<DocumentStats>(`/api/documents/${id}/stats`, { signal });
 
-/** Saklanan özgün dosyanın indirme adresi (Content-Disposition: attachment). */
+/** Download URL of the stored original file (Content-Disposition: attachment). */
 export const documentFileUrl = (id: string) => `${API_URL}/api/documents/${id}/file`;

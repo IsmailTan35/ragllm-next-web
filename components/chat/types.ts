@@ -8,43 +8,43 @@ import type {
   Source,
 } from "@/lib/api";
 
-/** Ekrandaki bir mesaj: kayıtlı mesajın alanları + akış sırasındaki geçici durum. */
+/** A message on screen: the stored message's fields + transient state during a stream. */
 export type ChatMessage = {
-  /** React anahtarı; kayıtlı mesajlarda `db-<id>`, yenilerde `local-<n>`. */
+  /** React key; `db-<id>` for stored messages, `local-<n>` for new ones. */
   key: string;
-  /** Veritabanı kimliği; akış bitmeden (ya da kayıt başarısızsa) bilinmez. */
+  /** Database id; unknown until the stream ends (or if saving failed). */
   id?: number;
   role: "user" | "assistant";
   content: string;
   sources: Source[] | null;
 
-  // -- akış durumu (asistan)
-  /** Cevap hâlâ akıyor. */
+  // -- stream state (assistant)
+  /** The answer is still streaming. */
   pending?: boolean;
-  /** Kullanıcı akışı durdurdu. */
+  /** The user stopped the stream. */
   stopped?: boolean;
   error?: string;
   errorCode?: string;
-  /** Üretim sırası bekleniyorsa kuyruk bilgisi. */
+  /** Queue info while waiting for a generation slot. */
   queue?: QueueInfo | null;
-  /** Hata ya da durdurma sonrası kısa açıklama (ör. "önceki cevap korundu"). */
+  /** Short note after an error or a stop (e.g. "önceki cevap korundu"). */
   note?: string;
 
-  // -- cevabın denetim sonuçları (asistan)
+  // -- verification results of the answer (assistant)
   traceId?: string | null;
   model?: string | null;
   warnings?: AnswerWarning[];
   invalidCitations?: number[];
   noAnswer?: boolean;
   interrupted?: Interrupted;
-  /** Bağlam bütçesine sığmadığı için modele verilmeyen kaynak numaraları. */
+  /** Source numbers not given to the model because they did not fit the context budget. */
   dropped?: number[];
   followups?: string[];
-  /** Yeniden üretildiyse 2+. */
+  /** 2+ if regenerated. */
   version?: number;
   feedback?: MessageFeedback | null;
 
-  // -- kullanıcı
+  // -- user
   edited?: boolean;
   originalContent?: string;
 };
@@ -76,9 +76,9 @@ export function fromServerMessage(message: Message): ChatMessage {
 }
 
 /**
- * Durdurulan bir akıştan sonra sunucudaki kayıtla eşitleme: mesajlara kimlik
- * verir ve yarım kaydedilen cevabın alanlarını alır. Yerel sıra ile sunucu
- * sırası uyuşmadığı yerde durur (yerelde fazladan boş bir cevap olabilir).
+ * Syncing with the server record after a stopped stream: assigns ids to the
+ * messages and takes the fields of the partially saved answer. Stops where the
+ * local order and the server order diverge (there may be an extra empty answer locally).
  */
 export function mergeServerMessages(local: ChatMessage[], server: Message[]): ChatMessage[] {
   const next = [...local];
@@ -95,7 +95,7 @@ export function mergeServerMessages(local: ChatMessage[], server: Message[]): Ch
     next[i] = {
       ...mine,
       id: theirs.id,
-      // Sunucu, bağlantı kesilene kadar istemcinin göremediği birkaç token daha kaydetmiş olabilir.
+      // The server may have saved a few more tokens the client never saw before the connection dropped.
       content: mine.stopped && saved.content ? saved.content : mine.content,
       sources: saved.sources ?? mine.sources,
       traceId: saved.traceId ?? mine.traceId,
@@ -111,15 +111,15 @@ export function mergeServerMessages(local: ChatMessage[], server: Message[]): Ch
   return next;
 }
 
-/** Mesaj listesinin ChatView'a bildirdiği eylemler; başvuruları render'lar arasında sabittir. */
+/** Actions the message list reports to ChatView; their references are stable across renders. */
 export type MessageActions = {
-  /** Son cevabı yeniden üretir (ya da hata veren soruyu yeniden dener). */
+  /** Regenerates the last answer (or retries the question that failed). */
   regenerate: () => void;
-  /** Kullanıcı mesajını değiştirip oradan devam eder; kabul edilmezse false. */
+  /** Changes the user message and continues from there; false if not accepted. */
   edit: (key: string, text: string) => boolean;
-  /** Takip sorusunu sorar. */
+  /** Asks the follow-up question. */
   ask: (text: string) => void;
-  /** `input` null ise geri bildirimi kaldırır. Başarılıysa true. */
+  /** Removes the feedback if `input` is null. true on success. */
   feedback: (key: string, messageId: number, input: FeedbackInput | null) => Promise<boolean>;
   copy: (text: string) => void;
 };
