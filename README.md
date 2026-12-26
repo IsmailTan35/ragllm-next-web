@@ -272,7 +272,7 @@ Recurring patterns:
 | `trace-detail.ts` | `fetchTraceAnswer`: reads the original answer from the conversation message a trace belongs to. Not re-exported from `index.ts`; import it directly |
 | `index.ts` | Re-exports everything except `trace-detail.ts`: `import { listDocuments } from "@/lib/api"` |
 
-Request and response formats of the endpoints are documented in the backend repository: `ragllm-api/docs/api/*.md` (Turkish).
+Request and response formats of the endpoints are documented in the backend repository: `ragllm-api/docs/api/*.md`.
 
 ## Adding a page
 
