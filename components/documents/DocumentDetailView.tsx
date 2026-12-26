@@ -41,7 +41,7 @@ import {
 } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import ChunkExplorer from "./ChunkExplorer";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { usePolling, useResource } from "./hooks";
 import {
   documentType,

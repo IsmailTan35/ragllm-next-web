@@ -1,4 +1,5 @@
 import { getJson, streamNdjson } from "./client";
+import { listCollections } from "./collections";
 import type { AnswerWarning, Interrupted, Source } from "./conversations";
 
 /**
@@ -224,8 +225,8 @@ export type ChatCollection = {
   document_count?: number;
 };
 
-export const listChatCollections = (signal?: AbortSignal) =>
-  getJson<ChatCollection[]>("/api/collections", { signal });
+/** Koleksiyon listesi; tek kaynak `lib/api/collections.ts` içindeki istektir. */
+export const listChatCollections: (signal?: AbortSignal) => Promise<ChatCollection[]> = listCollections;
 
 /** Koleksiyondaki hazır belgelerin kimlikleri (`options.document_ids` için). */
 export async function listCollectionDocumentIds(

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
-import { ConfirmDialog } from "@/components/documents/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { useResource } from "@/components/documents/hooks";
 import { formatNumber } from "@/components/documents/labels";
 import { Page, useHealth } from "@/components/shell";

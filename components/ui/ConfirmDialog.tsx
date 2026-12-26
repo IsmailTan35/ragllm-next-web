@@ -6,7 +6,8 @@ import { Dialog } from "./Dialog";
 
 /**
  * Onay penceresi: geri alınamayan ya da etkisi büyük işlemler için. Esc ve
- * "Vazgeç" kapatır; odak tuzağı yerel <dialog>'dan gelir.
+ * "Vazgeç" kapatır; odak "Vazgeç" düğmesinde başlar ki Enter yanlışlıkla
+ * onaylamasın. Odak tuzağı yerel <dialog>'dan gelir.
  */
 export function ConfirmDialog({
   open,
@@ -16,6 +17,7 @@ export function ConfirmDialog({
   cancelLabel = "Vazgeç",
   tone = "danger",
   busy = false,
+  confirmDisabled = false,
   onConfirm,
   onClose,
 }: {
@@ -28,6 +30,8 @@ export function ConfirmDialog({
   tone?: "danger" | "primary";
   /** İşlem sürerken düğmeler kilitlenir. */
   busy?: boolean;
+  /** Onay düğmesini kilitler (ör. seçim yapılmadan onaylanamayan pencereler). */
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -40,10 +44,10 @@ export function ConfirmDialog({
       title={title}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
+          <Button variant="ghost" autoFocus onClick={onClose} disabled={busy}>
             {cancelLabel}
           </Button>
-          <Button variant={tone} onClick={onConfirm} loading={busy}>
+          <Button variant={tone} onClick={onConfirm} loading={busy} disabled={confirmDisabled}>
             {confirmLabel}
           </Button>
         </>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ConfirmDialog } from "@/components/documents/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { useResource } from "@/components/documents/hooks";
 import { formatNumber } from "@/components/documents/labels";
 import { useHealth } from "@/components/shell";

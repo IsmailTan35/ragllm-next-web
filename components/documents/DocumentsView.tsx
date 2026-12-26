@@ -42,7 +42,7 @@ import {
   type DocumentStatus,
 } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { useDebounced, usePolling, useResource } from "./hooks";
 import { documentType, FALLBACK_INGEST_OPTIONS, formatNumber, SOURCE_LABELS } from "./labels";
 import { Pagination } from "./Pagination";
