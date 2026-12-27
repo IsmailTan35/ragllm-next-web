@@ -2,7 +2,7 @@ import type { SettingsField } from "@/lib/api";
 
 /**
  * Shared logic of the schema-generated form fields: draft value ↔ API value
- * conversion, client-side validation and Turkish labels. The settings page and
+ * conversion, client-side validation and English labels. The settings page and
  * the request options panel in the chat use the same code.
  */
 
@@ -14,49 +14,49 @@ import type { SettingsField } from "@/lib/api";
 export type FieldDraft = string | boolean | string[] | null;
 
 const LABELS: Record<string, string> = {
-  mode: "Arama modu",
-  top_k: "Parça sayısı (top_k)",
-  candidates: "Aday sayısı",
-  temperature: "Sıcaklık",
-  model: "Cevap modeli",
-  document_ids: "Belge filtresi",
-  vector_weight: "Vektör ağırlığı",
-  keyword_weight: "Anahtar kelime ağırlığı",
-  rrf_k: "RRF k sabiti",
-  keyword_ranker: "Anahtar kelime sıralayıcısı",
-  rerank: "Yeniden sıralama (reranker)",
-  rerank_candidates: "Reranker aday sayısı",
-  query_expansion: "Sorgu genişletme",
-  expansion_queries: "Ek sorgu sayısı",
-  vector_store: "Vektör deposu",
-  native_hybrid: "Deponun kendi hibrit araması",
-  ef_search: "HNSW arama genişliği",
-  template: "Şablon",
-  custom_system_prompt: "Özel sistem istemi",
-  num_ctx: "Bağlam penceresi (token)",
-  max_tokens: "En fazla cevap tokeni",
-  top_p: "Çekirdek örnekleme (top_p)",
-  seed: "Tohum (seed)",
-  history_messages: "Geçmiş mesaj sayısı",
-  summarize_history: "Eski mesajları özetle",
-  language_reminder: "Dil hatırlatması",
-  fidelity_reminder: "Sayı ve kod hatırlatması",
-  no_answer_mode: "“Bulunamadı” davranışı",
-  min_vector_score: "En düşük vektör benzerliği",
-  no_answer_text: "“Bulunamadı” metni",
-  verify_citations: "Kaynak doğrulama",
-  numeric_check: "Sayısal denetim",
-  followups: "Takip soruları",
-  followup_count: "Takip sorusu sayısı",
-  max_concurrent_generations: "Eşzamanlı üretim sınırı",
-  generation_timeout_s: "Üretim zaman aşımı (saniye)",
-  auto_title: "Otomatik başlık",
+  mode: "Search mode",
+  top_k: "Chunk count (top_k)",
+  candidates: "Candidate count",
+  temperature: "Temperature",
+  model: "Answer model",
+  document_ids: "Document filter",
+  vector_weight: "Vector weight",
+  keyword_weight: "Keyword weight",
+  rrf_k: "RRF k constant",
+  keyword_ranker: "Keyword ranker",
+  rerank: "Reranking (reranker)",
+  rerank_candidates: "Reranker candidate count",
+  query_expansion: "Query expansion",
+  expansion_queries: "Extra query count",
+  vector_store: "Vector store",
+  native_hybrid: "Store's native hybrid search",
+  ef_search: "HNSW search width",
+  template: "Template",
+  custom_system_prompt: "Custom system prompt",
+  num_ctx: "Context window (tokens)",
+  max_tokens: "Max answer tokens",
+  top_p: "Nucleus sampling (top_p)",
+  seed: "Seed",
+  history_messages: "History message count",
+  summarize_history: "Summarize old messages",
+  language_reminder: "Language reminder",
+  fidelity_reminder: "Number and code reminder",
+  no_answer_mode: "“Not found” behavior",
+  min_vector_score: "Minimum vector similarity",
+  no_answer_text: "“Not found” text",
+  verify_citations: "Source verification",
+  numeric_check: "Numeric check",
+  followups: "Follow-up questions",
+  followup_count: "Follow-up question count",
+  max_concurrent_generations: "Concurrent generation limit",
+  generation_timeout_s: "Generation timeout (seconds)",
+  auto_title: "Automatic title",
 };
 
 const ENUM_LABELS: Record<string, Record<string, string>> = {
-  mode: { hybrid: "Hibrit", vector: "Vektör", keyword: "Anahtar kelime" },
-  no_answer_mode: { llm: "Model cevaplasın", skip: "Modeli atla, hazır metni ver" },
-  query_expansion: { none: "Kapalı", multi_query: "Çoklu sorgu", hyde: "HyDE" },
+  mode: { hybrid: "Hybrid", vector: "Vector", keyword: "Keyword" },
+  no_answer_mode: { llm: "Let the model answer", skip: "Skip the model, return the preset text" },
+  query_expansion: { none: "Off", multi_query: "Multi-query", hyde: "HyDE" },
 };
 
 export function fieldLabel(field: SettingsField): string {
@@ -103,7 +103,7 @@ export function isEmptyDraft(draft: FieldDraft | undefined): boolean {
   return draft == null || draft === "" || (Array.isArray(draft) && draft.length === 0);
 }
 
-const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 6 });
+const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 });
 
 /** Short summary of the limits, e.g. "1–50". */
 export function boundsHint(field: SettingsField): string | null {
@@ -121,19 +121,19 @@ export function boundsHint(field: SettingsField): string | null {
           ? `<${number.format(field.exclusive_maximum)}`
           : null;
     if (low && high) return `${low}–${high}`;
-    if (low) return field.minimum != null ? `en az ${low}` : low;
-    if (high) return field.maximum != null ? `en fazla ${high}` : high;
+    if (low) return field.minimum != null ? `at least ${low}` : low;
+    if (high) return field.maximum != null ? `at most ${high}` : high;
     return null;
   }
-  if (field.max_length != null) return `en fazla ${number.format(field.max_length)} karakter`;
+  if (field.max_length != null) return `at most ${number.format(field.max_length)} characters`;
   return null;
 }
 
 /** Readable form of the default value (for the placeholder and the hint). */
 export function formatValue(field: SettingsField, value: unknown): string {
-  if (value == null || value === "") return "yok";
-  if (typeof value === "boolean") return value ? "Açık" : "Kapalı";
-  if (Array.isArray(value)) return value.length ? `${value.length} öğe` : "yok";
+  if (value == null || value === "") return "none";
+  if (typeof value === "boolean") return value ? "On" : "Off";
+  if (Array.isArray(value)) return value.length ? `${value.length} items` : "none";
   if (field.enum && (typeof value === "string" || typeof value === "number")) {
     return enumLabel(field, value);
   }
@@ -169,39 +169,39 @@ export function parseDraft(field: SettingsField, draft: FieldDraft | undefined):
 
   if (isNumeric(field)) {
     const value = Number(text.replace(",", "."));
-    if (!Number.isFinite(value)) return { ok: false, error: "Sayı olmalı." };
+    if (!Number.isFinite(value)) return { ok: false, error: "Must be a number." };
     if (field.type === "integer" && !Number.isInteger(value)) {
-      return { ok: false, error: "Tam sayı olmalı." };
+      return { ok: false, error: "Must be an integer." };
     }
     if (field.minimum != null && value < field.minimum) {
-      return { ok: false, error: `En az ${number.format(field.minimum)} olmalı.` };
+      return { ok: false, error: `Must be at least ${number.format(field.minimum)}.` };
     }
     if (field.maximum != null && value > field.maximum) {
-      return { ok: false, error: `En fazla ${number.format(field.maximum)} olabilir.` };
+      return { ok: false, error: `Must be at most ${number.format(field.maximum)}.` };
     }
     if (field.exclusive_minimum != null && value <= field.exclusive_minimum) {
       return {
         ok: false,
-        error: `${number.format(field.exclusive_minimum)} değerinden büyük olmalı.`,
+        error: `Must be greater than ${number.format(field.exclusive_minimum)}.`,
       };
     }
     if (field.exclusive_maximum != null && value >= field.exclusive_maximum) {
       return {
         ok: false,
-        error: `${number.format(field.exclusive_maximum)} değerinden küçük olmalı.`,
+        error: `Must be less than ${number.format(field.exclusive_maximum)}.`,
       };
     }
     return { ok: true, value };
   }
 
   if (field.min_length != null && text.length < field.min_length) {
-    return { ok: false, error: `En az ${field.min_length} karakter olmalı.` };
+    return { ok: false, error: `Must be at least ${field.min_length} characters.` };
   }
   if (field.max_length != null && text.length > field.max_length) {
-    return { ok: false, error: `En fazla ${number.format(field.max_length)} karakter olabilir.` };
+    return { ok: false, error: `Must be at most ${number.format(field.max_length)} characters.` };
   }
   if (field.enum && !field.enum.map(String).includes(text)) {
-    return { ok: false, error: "Listedeki değerlerden biri olmalı." };
+    return { ok: false, error: "Must be one of the listed values." };
   }
   return { ok: true, value: text };
 }

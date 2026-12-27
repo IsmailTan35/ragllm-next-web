@@ -6,12 +6,12 @@ import { useHealth, type HealthState } from "./HealthProvider";
 type Summary = { tone: "ok" | "warn" | "danger" | "muted"; text: string };
 
 function summarize(state: HealthState): Summary {
-  if (state.kind === "loading") return { tone: "muted", text: "Durum yoklanıyor…" };
-  if (state.kind === "unreachable") return { tone: "danger", text: "Sunucuya ulaşılamıyor" };
+  if (state.kind === "loading") return { tone: "muted", text: "Checking status…" };
+  if (state.kind === "unreachable") return { tone: "danger", text: "Cannot reach the server" };
   const h = state.health;
-  if (h.embed_ready && h.llm_ready) return { tone: "ok", text: "Hazır" };
-  if (!h.reachable) return { tone: "warn", text: "Ollama'ya ulaşılamıyor" };
-  return { tone: "warn", text: "Modeller hazırlanıyor" };
+  if (h.embed_ready && h.llm_ready) return { tone: "ok", text: "Ready" };
+  if (!h.reachable) return { tone: "warn", text: "Cannot reach Ollama" };
+  return { tone: "warn", text: "Preparing models" };
 }
 
 const DOT: Record<Summary["tone"], string> = {
@@ -30,7 +30,7 @@ function ModelLine({ label, name, ready }: { label: string; name: string; ready:
           {name}
         </span>
         <span
-          aria-label={ready ? "hazır" : "hazır değil"}
+          aria-label={ready ? "ready" : "not ready"}
           className={cn("size-1.5 shrink-0 rounded-full", ready ? "bg-ok" : "bg-warn")}
         />
       </dd>
@@ -62,14 +62,14 @@ export function StatusIndicator({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div role="status" aria-label={`Sistem durumu: ${summary.text}`} className="text-xs text-muted">
+      <div role="status" aria-label={`System status: ${summary.text}`} className="text-xs text-muted">
         {head}
       </div>
     );
   }
 
   return (
-    <div role="status" aria-label="Sistem durumu" className="text-xs">
+    <div role="status" aria-label="System status" className="text-xs">
       <div className="font-medium">{head}</div>
       {state.kind === "ok" && (
         <dl className="mt-1.5 space-y-0.5">
@@ -78,7 +78,7 @@ export function StatusIndicator({ compact = false }: { compact?: boolean }) {
             name={state.health.embed_model}
             ready={state.health.embed_ready}
           />
-          <ModelLine label="Dil modeli" name={state.health.llm_model} ready={state.health.llm_ready} />
+          <ModelLine label="Language model" name={state.health.llm_model} ready={state.health.llm_ready} />
         </dl>
       )}
     </div>

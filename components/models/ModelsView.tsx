@@ -39,7 +39,7 @@ import { formatBytes, formatDateTime, formatNumber } from "@/lib/format";
 
 const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._/:-]{0,199}$/;
 
-const KIND_LABELS: Record<string, string> = { chat: "Sohbet", embedding: "Embedding" };
+const KIND_LABELS: Record<string, string> = { chat: "Chat", embedding: "Embedding" };
 
 type PullState = {
   name: string;
@@ -65,45 +65,45 @@ function Summary({ data }: { data: ModelsResponse }) {
   return (
     <div className="grid gap-3 md:grid-cols-3">
       <Card>
-        <p className="text-xs text-muted">Varsayılan sohbet modeli</p>
+        <p className="text-xs text-muted">Default chat model</p>
         <p className="mt-1 font-mono text-sm font-semibold break-all">{defaults.chat_model}</p>
         <p className="mt-1 text-xs text-muted">
           {defaults.chat_model_source === "settings"
-            ? `Çalışma zamanı ayarından. Ortam değişkeni: ${defaults.env_chat_model}`
-            : "LLM_MODEL ortam değişkeninden."}
+            ? `From the runtime setting. Environment variable: ${defaults.env_chat_model}`
+            : "From the LLM_MODEL environment variable."}
         </p>
       </Card>
       <Card>
-        <p className="text-xs text-muted">Embedding modeli</p>
+        <p className="text-xs text-muted">Embedding model</p>
         <p className="mt-1 font-mono text-sm font-semibold break-all">
           {defaults.embedding_model}{" "}
           <span className="font-sans text-xs font-normal text-muted">
-            ({defaults.embedding_dim} boyut)
+            ({defaults.embedding_dim} dimensions)
           </span>
         </p>
         {defaults.embedding_locked && (
           <details className="mt-1 text-xs text-muted">
             <summary className="rounded-sm select-none hover:text-fg">
-              Kilitli: buradan değiştirilemez
+              Locked: cannot be changed here
             </summary>
             <p className="mt-1">{defaults.embedding_locked_reason}</p>
           </details>
         )}
       </Card>
       <Card>
-        <p className="text-xs text-muted">Ekran kartı belleği (bellekteki modeller)</p>
+        <p className="text-xs text-muted">GPU memory (loaded models)</p>
         <p className="mt-1 text-sm font-semibold">
           {formatBytes(data.loaded_vram_bytes)}{" "}
           <span className="font-normal text-muted">/ {formatBytes(data.gpu_vram_bytes)}</span>
         </p>
         <ProgressBar
           className="mt-2"
-          label="Kullanılan ekran kartı belleği"
+          label="GPU memory in use"
           value={ratio}
           tone={ratio > 0.9 ? "danger" : ratio > 0.7 ? "warn" : "accent"}
         />
         <p className="mt-2 text-xs text-muted">
-          Üretim kuyruğu: {queue.active}/{queue.limit} çalışıyor, {queue.waiting} bekliyor
+          Generation queue: {queue.active}/{queue.limit} running, {queue.waiting} waiting
         </p>
       </Card>
     </div>
@@ -150,7 +150,7 @@ export default function ModelsView() {
     try {
       await setDefaultChatModel(model.name, force);
       setTooLarge(null);
-      toast({ title: `Varsayılan sohbet modeli: ${model.name}`, tone: "ok" });
+      toast({ title: `Default chat model: ${model.name}`, tone: "ok" });
       recheck();
       await load();
     } catch (err) {
@@ -159,7 +159,7 @@ export default function ModelsView() {
         setTooLarge({ model, message: errorMessage(err) });
       } else {
         setTooLarge(null);
-        toast({ title: "Varsayılan model seçilemedi", description: describeError(err), tone: "danger" });
+        toast({ title: "Could not set the default model", description: describeError(err), tone: "danger" });
       }
     } finally {
       setBusy(null);
@@ -170,12 +170,12 @@ export default function ModelsView() {
     setBusy("reset-default");
     try {
       const defaults = await resetDefaultChatModel();
-      toast({ title: `Varsayılan sohbet modeli: ${defaults.chat_model}`, tone: "ok" });
+      toast({ title: `Default chat model: ${defaults.chat_model}`, tone: "ok" });
       recheck();
       await load();
     } catch (err) {
       noteFailure(err);
-      toast({ title: "Varsayılan model sıfırlanamadı", description: describeError(err), tone: "danger" });
+      toast({ title: "Could not reset the default model", description: describeError(err), tone: "danger" });
     } finally {
       setBusy(null);
     }
@@ -188,15 +188,15 @@ export default function ModelsView() {
     try {
       const result = await deleteModel(name);
       toast({
-        title: `${result.deleted} silindi`,
+        title: `${result.deleted} deleted`,
         description:
-          result.freed_bytes != null ? `${formatBytes(result.freed_bytes)} boşaldı.` : undefined,
+          result.freed_bytes != null ? `${formatBytes(result.freed_bytes)} freed.` : undefined,
         tone: "ok",
       });
       await load();
     } catch (err) {
       noteFailure(err);
-      toast({ title: `${name} silinemedi`, description: describeError(err), tone: "danger" });
+      toast({ title: `Could not delete ${name}`, description: describeError(err), tone: "danger" });
     } finally {
       setBusy(null);
       setToDelete(null);
@@ -206,14 +206,14 @@ export default function ModelsView() {
   const startPull = async () => {
     const name = pullName.trim();
     if (!MODEL_NAME.test(name)) {
-      setPullNameError("Geçerli bir model adı yazın, ör. gemma3:4b ya da qwen2.5:7b.");
+      setPullNameError("Enter a valid model name, e.g. gemma3:4b or qwen2.5:7b.");
       return;
     }
     setPullNameError(null);
     const controller = new AbortController();
     pullAbortRef.current?.abort();
     pullAbortRef.current = controller;
-    setPull({ name, status: "Başlatılıyor…", percent: null, completed: null, total: null, phase: "running" });
+    setPull({ name, status: "Starting…", percent: null, completed: null, total: null, phase: "running" });
 
     let finished = false;
     try {
@@ -235,8 +235,8 @@ export default function ModelsView() {
             );
           } else if (event.type === "done") {
             finished = true;
-            setPull((prev) => (prev ? { ...prev, phase: "done", percent: 100, status: "Tamamlandı" } : prev));
-            toast({ title: `${event.model} indirildi`, tone: "ok" });
+            setPull((prev) => (prev ? { ...prev, phase: "done", percent: 100, status: "Completed" } : prev));
+            toast({ title: `${event.model} downloaded`, tone: "ok" });
           } else {
             finished = true;
             const title = modelErrorTitle(event.code);
@@ -255,7 +255,7 @@ export default function ModelsView() {
       );
       if (!finished && !controller.signal.aborted) {
         setPull((prev) =>
-          prev ? { ...prev, phase: "error", error: "Akış sonuç bildirmeden kapandı." } : prev,
+          prev ? { ...prev, phase: "error", error: "The stream closed without reporting a result." } : prev,
         );
       }
     } catch (err) {
@@ -277,8 +277,8 @@ export default function ModelsView() {
 
   return (
     <Page
-      title="Modeller"
-      description="Ollama'da indirilmiş modeller, varsayılan sohbet modeli, model indirme ve silme."
+      title="Models"
+      description="Models downloaded in Ollama, the default chat model, and downloading and deleting models."
       actions={
         <>
           {data?.defaults.chat_model_source === "settings" && (
@@ -288,13 +288,13 @@ export default function ModelsView() {
               loading={busy === "reset-default"}
               disabled={busy !== null}
               onClick={() => void resetDefault()}
-              title={`LLM_MODEL değerine (${data.defaults.env_chat_model}) döner`}
+              title={`Returns to the LLM_MODEL value (${data.defaults.env_chat_model})`}
             >
-              Ortam değişkenine dön
+              Reset to environment variable
             </Button>
           )}
           <Button variant="secondary" icon="refresh" onClick={() => void load()}>
-            Yenile
+            Refresh
           </Button>
         </>
       }
@@ -302,8 +302,8 @@ export default function ModelsView() {
       {loadError && (
         <Alert tone={loadError.code === "ollama_unreachable" ? "warn" : "danger"}>
           {loadError.code === "ollama_unreachable"
-            ? `Ollama'ya ulaşılamıyor; model listesi alınamadı. ${loadError.message}`
-            : `Model listesi alınamadı: ${loadError.message}`}
+            ? `Cannot reach Ollama; the model list could not be loaded. ${loadError.message}`
+            : `Could not load the model list: ${loadError.message}`}
         </Alert>
       )}
 
@@ -311,8 +311,8 @@ export default function ModelsView() {
 
       <Card>
         <CardHeader
-          title="Model indir"
-          description="Ollama kütüphanesindeki model adını etiketiyle yazın. İndirme yarıda kesilirse aynı adla yeniden başlatıldığında kaldığı yerden sürer."
+          title="Download model"
+          description="Enter the model name from the Ollama library, with its tag. If the download is interrupted, starting it again with the same name resumes where it left off."
         />
         <form
           noValidate
@@ -322,7 +322,7 @@ export default function ModelsView() {
           }}
           className="flex flex-wrap items-start gap-2"
         >
-          <Field label="Model adı" error={pullNameError} className="min-w-56 flex-1">
+          <Field label="Model name" error={pullNameError} className="min-w-56 flex-1">
             <Input
               value={pullName}
               onChange={(e) => {
@@ -340,11 +340,11 @@ export default function ModelsView() {
           <div className="pt-6">
             {pulling ? (
               <Button variant="danger" icon="stop" onClick={() => pullAbortRef.current?.abort()}>
-                Durdur
+                Stop
               </Button>
             ) : (
               <Button type="submit" variant="primary" icon="download" disabled={!pullName.trim()}>
-                İndir
+                Download
               </Button>
             )}
           </div>
@@ -355,7 +355,7 @@ export default function ModelsView() {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-mono font-medium break-all">{pull.name}</span>
               <span className="text-xs text-muted tabular-nums">
-                {pull.percent != null && `%${pull.percent.toLocaleString("tr-TR")}`}
+                {pull.percent != null && `${pull.percent.toLocaleString("en-US")}%`}
                 {pull.completed != null && pull.total != null && (
                   <>
                     {" · "}
@@ -366,20 +366,20 @@ export default function ModelsView() {
             </div>
             <ProgressBar
               className="my-2"
-              label={`${pull.name} indirme ilerlemesi`}
+              label={`${pull.name} download progress`}
               value={pull.phase === "done" ? 1 : pull.percent == null ? null : pull.percent / 100}
               tone={pull.phase === "error" ? "danger" : pull.phase === "done" ? "ok" : pull.phase === "stopped" ? "muted" : "accent"}
             />
-            {pull.phase === "running" && <p className="text-xs text-muted">{pull.status ?? "Sürüyor…"}</p>}
-            {pull.phase === "done" && <p className="text-xs text-ok">İndirme tamamlandı.</p>}
+            {pull.phase === "running" && <p className="text-xs text-muted">{pull.status ?? "In progress…"}</p>}
+            {pull.phase === "done" && <p className="text-xs text-ok">Download complete.</p>}
             {pull.phase === "stopped" && (
               <p className="text-xs text-muted">
-                İndirme durduruldu. Aynı adla yeniden başlatırsanız kaldığı yerden sürer.
+                Download stopped. If you start it again with the same name, it resumes where it left off.
               </p>
             )}
             {pull.phase === "error" && (
               <p role="alert" className="text-xs text-danger">
-                İndirilemedi: {pull.error}
+                Download failed: {pull.error}
               </p>
             )}
           </div>
@@ -388,40 +388,40 @@ export default function ModelsView() {
 
       {loading && !data ? (
         <p className="flex items-center gap-2 text-sm text-muted">
-          <Spinner size={14} label="Modeller yükleniyor" />
-          Modeller yükleniyor…
+          <Spinner size={14} label="Loading models" />
+          Loading models…
         </p>
       ) : !data ? (
         <EmptyState
           icon="cpu"
-          title="Model listesi gösterilemiyor"
-          description="Backend ve Ollama erişilebilir olduğunda liste kendiliğinden yenilenir."
+          title="The model list cannot be shown"
+          description="The list refreshes on its own once the backend and Ollama are reachable."
           action={
             <Button variant="secondary" icon="refresh" onClick={() => void load()}>
-              Yeniden dene
+              Try again
             </Button>
           }
         />
       ) : models.length === 0 ? (
         <EmptyState
           icon="cpu"
-          title="İndirilmiş model yok"
-          description="Yukarıdaki formdan bir sohbet modeli indirin."
+          title="No downloaded models"
+          description="Download a chat model with the form above."
         />
       ) : (
-        <Table caption="İndirilmiş modeller">
+        <Table caption="Downloaded models">
           <THead>
             <tr>
               <Th>Model</Th>
-              <Th>Tür</Th>
-              <Th align="right">Boyut</Th>
-              <Th>Parametre</Th>
-              <Th align="right">Bağlam</Th>
-              <Th>Bellek</Th>
+              <Th>Type</Th>
+              <Th align="right">Size</Th>
+              <Th>Parameters</Th>
+              <Th align="right">Context</Th>
+              <Th>Memory</Th>
               <Th align="right">VRAM</Th>
-              <Th>Ekran kartı</Th>
+              <Th>GPU</Th>
               <Th align="right">
-                <span className="sr-only">İşlemler</span>
+                <span className="sr-only">Actions</span>
               </Th>
             </tr>
           </THead>
@@ -430,17 +430,17 @@ export default function ModelsView() {
               const lockedReason = model.is_embedding_model
                 ? data.defaults.embedding_locked_reason
                 : model.is_default_chat
-                  ? "Varsayılan sohbet modeli silinemez. Önce başka bir modeli varsayılan yapın."
+                  ? "The default chat model cannot be deleted. Make another model the default first."
                   : model.name === data.defaults.env_chat_model
-                    ? "LLM_MODEL ortam değişkenindeki model korunur; silinemez."
+                    ? "The model in the LLM_MODEL environment variable is protected; it cannot be deleted."
                     : null;
               return (
                 <Tr key={model.name}>
                   <Td>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono font-medium break-all">{model.name}</span>
-                      {model.is_default_chat && <Badge tone="ok">Varsayılan</Badge>}
-                      {model.is_embedding_model && <Badge tone="accent">Embedding modeli</Badge>}
+                      {model.is_default_chat && <Badge tone="ok">Default</Badge>}
+                      {model.is_embedding_model && <Badge tone="accent">Embedding model</Badge>}
                     </div>
                     {model.modified_at && (
                       <p className="mt-0.5 text-xs text-muted">
@@ -451,7 +451,7 @@ export default function ModelsView() {
                   <Td>
                     <Badge>{KIND_LABELS[model.kind] ?? model.kind}</Badge>
                     {!model.selectable && model.kind === "chat" && (
-                      <p className="mt-0.5 text-xs text-muted">Seçilemez</p>
+                      <p className="mt-0.5 text-xs text-muted">Not selectable</p>
                     )}
                   </Td>
                   <Td align="right" className="whitespace-nowrap tabular-nums">
@@ -465,21 +465,21 @@ export default function ModelsView() {
                   </Td>
                   <Td>
                     {model.loaded ? (
-                      <Badge tone="ok" title={model.expires_at ? `Bellekten çıkış: ${formatDateTime(model.expires_at)}` : undefined}>
-                        Bellekte
+                      <Badge tone="ok" title={model.expires_at ? `Unloads at: ${formatDateTime(model.expires_at)}` : undefined}>
+                        Loaded
                       </Badge>
                     ) : (
-                      <span className="text-xs text-muted">Yüklü değil</span>
+                      <span className="text-xs text-muted">Not loaded</span>
                     )}
                     {model.loaded && model.loaded_context_length != null && (
                       <p className="mt-0.5 text-xs text-muted tabular-nums">
-                        bağlam {formatNumber(model.loaded_context_length)}
+                        context {formatNumber(model.loaded_context_length)}
                       </p>
                     )}
                   </Td>
                   <Td align="right" className="whitespace-nowrap tabular-nums">
                     {model.vram_bytes != null ? (
-                      <span title={model.vram_estimated ? "Dosya boyutundan tahmin (×1,2)" : "Ollama'nın bildirdiği değer"}>
+                      <span title={model.vram_estimated ? "Estimated from the file size (×1.2)" : "Value reported by Ollama"}>
                         {model.vram_estimated ? "≈ " : ""}
                         {formatBytes(model.vram_bytes)}
                       </span>
@@ -489,10 +489,10 @@ export default function ModelsView() {
                   </Td>
                   <Td>
                     {model.fits_gpu ? (
-                      <Badge tone="ok">Sığar</Badge>
+                      <Badge tone="ok">Fits</Badge>
                     ) : (
-                      <Badge tone="warn" title="Tahmini VRAM karttan büyük; CPU'ya taşarak yavaşlayabilir">
-                        Sığmayabilir
+                      <Badge tone="warn" title="Estimated VRAM exceeds the GPU; it may spill over to the CPU and slow down">
+                        May not fit
                       </Badge>
                     )}
                   </Td>
@@ -505,9 +505,9 @@ export default function ModelsView() {
                           loading={busy === `default:${model.name}`}
                           disabled={busy !== null}
                           onClick={() => void makeDefault(model)}
-                          aria-label={`${model.name} modelini varsayılan sohbet modeli yap`}
+                          aria-label={`Make ${model.name} the default chat model`}
                         >
-                          Varsayılan yap
+                          Make default
                         </Button>
                       )}
                       <Button
@@ -517,9 +517,9 @@ export default function ModelsView() {
                         disabled={busy !== null || lockedReason !== null}
                         title={lockedReason ?? undefined}
                         onClick={() => setToDelete(model)}
-                        aria-label={`${model.name} modelini sil`}
+                        aria-label={`Delete model ${model.name}`}
                       >
-                        Sil
+                        Delete
                       </Button>
                     </div>
                   </Td>
@@ -532,23 +532,23 @@ export default function ModelsView() {
 
       <ConfirmDialog
         open={toDelete !== null}
-        title="Modeli sil"
-        confirmLabel="Modeli sil"
+        title="Delete model"
+        confirmLabel="Delete model"
         busy={toDelete !== null && busy === `delete:${toDelete.name}`}
         onConfirm={() => void confirmDelete()}
         onClose={() => setToDelete(null)}
       >
         <p>
-          <span className="font-mono font-medium">{toDelete?.name}</span> Ollama&apos;dan silinecek
-          {toDelete?.size_bytes != null && ` (${formatBytes(toDelete.size_bytes)} boşalır)`}. Yeniden
-          kullanmak için tekrar indirmeniz gerekir.
+          <span className="font-mono font-medium">{toDelete?.name}</span> will be deleted from Ollama
+          {toDelete?.size_bytes != null && ` (frees ${formatBytes(toDelete.size_bytes)})`}. To use it
+          again you will need to download it again.
         </p>
       </ConfirmDialog>
 
       <ConfirmDialog
         open={tooLarge !== null}
-        title="Model ekran kartına sığmayabilir"
-        confirmLabel="Yine de varsayılan yap"
+        title="The model may not fit on the GPU"
+        confirmLabel="Make default anyway"
         tone="primary"
         busy={tooLarge !== null && busy === `default:${tooLarge.model.name}`}
         onConfirm={() => tooLarge && void makeDefault(tooLarge.model, true)}

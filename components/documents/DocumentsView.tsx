@@ -44,7 +44,7 @@ import {
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { ConfirmDialog } from "@/components/ui";
 import { useDebounced, usePolling, useResource } from "./hooks";
-import { documentType, FALLBACK_INGEST_OPTIONS, formatNumber, SOURCE_LABELS } from "./labels";
+import { documentType, FALLBACK_INGEST_OPTIONS, formatNumber, plural, SOURCE_LABELS } from "./labels";
 import { Pagination } from "./Pagination";
 import { MoveDialog, ReindexDialog } from "./ReindexDialog";
 import { StageProgress } from "./StageProgress";
@@ -67,14 +67,14 @@ type Column = {
 };
 
 const COLUMNS: Column[] = [
-  { key: "filename", label: "Ad", sort: "filename" },
-  { key: "type", label: "Tür" },
-  { key: "collection", label: "Koleksiyon" },
-  { key: "size", label: "Boyut", sort: "size_bytes", align: "right" },
-  { key: "pages", label: "Sayfa", sort: "page_count", align: "right" },
-  { key: "chunks", label: "Parça", sort: "chunk_count", align: "right" },
-  { key: "status", label: "Durum", sort: "status" },
-  { key: "created", label: "Yüklenme", sort: "created_at" },
+  { key: "filename", label: "Name", sort: "filename" },
+  { key: "type", label: "Type" },
+  { key: "collection", label: "Collection" },
+  { key: "size", label: "Size", sort: "size_bytes", align: "right" },
+  { key: "pages", label: "Pages", sort: "page_count", align: "right" },
+  { key: "chunks", label: "Chunks", sort: "chunk_count", align: "right" },
+  { key: "status", label: "Status", sort: "status" },
+  { key: "created", label: "Uploaded", sort: "created_at" },
 ];
 
 type DialogState =
@@ -240,13 +240,13 @@ export default function DocumentsView() {
       noteFailure(failed[0].reason);
       toast({
         tone: "danger",
-        title: ids.length === 1 ? "Belge silinemedi" : `${failed.length} belge silinemedi`,
+        title: ids.length === 1 ? "Could not delete the document" : `Could not delete ${failed.length} ${plural(failed.length, "document")}`,
         description: errorMessage(failed[0].reason),
       });
     } else {
       toast({
         tone: "ok",
-        title: removed.size === 1 ? "Belge silindi" : `${removed.size} belge silindi`,
+        title: removed.size === 1 ? "Document deleted" : `${removed.size} documents deleted`,
       });
     }
   };
@@ -261,22 +261,22 @@ export default function DocumentsView() {
         for (const item of response.results) counts[item.result] += 1;
       }
       const skipped = [
-        counts.busy ? `${counts.busy} belge şu anda işleniyor` : null,
-        counts.not_found ? `${counts.not_found} belge bulunamadı` : null,
-        counts.missing_file ? `${counts.missing_file} belgenin saklanan dosyası yok` : null,
+        counts.busy ? `${counts.busy} being processed right now` : null,
+        counts.not_found ? `${counts.not_found} not found` : null,
+        counts.missing_file ? `${counts.missing_file} without a stored file` : null,
       ].filter(Boolean);
       toast({
         tone: counts.queued > 0 ? "ok" : "danger",
         title:
           counts.queued > 0
-            ? `${counts.queued} belge yeniden indeksleme sırasına alındı`
-            : "Hiçbir belge sıraya alınamadı",
-        description: skipped.length ? `Atlananlar: ${skipped.join(", ")}.` : undefined,
+            ? `${counts.queued} ${plural(counts.queued, "document")} queued for re-indexing`
+            : "No documents could be queued",
+        description: skipped.length ? `Skipped: ${skipped.join(", ")}.` : undefined,
       });
       setDialog(null);
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "Yeniden indeksleme başlatılamadı", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not start re-indexing", description: errorMessage(err) });
     } finally {
       setWorking(false);
       list.reload();
@@ -294,17 +294,17 @@ export default function DocumentsView() {
         moved += response.moved;
         missing += response.missing.length;
       }
-      const name = collections.find((c) => c.id === collectionId)?.name ?? "koleksiyon";
+      const name = collections.find((c) => c.id === collectionId)?.name ?? "collection";
       toast({
         tone: "ok",
-        title: `${moved} belge "${name}" koleksiyonuna taşındı`,
-        description: missing ? `${missing} belge bulunamadı.` : undefined,
+        title: `${moved} ${plural(moved, "document")} moved to collection "${name}"`,
+        description: missing ? `${missing} not found.` : undefined,
       });
       setDialog(null);
       setSelected(new Set());
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "Belgeler taşınamadı", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not move the documents", description: errorMessage(err) });
     } finally {
       setWorking(false);
       refreshAll();
@@ -318,10 +318,10 @@ export default function DocumentsView() {
         ...prev,
         items: prev.items.map((d) => (d.id === updated.id ? updated : d)),
       }));
-      toast({ tone: "ok", title: "Belge yeniden işleniyor", description: doc.filename });
+      toast({ tone: "ok", title: "Document is being processed again", description: doc.filename });
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "Yeniden denenemedi", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not retry", description: errorMessage(err) });
       list.reload();
     }
   };
@@ -331,11 +331,11 @@ export default function DocumentsView() {
 
   return (
     <Page
-      title="Belgeler"
-      description="Yüklenen belgeler parçalara bölünür ve aranabilir hâle getirilir. Sohbet ve arama yalnızca hazır belgeleri kullanır."
+      title="Documents"
+      description="Uploaded documents are split into chunks and made searchable. Chat and search use only ready documents."
       actions={
         <ButtonLink href="/collections" icon="folder">
-          Koleksiyonlar
+          Collections
         </ButtonLink>
       }
     >
@@ -352,12 +352,12 @@ export default function DocumentsView() {
 
       {optionsResource.error != null && !optionsResource.latest && (
         <Alert tone="warn">
-          Yükleme seçenekleri sunucudan alınamadı; belgelenen varsayılan değerler gösteriliyor.
+          Upload options could not be loaded from the server; the documented defaults are shown.
         </Alert>
       )}
-      {loadError && <Alert tone="danger">Belgeler alınamadı: {loadError}</Alert>}
+      {loadError && <Alert tone="danger">Could not load documents: {loadError}</Alert>}
 
-      <section aria-label="Süzgeçler" className="flex flex-col gap-2">
+      <section aria-label="Filters" className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Input
             type="search"
@@ -366,25 +366,25 @@ export default function DocumentsView() {
               setNameFilter(e.target.value);
               setOffset(0);
             }}
-            placeholder="Ada göre süz…"
-            aria-label="Ada göre süz"
+            placeholder="Filter by name…"
+            aria-label="Filter by name"
             maxLength={200}
             className="w-56"
           />
           <Select
             value={collectionFilter}
             onChange={(e) => setCollectionFilter(e.target.value)}
-            aria-label="Koleksiyona göre süz"
+            aria-label="Filter by collection"
             className="w-auto max-w-56"
           >
-            <option value="">Tüm koleksiyonlar</option>
+            <option value="">All collections</option>
             {collections.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} ({c.document_count})
               </option>
             ))}
             {collectionFilter && !activeCollection && (
-              <option value={collectionFilter}>Seçili koleksiyon</option>
+              <option value={collectionFilter}>Selected collection</option>
             )}
           </Select>
           <Select
@@ -393,10 +393,10 @@ export default function DocumentsView() {
               setTypeFilter(e.target.value);
               setOffset(0);
             }}
-            aria-label="Türe göre süz"
+            aria-label="Filter by type"
             className="w-auto"
           >
-            <option value="">Tüm türler</option>
+            <option value="">All types</option>
             {typeChoices.map((type) => (
               <option key={type} value={type}>
                 {type.toUpperCase()}
@@ -409,10 +409,10 @@ export default function DocumentsView() {
               setStatusFilter(e.target.value as DocumentStatus | "");
               setOffset(0);
             }}
-            aria-label="Duruma göre süz"
+            aria-label="Filter by status"
             className="w-auto"
           >
-            <option value="">Tüm durumlar</option>
+            <option value="">All statuses</option>
             <option value="ready">{STATUS_LABELS.ready}</option>
             <option value="processing">{STATUS_LABELS.processing}</option>
             <option value="failed">{STATUS_LABELS.failed}</option>
@@ -422,11 +422,11 @@ export default function DocumentsView() {
             onChange={(e) => {
               if (e.target.value) toggleTag(e.target.value);
             }}
-            aria-label="Etikete göre süz"
+            aria-label="Filter by tag"
             disabled={tagCounts.length === 0}
             className="w-auto max-w-48"
           >
-            <option value="">{tagCounts.length ? "Etiket ekle…" : "Etiket yok"}</option>
+            <option value="">{tagCounts.length ? "Add tag…" : "No tags"}</option>
             {tagCounts
               .filter((t) => !tagFilter.includes(t.tag))
               .map((t) => (
@@ -437,23 +437,23 @@ export default function DocumentsView() {
           </Select>
           {filtered && (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
-              Süzgeçleri temizle
+              Clear filters
             </Button>
           )}
           <div className="ml-auto flex items-center gap-2 text-xs text-muted">
-            {list.loading && documents != null && <Spinner size={12} label="Liste yenileniyor" />}
-            {hasProcessing && <span>İşlenen belgeler izleniyor</span>}
+            {list.loading && documents != null && <Spinner size={12} label="Refreshing list" />}
+            {hasProcessing && <span>Watching documents being processed</span>}
           </div>
         </div>
         {tagFilter.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-muted">Etiketler (hepsini taşıyanlar):</span>
+            <span className="text-muted">Tags (documents with all of them):</span>
             {tagFilter.map((tag) => (
               <button
                 key={tag}
                 type="button"
                 onClick={() => toggleTag(tag)}
-                aria-label={`${tag} etiket süzgecini kaldır`}
+                aria-label={`Remove tag filter ${tag}`}
                 className="inline-flex items-center gap-1 rounded-sm bg-accent/12 px-1.5 py-0.5 font-medium text-accent hover:bg-accent/20"
               >
                 {tag}
@@ -466,31 +466,31 @@ export default function DocumentsView() {
 
       {selectedIds.length > 0 && (
         <section
-          aria-label="Toplu işlemler"
+          aria-label="Bulk actions"
           className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm"
         >
           <span className="font-medium" aria-live="polite">
-            {selectedIds.length} belge seçili
+            {selectedIds.length} {plural(selectedIds.length, "document")} selected
           </span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button size="sm" icon="refresh" onClick={() => setDialog({ kind: "reindex", ids: selectedIds })}>
-              Yeniden indeksle
+              Re-index
             </Button>
             <Button size="sm" icon="folder" onClick={() => setDialog({ kind: "move", ids: selectedIds })}>
-              Koleksiyona taşı
+              Move to collection
             </Button>
             <Button
               size="sm"
               variant="danger"
               icon="trash"
               onClick={() =>
-                setDialog({ kind: "delete", ids: selectedIds, label: `${selectedIds.length} belge` })
+                setDialog({ kind: "delete", ids: selectedIds, label: `${selectedIds.length} ${plural(selectedIds.length, "document")}` })
               }
             >
-              Sil
+              Delete
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
-              Seçimi temizle
+              Clear selection
             </Button>
           </div>
         </section>
@@ -499,33 +499,33 @@ export default function DocumentsView() {
       {documents == null ? (
         !loadError && (
           <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
-            <Spinner size={14} label="Belgeler yükleniyor" />
-            Belgeler yükleniyor…
+            <Spinner size={14} label="Loading documents" />
+            Loading documents…
           </p>
         )
       ) : total === 0 ? (
         filtered ? (
           <EmptyState
             icon="search"
-            title="Süzgeçlerle eşleşen belge yok"
-            action={<Button onClick={clearFilters}>Süzgeçleri temizle</Button>}
+            title="No documents match the filters"
+            action={<Button onClick={clearFilters}>Clear filters</Button>}
           />
         ) : (
           <EmptyState
             icon="file"
-            title="Henüz belge yok"
-            description="Yukarıdaki alandan dosya yükleyin, bir sayfayı adresinden içe aktarın ya da metin yapıştırın."
+            title="No documents yet"
+            description="Upload files in the area above, import a page from its address, or paste text."
           />
         )
       ) : (
         <>
-          <Table caption="Belgeler">
+          <Table caption="Documents">
             <THead>
               <tr>
                 <Th className="w-9">
                   <input
                     type="checkbox"
-                    aria-label="Bu sayfadaki tüm belgeleri seç"
+                    aria-label="Select all documents on this page"
                     checked={allVisibleSelected}
                     ref={(el) => {
                       if (el) el.indeterminate = visibleSelected > 0 && !allVisibleSelected;
@@ -547,7 +547,7 @@ export default function DocumentsView() {
                   );
                 })}
                 <Th className="w-20">
-                  <span className="sr-only">İşlemler</span>
+                  <span className="sr-only">Actions</span>
                 </Th>
               </tr>
             </THead>
@@ -560,7 +560,7 @@ export default function DocumentsView() {
                     <Td>
                       <input
                         type="checkbox"
-                        aria-label={`${doc.filename} belgesini seç`}
+                        aria-label={`Select ${doc.filename}`}
                         checked={selected.has(doc.id)}
                         onChange={() => toggleSelected(doc.id)}
                       />
@@ -568,7 +568,7 @@ export default function DocumentsView() {
                     <Td className="max-w-sm min-w-48">
                       <Link
                         href={`/documents/${doc.id}`}
-                        title={`${doc.filename}: ayrıntıları ve parçaları aç`}
+                        title={`${doc.filename}: open details and chunks`}
                         className="block max-w-full truncate rounded-sm font-medium hover:underline"
                       >
                         {doc.filename}
@@ -582,7 +582,7 @@ export default function DocumentsView() {
                               onClick={() => {
                                 if (!tagFilter.includes(tag)) toggleTag(tag);
                               }}
-                              title={`"${tag}" etiketine göre süz`}
+                              title={`Filter by tag "${tag}"`}
                               className="rounded-sm bg-raised px-1.5 py-0.5 text-xs hover:bg-accent/12 hover:text-accent"
                             >
                               {tag}
@@ -600,7 +600,7 @@ export default function DocumentsView() {
                         <p className="mt-0.5 flex items-start gap-1 text-xs break-words whitespace-normal text-warn">
                           <Icon name="alert" size={13} className="mt-px shrink-0" />
                           <span>
-                            Son yeniden indeksleme başarısız oldu; eski parçalar kullanılıyor:{" "}
+                            The last re-indexing failed; the old chunks are in use:{" "}
                             {doc.reindex_error}
                           </span>
                         </p>
@@ -612,13 +612,13 @@ export default function DocumentsView() {
                         {source && (
                           <Badge
                             tone="accent"
-                            title={source === "url" ? (doc.source_url ?? "URL'den içe aktarıldı") : "Yapıştırılan metin"}
+                            title={source === "url" ? (doc.source_url ?? "Imported from URL") : "Pasted text"}
                           >
                             {SOURCE_LABELS[source]}
                           </Badge>
                         )}
                         {doc.used_ocr && (
-                          <Badge tone="warn" title="Metin OCR ile çıkarıldı">
+                          <Badge tone="warn" title="Text extracted with OCR">
                             OCR
                           </Badge>
                         )}
@@ -629,7 +629,7 @@ export default function DocumentsView() {
                         <button
                           type="button"
                           onClick={() => setCollectionFilter(doc.collection_id ?? "")}
-                          title={`"${doc.collection_name ?? ""}" koleksiyonuna göre süz`}
+                          title={`Filter by collection "${doc.collection_name ?? ""}"`}
                           className="block max-w-full truncate rounded-sm text-left hover:underline"
                         >
                           {doc.collection_name ?? "-"}
@@ -656,7 +656,7 @@ export default function DocumentsView() {
                         <IconButton
                           icon="refresh"
                           size="sm"
-                          label={`${doc.filename} belgesini yeniden dene`}
+                          label={`Retry ${doc.filename}`}
                           onClick={() => void handleRetry(doc)}
                         />
                       )}
@@ -664,7 +664,7 @@ export default function DocumentsView() {
                         icon="trash"
                         size="sm"
                         tone="danger"
-                        label={`${doc.filename} belgesini sil`}
+                        label={`Delete ${doc.filename}`}
                         disabled={working}
                         onClick={() => setDialog({ kind: "delete", ids: [doc.id], label: doc.filename })}
                       />
@@ -675,7 +675,7 @@ export default function DocumentsView() {
             </TBody>
           </Table>
           <Pagination
-            label="Belge sayfaları"
+            label="Document pages"
             total={total}
             limit={pageSize}
             offset={offset}
@@ -691,8 +691,8 @@ export default function DocumentsView() {
 
       <ConfirmDialog
         open={dialog?.kind === "delete"}
-        title={dialog?.kind === "delete" && dialog.ids.length > 1 ? "Belgeler silinsin mi?" : "Belge silinsin mi?"}
-        confirmLabel="Kalıcı olarak sil"
+        title={dialog?.kind === "delete" && dialog.ids.length > 1 ? "Delete documents?" : "Delete document?"}
+        confirmLabel="Delete permanently"
         busy={working}
         onClose={() => setDialog(null)}
         onConfirm={() => {
@@ -701,20 +701,20 @@ export default function DocumentsView() {
       >
         <p>
           <strong className="break-words">{dialog?.kind === "delete" ? dialog.label : ""}</strong>{" "}
-          parçaları, çıkarılmış metni ve saklanan dosyasıyla birlikte silinecek. Bu işlem geri alınamaz.
+          will be deleted, including chunks, extracted text and stored files. This cannot be undone.
         </p>
       </ConfirmDialog>
 
       <ReindexDialog
         open={dialog?.kind === "reindex"}
-        title={`${dialog?.kind === "reindex" ? dialog.ids.length : 0} belgeyi yeniden indeksle`}
+        title={`Re-index selected documents (${dialog?.kind === "reindex" ? dialog.ids.length : 0})`}
         initial={options.defaults}
         options={options}
         busy={working}
         note={
           <Alert tone="warn">
-            Seçilen tüm belgeler aşağıdaki ayarlarla yeniden parçalanır ve embedding&apos;leri yeniden
-            hesaplanır. Değerlendirme belgeleri seçiliyse taban çizgisi ölçümleri değişir.
+            All selected documents are chunked again with the settings below and their embeddings are
+            recomputed. If evaluation documents are selected, the baseline measurements change.
           </Alert>
         }
         onClose={() => setDialog(null)}
@@ -725,7 +725,7 @@ export default function DocumentsView() {
 
       <MoveDialog
         open={dialog?.kind === "move"}
-        title={`${dialog?.kind === "move" ? dialog.ids.length : 0} belgeyi koleksiyona taşı`}
+        title={`Move selected documents to a collection (${dialog?.kind === "move" ? dialog.ids.length : 0})`}
         collections={collections}
         busy={working}
         onClose={() => setDialog(null)}

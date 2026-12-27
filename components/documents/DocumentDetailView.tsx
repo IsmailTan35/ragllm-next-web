@@ -98,17 +98,17 @@ function RenameForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 p-4">
       <Field
-        label="Belge adı"
-        hint="Ad değiştirmek saklanan dosyayı ve parçaları etkilemez; arama sonuçlarında yeni ad görünür."
+        label="Document name"
+        hint="Renaming does not affect the stored file or the chunks; the new name appears in search results."
       >
         <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoFocus required />
       </Field>
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose} disabled={busy}>
-          Vazgeç
+          Cancel
         </Button>
         <Button type="submit" variant="primary" loading={busy} disabled={!trimmed || trimmed === doc.filename}>
-          Kaydet
+          Save
         </Button>
       </div>
     </form>
@@ -129,47 +129,47 @@ function StatsCard({ documentId, version }: { documentId: string; version: strin
   return (
     <Card>
       <CardHeader
-        title="İstatistikler"
-        description="Parça uzunlukları karakter cinsindendir; token sayıları yaklaşıktır (karakter / 4)."
+        title="Statistics"
+        description="Chunk lengths are in characters; token counts are approximate (characters / 4)."
       />
       {stats.error != null && !data ? (
-        <Alert tone="danger">İstatistikler alınamadı: {errorMessage(stats.error)}</Alert>
+        <Alert tone="danger">Could not load statistics: {errorMessage(stats.error)}</Alert>
       ) : !data ? (
         <p className="flex items-center gap-2 text-sm text-muted">
-          <Spinner size={14} label="İstatistikler yükleniyor" />
-          İstatistikler yükleniyor…
+          <Spinner size={14} label="Loading statistics" />
+          Loading statistics…
         </p>
       ) : (
         <div className="flex flex-col gap-4">
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Stat label="Parça sayısı" value={formatNumber(data.chunk_count)} />
-            <Stat label="Ortalama uzunluk" value={length ? formatNumber(Math.round(length.mean)) : "-"} />
-            <Stat label="Ortanca" value={length ? formatNumber(length.median) : "-"} />
+            <Stat label="Chunk count" value={formatNumber(data.chunk_count)} />
+            <Stat label="Mean length" value={length ? formatNumber(Math.round(length.mean)) : "-"} />
+            <Stat label="Median" value={length ? formatNumber(length.median) : "-"} />
             <Stat
-              label="En kısa – en uzun"
+              label="Shortest – longest"
               value={length ? `${formatNumber(length.min)} – ${formatNumber(length.max)}` : "-"}
             />
-            <Stat label="90. yüzdelik" value={length ? formatNumber(length.p90) : "-"} />
+            <Stat label="90th percentile" value={length ? formatNumber(length.p90) : "-"} />
             <Stat
-              label="Örtüşme oranı"
-              value={data.overlap_ratio != null ? `%${(data.overlap_ratio * 100).toFixed(1)}` : "-"}
-              hint="Parçaların toplam uzunluğunun belge metnine oranından 1 çıkarılır; örtüşme ne kadar fazlaysa o kadar büyür."
+              label="Overlap ratio"
+              value={data.overlap_ratio != null ? `${(data.overlap_ratio * 100).toFixed(1)}%` : "-"}
+              hint="The ratio of the chunks' total length to the document text, minus 1; the more overlap, the larger it is."
             />
             <Stat
-              label="Belge metni"
+              label="Document text"
               value={data.char_count != null ? formatNumber(data.char_count) : "-"}
-              hint="Çıkarılmış metnin karakter sayısı"
+              hint="Character count of the extracted text"
             />
             <Stat
-              label="Parçalar (token)"
+              label="Chunks (tokens)"
               value={`≈ ${formatNumber(data.chunk_token_estimate)}`}
-              hint="Parçaların toplam uzunluğundan hesaplanan yaklaşık token sayısı"
+              hint="Approximate token count computed from the chunks' total length"
             />
           </dl>
           {data.histogram.length > 0 ? (
             <LengthHistogram buckets={data.histogram} median={length?.median} />
           ) : (
-            <p className="text-sm text-muted">Henüz parça yok; dağılım çizilemedi.</p>
+            <p className="text-sm text-muted">No chunks yet; the distribution could not be drawn.</p>
           )}
         </div>
       )}
@@ -209,26 +209,26 @@ export default function DocumentDetailView() {
   if (!doc) {
     return (
       <Page
-        title="Belge"
+        title="Document"
         actions={
           <ButtonLink href="/documents" variant="ghost" icon="file">
-            Belgeler
+            Documents
           </ButtonLink>
         }
       >
         {missing ? (
           <EmptyState
             icon="file"
-            title="Belge bulunamadı"
-            description="Belge silinmiş ya da bağlantı hatalı olabilir."
-            action={<ButtonLink href="/documents">Belgelere dön</ButtonLink>}
+            title="Document not found"
+            description="The document may have been deleted or the link may be wrong."
+            action={<ButtonLink href="/documents">Back to documents</ButtonLink>}
           />
         ) : resource.error != null ? (
-          <Alert tone="danger">Belge alınamadı: {errorMessage(resource.error)}</Alert>
+          <Alert tone="danger">Could not load the document: {errorMessage(resource.error)}</Alert>
         ) : (
           <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
-            <Spinner size={14} label="Belge yükleniyor" />
-            Belge yükleniyor…
+            <Spinner size={14} label="Loading document" />
+            Loading document…
           </p>
         )}
       </Page>
@@ -272,8 +272,8 @@ export default function DocumentDetailView() {
   const handleReindex = async (request: ChunkingRequest) => {
     const ok = await run(
       () => reindexDocument(doc.id, request),
-      "Yeniden indeksleme başladı",
-      "Yeniden indeksleme başlatılamadı",
+      "Re-indexing started",
+      "Could not start re-indexing",
     );
     if (ok) {
       setDialog(null);
@@ -283,7 +283,7 @@ export default function DocumentDetailView() {
   };
 
   const handleRetry = async () => {
-    const ok = await run(() => retryDocument(doc.id), "Belge yeniden işleniyor", "Yeniden denenemedi");
+    const ok = await run(() => retryDocument(doc.id), "Document is being processed again", "Could not retry");
     if (ok) dropChunkParam();
   };
 
@@ -292,11 +292,11 @@ export default function DocumentDetailView() {
     setWorking(true);
     try {
       await deleteDocument(doc.id);
-      toast({ tone: "ok", title: "Belge silindi", description: doc.filename });
+      toast({ tone: "ok", title: "Document deleted", description: doc.filename });
       router.push("/documents");
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "Belge silinemedi", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not delete the document", description: errorMessage(err) });
       setWorking(false);
       setDialog(null);
     }
@@ -308,7 +308,7 @@ export default function DocumentDetailView() {
       description={
         <span className="flex flex-wrap items-center gap-2">
           <Link href="/documents" className="underline underline-offset-2 hover:text-fg">
-            Belgeler
+            Documents
           </Link>
           <span aria-hidden="true">›</span>
           <StatusBadge status={doc.status} />
@@ -322,40 +322,40 @@ export default function DocumentDetailView() {
       actions={
         <>
           <Button icon="edit" onClick={() => setDialog("rename")} disabled={working}>
-            Yeniden adlandır
+            Rename
           </Button>
           {doc.status === "failed" && (
-            <Button icon="refresh" onClick={() => void handleRetry()} loading={working} title="Yüklendiği ayarlarla yeniden işle">
-              Yeniden dene
+            <Button icon="refresh" onClick={() => void handleRetry()} loading={working} title="Process again with the settings it was uploaded with">
+              Retry
             </Button>
           )}
           <Button
             icon="refresh"
             onClick={() => setDialog("reindex")}
             disabled={processing || working}
-            title={processing ? "Belge şu anda işleniyor" : "Parçalama ayarlarını seçerek yeniden işle"}
+            title={processing ? "The document is being processed right now" : "Process again with chunking settings you choose"}
           >
-            Yeniden indeksle
+            Re-index
           </Button>
           <a href={documentFileUrl(doc.id)} download className={buttonClasses("secondary", "md")}>
             <Icon name="download" size={16} />
-            İndir
+            Download
           </a>
           <Button variant="danger" icon="trash" onClick={() => setDialog("delete")} disabled={working}>
-            Sil
+            Delete
           </Button>
         </>
       }
     >
       {doc.status === "failed" && (
         <Alert tone="danger">
-          Belge işlenemedi: {doc.error || "neden bildirilmedi."} &quot;Yeniden dene&quot; aynı ayarlarla,
-          &quot;Yeniden indeksle&quot; yeni ayarlarla işler.
+          The document could not be processed: {doc.error || "no reason was reported."} &quot;Retry&quot; processes it
+          with the same settings, &quot;Re-index&quot; with new settings.
         </Alert>
       )}
       {doc.reindex_error && (
         <Alert tone="warn">
-          Son yeniden indeksleme başarısız oldu; belge eski parçalarıyla aranabilir durumda:{" "}
+          The last re-indexing failed; the document is still searchable with its old chunks:{" "}
           {doc.reindex_error}
         </Alert>
       )}
@@ -363,16 +363,16 @@ export default function DocumentDetailView() {
         <Card>
           <StageProgress doc={doc} />
           <p className="mt-2 text-xs text-muted">
-            İlerleme saniyede bir yenilenir; sekme arka plandayken yoklama durur.
+            Progress refreshes once a second; polling stops while the tab is in the background.
           </p>
         </Card>
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Üstveri" />
+          <CardHeader title="Metadata" />
           <dl className="divide-y divide-line text-sm">
-            <Row label="Kaynak">
+            <Row label="Source">
               {doc.source_type ? SOURCE_LABELS[doc.source_type] : dash}
               {doc.source_url && (
                 <a
@@ -386,39 +386,39 @@ export default function DocumentDetailView() {
                 </a>
               )}
             </Row>
-            <Row label="Boyut">{formatBytes(doc.size_bytes)}</Row>
-            <Row label="Sayfa">{doc.page_count ?? dash}</Row>
-            <Row label="Parça">{doc.chunk_count != null ? formatNumber(doc.chunk_count) : dash}</Row>
-            <Row label="Metin">
+            <Row label="Size">{formatBytes(doc.size_bytes)}</Row>
+            <Row label="Pages">{doc.page_count ?? dash}</Row>
+            <Row label="Chunks">{doc.chunk_count != null ? formatNumber(doc.chunk_count) : dash}</Row>
+            <Row label="Text">
               {doc.char_count != null ? (
                 <>
-                  {formatNumber(doc.char_count)} karakter · ≈ {formatNumber(doc.token_estimate)} token
+                  {formatNumber(doc.char_count)} characters · ≈ {formatNumber(doc.token_estimate)} tokens
                 </>
               ) : (
                 dash
               )}
             </Row>
-            <Row label="OCR">{doc.used_ocr == null ? dash : doc.used_ocr ? "Kullanıldı" : "Kullanılmadı"}</Row>
-            <Row label="Parçalama">
+            <Row label="OCR">{doc.used_ocr == null ? dash : doc.used_ocr ? "Used" : "Not used"}</Row>
+            <Row label="Chunking">
               {doc.chunking ? (
                 <>
                   {strategyLabel(doc.chunking.strategy)} · {doc.chunking.size}/{doc.chunking.overlap}
-                  {doc.chunking.contextual ? " · bağlamsal" : ""}
-                  {doc.chunking.semantic_threshold != null ? ` · eşik ${doc.chunking.semantic_threshold}` : ""}
+                  {doc.chunking.contextual ? " · contextual" : ""}
+                  {doc.chunking.semantic_threshold != null ? ` · threshold ${doc.chunking.semantic_threshold}` : ""}
                 </>
               ) : (
-                <span className="text-muted">kayıtlı değil (eski belge)</span>
+                <span className="text-muted">not stored (old document)</span>
               )}
             </Row>
-            <Row label="Yüklenme">{formatDateTime(doc.created_at)}</Row>
-            <Row label="Son işleme">{doc.processed_at ? formatDateTime(doc.processed_at) : dash}</Row>
-            <Row label="Güncelleme">{doc.updated_at ? formatDateTime(doc.updated_at) : dash}</Row>
-            <Row label="Kimlik">
+            <Row label="Uploaded">{formatDateTime(doc.created_at)}</Row>
+            <Row label="Last processed">{doc.processed_at ? formatDateTime(doc.processed_at) : dash}</Row>
+            <Row label="Updated">{doc.updated_at ? formatDateTime(doc.updated_at) : dash}</Row>
+            <Row label="ID">
               <code className="font-mono text-xs break-all">{doc.id}</code>
             </Row>
             {doc.content_hash && (
               <Row label="SHA-256">
-                <code className="font-mono text-xs break-all" title="Kopya tespitinde kullanılan içerik özeti">
+                <code className="font-mono text-xs break-all" title="Content hash used for duplicate detection">
                   {doc.content_hash}
                 </code>
               </Row>
@@ -433,9 +433,9 @@ export default function DocumentDetailView() {
 
         <div className="flex flex-col gap-5">
           <Card>
-            <CardHeader title="Koleksiyon ve etiketler" />
+            <CardHeader title="Collection and tags" />
             <div className="flex flex-col gap-3">
-              <Field label="Koleksiyon">
+              <Field label="Collection">
                 <Select
                   value={doc.collection_id ?? ""}
                   disabled={working || collections.length === 0}
@@ -444,8 +444,8 @@ export default function DocumentDetailView() {
                     if (target) {
                       void patch(
                         { collection_id: target.id },
-                        `Belge "${target.name}" koleksiyonuna taşındı`,
-                        "Koleksiyon değiştirilemedi",
+                        `Document moved to collection "${target.name}"`,
+                        "Could not change the collection",
                       );
                     }
                   }}
@@ -462,10 +462,10 @@ export default function DocumentDetailView() {
               </Field>
               <div className="flex flex-col gap-1 text-sm">
                 <span className="font-medium" aria-hidden="true">
-                  Etiketler
+                  Tags
                 </span>
                 <TagInput
-                  label="Etiketler"
+                  label="Tags"
                   value={tagDraft ?? tags}
                   onChange={setTagDraft}
                   suggestions={(tagsResource.latest ?? []).map((t) => t.tag)}
@@ -473,12 +473,12 @@ export default function DocumentDetailView() {
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="mr-auto text-xs text-muted">
-                    {tagsDirty ? "Kaydedilmemiş değişiklik var." : "En çok 50 etiket; her biri en çok 64 karakter."}
+                    {tagsDirty ? "There are unsaved changes." : "At most 50 tags; each at most 64 characters."}
                   </span>
                   {tagsDirty && (
                     <>
                       <Button size="sm" variant="ghost" onClick={() => setTagDraft(null)} disabled={working}>
-                        Geri al
+                        Revert
                       </Button>
                       <Button
                         size="sm"
@@ -487,8 +487,8 @@ export default function DocumentDetailView() {
                         onClick={async () => {
                           const ok = await patch(
                             { tags: tagDraft ?? [] },
-                            "Etiketler güncellendi",
-                            "Etiketler kaydedilemedi",
+                            "Tags updated",
+                            "Could not save tags",
                           );
                           if (ok) {
                             setTagDraft(null);
@@ -496,7 +496,7 @@ export default function DocumentDetailView() {
                           }
                         }}
                       >
-                        Etiketleri kaydet
+                        Save tags
                       </Button>
                     </>
                   )}
@@ -511,8 +511,8 @@ export default function DocumentDetailView() {
 
       <Card>
         <CardHeader
-          title="Parça gezgini"
-          description="Bir parça seçildiğinde belgenin tam metninde karşılık geldiği aralık vurgulanır."
+          title="Chunk explorer"
+          description="When a chunk is selected, the matching range in the document's full text is highlighted."
         />
         <ChunkExplorer
           key={doc.processed_at ?? "first"}
@@ -524,13 +524,13 @@ export default function DocumentDetailView() {
         />
       </Card>
 
-      <Dialog open={dialog === "rename"} onClose={working ? () => {} : () => setDialog(null)} title="Belgeyi yeniden adlandır">
+      <Dialog open={dialog === "rename"} onClose={working ? () => {} : () => setDialog(null)} title="Rename document">
         <RenameForm
           doc={doc}
           busy={working}
           onClose={() => setDialog(null)}
           onSubmit={async (filename) => {
-            const ok = await patch({ filename }, "Belge yeniden adlandırıldı", "Ad değiştirilemedi");
+            const ok = await patch({ filename }, "Document renamed", "Could not rename");
             if (ok) setDialog(null);
           }}
         />
@@ -538,7 +538,7 @@ export default function DocumentDetailView() {
 
       <ReindexDialog
         open={dialog === "reindex"}
-        title="Belgeyi yeniden indeksle"
+        title="Re-index document"
         initial={doc.chunking ?? options.defaults}
         options={options}
         busy={working}
@@ -548,15 +548,15 @@ export default function DocumentDetailView() {
 
       <ConfirmDialog
         open={dialog === "delete"}
-        title="Belge silinsin mi?"
-        confirmLabel="Kalıcı olarak sil"
+        title="Delete document?"
+        confirmLabel="Delete permanently"
         busy={working}
         onClose={() => setDialog(null)}
         onConfirm={() => void handleDelete()}
       >
         <p>
-          <strong className="break-words">{doc.filename}</strong> parçaları, çıkarılmış metni ve saklanan
-          dosyasıyla birlikte silinecek. Bu işlem geri alınamaz.
+          <strong className="break-words">{doc.filename}</strong> will be deleted together with its chunks, extracted
+          text and stored file. This cannot be undone.
         </p>
       </ConfirmDialog>
     </Page>

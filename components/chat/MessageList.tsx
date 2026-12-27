@@ -32,15 +32,15 @@ const MAX_MESSAGE_LENGTH = 4000;
 const MAX_COMMENT_LENGTH = 2000;
 
 const WARNING_LABELS: Record<string, string> = {
-  invalid_citation: "Geçersiz atıf",
-  unsupported_number: "Desteklenmeyen sayı",
-  unsupported_code: "Desteklenmeyen kod",
+  invalid_citation: "Invalid citation",
+  unsupported_number: "Unsupported number",
+  unsupported_code: "Unsupported code",
 };
 
 const INTERRUPTED_LABELS: Record<string, string> = {
-  timeout: "Yarıda kesildi: zaman aşımı",
-  error: "Yarıda kesildi: hata",
-  client_disconnected: "Yarıda kesildi: bağlantı kapandı",
+  timeout: "Interrupted: timeout",
+  error: "Interrupted: error",
+  client_disconnected: "Interrupted: connection closed",
 };
 
 /** Small inline action button (the row below the answer). */
@@ -86,7 +86,7 @@ function SourceItem({ source, dimmed }: { source: Source; dimmed?: boolean }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-medium break-all">{source.filename}</span>
-          {source.page != null && <span className="text-xs text-muted">sayfa {source.page}</span>}
+          {source.page != null && <span className="text-xs text-muted">page {source.page}</span>}
         </div>
         <p className="mt-0.5 text-xs leading-relaxed break-words whitespace-pre-wrap text-muted">
           {source.snippet}
@@ -108,20 +108,20 @@ function Sources({ sources }: { sources: Source[] }) {
   return (
     <details className="mt-3 rounded-md border border-line bg-panel text-sm">
       <summary className="rounded-md px-3 py-2 font-medium text-muted select-none hover:text-fg">
-        Kaynaklar ({sources.length})
+        Sources ({sources.length})
         {verified && (
           <span className="ml-1.5 font-normal">
-            · {used.length} kullanıldı{unused.length > 0 && `, ${unused.length} kullanılmadı`}
+            · {used.length} used{unused.length > 0 && `, ${unused.length} not used`}
           </span>
         )}
       </summary>
       {verified ? (
         <div className="space-y-3 border-t border-line px-3 py-2.5">
           {used.length > 0 && (
-            <section aria-label="Cevapta kullanılan kaynaklar">
+            <section aria-label="Sources used in the answer">
               <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ok">
                 <Icon name="check" size={13} />
-                Cevapta kullanılanlar
+                Used in the answer
               </h4>
               <ol className="space-y-2">
                 {used.map((s) => (
@@ -131,9 +131,9 @@ function Sources({ sources }: { sources: Source[] }) {
             </section>
           )}
           {unused.length > 0 && (
-            <section aria-label="Cevapta kullanılmayan kaynaklar">
+            <section aria-label="Sources not used in the answer">
               <h4 className="mb-1.5 text-xs font-medium text-muted">
-                Modele verildi ama atıf yapılmadı
+                Given to the model but not cited
               </h4>
               <ol className="space-y-2">
                 {unused.map((s) => (
@@ -162,7 +162,7 @@ function Warnings({ warnings }: { warnings: AnswerWarning[] }) {
     >
       <p className="flex items-center gap-1.5 font-medium">
         <Icon name="alert" size={15} className="shrink-0" />
-        Cevap denetiminde {warnings.length} uyarı
+        Answer check found {warnings.length} {warnings.length === 1 ? "warning" : "warnings"}
       </p>
       <ul className="mt-1 space-y-0.5 pl-5">
         {warnings.map((warning, index) => (
@@ -212,7 +212,7 @@ function Feedback({
     <>
       <ActionButton
         icon="thumbUp"
-        label={rating === "up" ? "Beğeniyi geri al" : "Cevabı beğen"}
+        label={rating === "up" ? "Remove like" : "Like answer"}
         pressed={rating === "up"}
         tone="ok"
         disabled={saving}
@@ -220,7 +220,7 @@ function Feedback({
       />
       <ActionButton
         icon="thumbDown"
-        label={rating === "down" ? "Beğenmeme nedenini düzenle" : "Cevabı beğenme"}
+        label={rating === "down" ? "Edit dislike reason" : "Dislike answer"}
         pressed={rating === "down"}
         tone="danger"
         disabled={saving}
@@ -238,7 +238,7 @@ function Feedback({
           className="order-last mt-1 w-full basis-full space-y-2.5 rounded-md border border-line bg-panel p-3 text-sm"
         >
           <fieldset>
-            <legend className="mb-1.5 font-medium">Bu cevapta sorun neydi?</legend>
+            <legend className="mb-1.5 font-medium">What was wrong with this answer?</legend>
             <div className="flex flex-wrap gap-1.5">
               {reasons.map((option) => (
                 <label
@@ -269,26 +269,26 @@ function Feedback({
             </div>
           </fieldset>
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-muted">Not (isteğe bağlı)</span>
+            <span className="text-xs text-muted">Note (optional)</span>
             <Textarea
               rows={2}
               value={comment}
               maxLength={MAX_COMMENT_LENGTH}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Doğrusu ne olmalıydı?"
+              placeholder="What should the correct answer have been?"
             />
           </label>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {rating === "down" && (
               <Button size="sm" variant="ghost" disabled={saving} onClick={() => void send(null)}>
-                Geri bildirimi kaldır
+                Remove feedback
               </Button>
             )}
             <Button size="sm" variant="ghost" disabled={saving} onClick={() => setOpen(false)}>
-              Vazgeç
+              Cancel
             </Button>
             <Button size="sm" type="submit" variant="primary" loading={saving}>
-              Gönder
+              Send
             </Button>
           </div>
         </form>
@@ -335,7 +335,7 @@ function UserMessage({
           rows={Math.min(8, Math.max(2, (draft ?? "").split("\n").length))}
           value={draft ?? ""}
           maxLength={MAX_MESSAGE_LENGTH}
-          aria-label="Mesajı düzenle"
+          aria-label="Edit message"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
@@ -349,13 +349,13 @@ function UserMessage({
         />
         <div className="flex flex-wrap items-center justify-end gap-2">
           <span className="mr-auto text-xs text-muted">
-            Bu mesajdan sonraki tüm mesajlar silinir ve yeni metne cevap üretilir.
+            All messages after this one are deleted and an answer is generated for the new text.
           </span>
           <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
-            Vazgeç
+            Cancel
           </Button>
           <Button size="sm" type="submit" variant="primary" disabled={!trimmed || busy}>
-            Kaydet ve yeniden sor
+            Save and ask again
           </Button>
         </div>
       </form>
@@ -371,17 +371,17 @@ function UserMessage({
         {message.edited && (
           <span
             className="mr-1 text-xs text-muted"
-            title={message.originalContent ? `Özgün metin: ${message.originalContent}` : undefined}
+            title={message.originalContent ? `Original text: ${message.originalContent}` : undefined}
           >
-            düzenlendi
+            edited
           </span>
         )}
         <div className="flex items-center gap-0.5 opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-          <ActionButton icon="copy" label="Mesajı kopyala" onClick={() => actions.copy(message.content)} />
+          <ActionButton icon="copy" label="Copy message" onClick={() => actions.copy(message.content)} />
           {canEdit && (
             <ActionButton
               icon="edit"
-              label="Mesajı düzenle ve yeniden sor"
+              label="Edit message and ask again"
               disabled={busy}
               onClick={() => setDraft(message.content)}
             />
@@ -421,16 +421,16 @@ function AssistantMessage({
           <span className="typing-dot inline-block size-2 rounded-full bg-muted" />
           {message.queue ? (
             <>
-              <span className="font-medium text-fg">Sırada: {message.queue.position}</span>
+              <span className="font-medium text-fg">In queue: {message.queue.position}</span>
               <span>
-                Model meşgul ({message.queue.active}/{message.queue.limit} üretim sürüyor,{" "}
-                {message.queue.waiting} istek bekliyor).
+                The model is busy ({message.queue.active}/{message.queue.limit} generations running,{" "}
+                {message.queue.waiting} waiting).
               </span>
             </>
           ) : message.sources ? (
-            "Yanıt yazılıyor…"
+            "Writing the answer…"
           ) : (
-            "Belgelerde aranıyor…"
+            "Searching the documents…"
           )}
         </p>
       ) : (
@@ -441,14 +441,14 @@ function AssistantMessage({
         )
       )}
 
-      {message.stopped && <p className="mt-2 text-xs text-muted">Yanıt durduruldu.</p>}
+      {message.stopped && <p className="mt-2 text-xs text-muted">Answer stopped.</p>}
       {message.error && (
         <div
           role="alert"
           className="mt-2 rounded-md border border-danger/40 px-3 py-2 text-sm break-words text-danger"
         >
           <p>
-            <span className="font-medium">Hata:</span> {message.error}
+            <span className="font-medium">Error:</span> {message.error}
             {message.errorCode && (
               <code className="ml-1.5 font-mono text-xs opacity-80">({message.errorCode})</code>
             )}
@@ -460,20 +460,20 @@ function AssistantMessage({
       {done && (message.noAnswer || interrupted || (message.version ?? 1) > 1) && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {message.noAnswer && (
-            <Badge tone="warn" title="Model, sorunun cevabını getirilen parçalarda bulamadı">
+            <Badge tone="warn" title="The model could not find the answer to the question in the retrieved chunks">
               <Icon name="search" size={12} />
-              Belgelerde bulunamadı
+              Not found in the documents
             </Badge>
           )}
           {interrupted && (
-            <Badge tone="danger" title="Cevap tamamlanmadan kesildi; o ana kadarki metin kaydedildi">
+            <Badge tone="danger" title="The answer was cut off before it finished; the text up to that point was saved">
               <Icon name="alert" size={12} />
-              {INTERRUPTED_LABELS[interrupted] ?? `Yarıda kesildi: ${interrupted}`}
+              {INTERRUPTED_LABELS[interrupted] ?? `Interrupted: ${interrupted}`}
             </Badge>
           )}
           {(message.version ?? 1) > 1 && (
-            <Badge title="Bu cevap yeniden üretildi; eski sürümler sunucuda saklanır">
-              {message.version}. sürüm
+            <Badge title="This answer was regenerated; older versions are kept on the server">
+              Version {message.version}
             </Badge>
           )}
         </div>
@@ -485,9 +485,9 @@ function AssistantMessage({
         <p className="mt-2 flex items-start gap-1.5 text-xs text-muted">
           <Icon name="info" size={13} className="mt-0.5 shrink-0" />
           <span>
-            Bağlam penceresine sığmadığı için {dropped.length} parça modele verilmedi (
-            {dropped.map((n) => `[${n}]`).join(", ")}). Daha fazlası için parça sayısını azaltın ya da
-            bağlam penceresini büyütün.
+            {dropped.length} {dropped.length === 1 ? "chunk was" : "chunks were"} not given to the model
+            because they did not fit the context window ({dropped.map((n) => `[${n}]`).join(", ")}). To
+            include more, lower the chunk count or enlarge the context window.
           </span>
         </p>
       )}
@@ -497,12 +497,12 @@ function AssistantMessage({
       {done && (
         <div className="mt-2 flex flex-wrap items-center gap-0.5">
           {message.content && (
-            <ActionButton icon="copy" label="Cevabı kopyala" onClick={() => actions.copy(message.content)} />
+            <ActionButton icon="copy" label="Copy answer" onClick={() => actions.copy(message.content)} />
           )}
           {isLast && canRetry && (
             <ActionButton
               icon="refresh"
-              label={message.content ? "Cevabı yeniden üret" : "Yeniden dene"}
+              label={message.content ? "Regenerate answer" : "Try again"}
               disabled={busy}
               onClick={actions.regenerate}
             />
@@ -521,10 +521,10 @@ function AssistantMessage({
                   href={traceHref(message.traceId)}
                   prefetch={false}
                   className="inline-flex items-center gap-1 rounded-sm underline-offset-2 hover:text-fg hover:underline"
-                  title="Bu cevabın aşama sürelerini ve getirilen parçaları gösterir"
+                  title="Shows the stage timings and retrieved chunks for this answer"
                 >
                   <Icon name="activity" size={13} />
-                  İz
+                  Trace
                 </Link>
               )}
             </span>
@@ -534,7 +534,7 @@ function AssistantMessage({
 
       {done && isLast && followups.length > 0 && (
         <div className="mt-3">
-          <p className="mb-1.5 text-xs font-medium text-muted">Önerilen takip soruları</p>
+          <p className="mb-1.5 text-xs font-medium text-muted">Suggested follow-up questions</p>
           <ul className="flex flex-col items-start gap-1.5">
             {followups.map((question) => (
               <li key={question}>
@@ -634,23 +634,23 @@ export default function MessageList({
     >
       {loading ? (
         <p className="flex items-center justify-center gap-2 p-8 text-sm text-muted">
-          <Spinner size={14} label="Sohbet yükleniyor" />
-          Sohbet yükleniyor…
+          <Spinner size={14} label="Loading conversation" />
+          Loading conversation…
         </p>
       ) : messages.length === 0 ? (
         <EmptyState
           className="h-full justify-center"
           icon="chat"
-          title={<span className="text-xl font-semibold">Belgelerinize soru sorun</span>}
+          title={<span className="text-xl font-semibold">Ask questions about your documents</span>}
           description={
             hasReadyDocuments
-              ? "Cevaplar yalnızca yüklediğiniz belgelere dayanır ve kullanılan kaynaklar her cevabın altında gösterilir."
-              : "Başlamak için Belgeler sayfasından bir belge yükleyin. Belge hazır olduğunda içeriği hakkında soru sorabilirsiniz."
+              ? "Answers are based only on the documents you upload, and the sources used are shown below each answer."
+              : "To get started, upload a document on the Documents page. Once it is ready, you can ask questions about its content."
           }
           action={
             !hasReadyDocuments && (
               <ButtonLink href="/documents" variant="primary" icon="upload">
-                Belge yükle
+                Upload document
               </ButtonLink>
             )
           }

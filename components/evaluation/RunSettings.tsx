@@ -29,11 +29,11 @@ export const DEFAULT_RUN_SETTINGS: RunSettingsDraft = {
 export function resolveRunSettings(
   draft: RunSettingsDraft,
 ): { config: EvalRunConfig & { dataset_id: string } } | { error: string } {
-  if (!draft.datasetId) return { error: "Bir veri kümesi seçin." };
+  if (!draft.datasetId) return { error: "Select a dataset." };
   let limit: number | null = null;
   if (draft.limit.trim()) {
     limit = Number(draft.limit);
-    if (!Number.isInteger(limit) || limit < 1) return { error: "Soru sınırı 1 ya da daha büyük bir tam sayı olmalı." };
+    if (!Number.isInteger(limit) || limit < 1) return { error: "Question limit must be an integer of 1 or more." };
   }
   return {
     config: {
@@ -77,38 +77,38 @@ export function RunSettingsFields({
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Field
-          label="Veri kümesi"
-          hint={dataset ? `${dataset.question_count} soru` : datasets?.length === 0 ? "Önce bir veri kümesi içe aktarın." : undefined}
+          label="Dataset"
+          hint={dataset ? `${dataset.question_count} questions` : datasets?.length === 0 ? "Import a dataset first." : undefined}
         >
           <Select
             required
             value={draft.datasetId}
             onChange={(e) => onChange({ ...draft, datasetId: e.target.value, questionTypes: [] })}
           >
-            <option value="">Seçin…</option>
+            <option value="">Select…</option>
             {(datasets ?? []).map((d) => (
               <option key={d.id} value={d.id}>
-                {d.name} ({d.question_count} soru)
+                {d.name} ({d.question_count} questions)
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Soru sınırı" hint="Yalnızca ilk N soru; boşsa hepsi.">
+        <Field label="Question limit" hint="Only the first N questions; all if empty.">
           <Input
             type="number"
             min={1}
             step={1}
             value={draft.limit}
             onChange={(e) => onChange({ ...draft, limit: e.target.value })}
-            placeholder="hepsi"
+            placeholder="all"
           />
         </Field>
-        <Field label="Hakem modeli" hint="Boşsa sunucudaki LLM_MODEL. Ollama'da indirilmiş olmalı.">
+        <Field label="Judge model" hint="If empty, the server's LLM_MODEL. Must be pulled in Ollama.">
           <Input
             value={draft.judgeModel}
             disabled={!draft.withAnswers || !draft.judge}
             onChange={(e) => onChange({ ...draft, judgeModel: e.target.value })}
-            placeholder="ör. gemma3:4b"
+            placeholder="e.g. gemma3:4b"
           />
         </Field>
       </div>
@@ -117,31 +117,31 @@ export function RunSettingsFields({
         <Checkbox
           checked={draft.withAnswers}
           onChange={(withAnswers) => onChange({ ...draft, withAnswers })}
-          hint="Kapalı: yalnızca arama ölçülür (hızlı, LLM yok)."
+          hint="Off: only search is measured (fast, no LLM)."
         >
-          Cevap da üret
+          Also generate answers
         </Checkbox>
         <Checkbox
           checked={draft.judge}
           disabled={!draft.withAnswers}
           onChange={(judge) => onChange({ ...draft, judge })}
-          hint="Kapalıyken yalnızca kurala dayalı kontroller yapılır."
+          hint="When off, only rule-based checks run."
         >
-          LLM hakemi çalışsın
+          Run the LLM judge
         </Checkbox>
         <Checkbox
           checked={draft.scopeToDataset}
           onChange={(scopeToDataset) => onChange({ ...draft, scopeToDataset })}
-          hint="Aramayı kümenin beklenen belgeleriyle sınırlar."
+          hint="Limits search to the dataset's expected documents."
         >
-          Kümenin belgeleriyle sınırla
+          Limit to the dataset documents
         </Checkbox>
       </div>
 
       {typeIds.length > 0 && (
         <fieldset>
-          <legend className="text-sm font-medium">Soru türleri</legend>
-          <p className="text-xs text-muted">Hiçbiri seçilmezse tüm türler çalıştırılır.</p>
+          <legend className="text-sm font-medium">Question types</legend>
+          <p className="text-xs text-muted">If none are selected, all types are run.</p>
           <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5">
             {typeIds.map((id) => (
               <label key={id} className="flex items-center gap-1.5 text-sm">

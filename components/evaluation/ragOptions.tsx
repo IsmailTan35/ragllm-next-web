@@ -117,19 +117,19 @@ export function parseOptionValue(
       const match = field.choices.find((choice) => String(choice) === text);
       return match !== undefined
         ? { value: match }
-        : { error: `geçerli değerler: ${field.choices.map(String).join(", ")}` };
+        : { error: `valid values: ${field.choices.map(String).join(", ")}` };
     }
     case "boolean":
-      if (["true", "evet", "1"].includes(text.toLocaleLowerCase("tr"))) return { value: true };
-      if (["false", "hayır", "0"].includes(text.toLocaleLowerCase("tr"))) return { value: false };
-      return { error: "true ya da false olmalı" };
+      if (["true", "yes", "evet", "1"].includes(text.toLocaleLowerCase("tr"))) return { value: true };
+      if (["false", "no", "hayır", "0"].includes(text.toLocaleLowerCase("tr"))) return { value: false };
+      return { error: "must be true or false" };
     case "integer":
     case "number": {
       const value = Number(text.replace(",", "."));
-      if (!Number.isFinite(value)) return { error: "sayı olmalı" };
-      if (field.kind === "integer" && !Number.isInteger(value)) return { error: "tam sayı olmalı" };
-      if (field.min != null && value < field.min) return { error: `en az ${field.min}` };
-      if (field.max != null && value > field.max) return { error: `en fazla ${field.max}` };
+      if (!Number.isFinite(value)) return { error: "must be a number" };
+      if (field.kind === "integer" && !Number.isInteger(value)) return { error: "must be an integer" };
+      if (field.min != null && value < field.min) return { error: `at least ${field.min}` };
+      if (field.max != null && value > field.max) return { error: `at most ${field.max}` };
       return { value };
     }
     case "list":
@@ -138,7 +138,7 @@ export function parseOptionValue(
       try {
         return { value: JSON.parse(text) };
       } catch {
-        return { error: "geçerli JSON olmalı" };
+        return { error: "must be valid JSON" };
       }
     default:
       return { value: text };
@@ -163,9 +163,9 @@ export function resolveDraft(
       try {
         const parsed: unknown = JSON.parse(text);
         if (isNode(parsed)) Object.assign(options, parsed);
-        else errors.json = "Bir JSON nesnesi olmalı, ör. {\"mode\": \"vector\"}";
+        else errors.json = "Must be a JSON object, e.g. {\"mode\": \"vector\"}";
       } catch {
-        errors.json = "Geçerli JSON değil";
+        errors.json = "Not valid JSON";
       }
     }
     return { options, errors };
@@ -184,9 +184,9 @@ function hint(field: OptionField, defaultLabel: string): string {
   const parts: string[] = [];
   if (field.defaultValue !== undefined) parts.push(`${defaultLabel}: ${fmtValue(field.defaultValue)}`);
   if (field.min != null || field.max != null) {
-    parts.push(`aralık: ${field.min ?? "…"}–${field.max ?? "…"}`);
+    parts.push(`range: ${field.min ?? "…"}–${field.max ?? "…"}`);
   }
-  if (field.kind === "list") parts.push("virgülle ayırın");
+  if (field.kind === "list") parts.push("comma-separated");
   return parts.join(" · ");
 }
 
@@ -197,7 +197,7 @@ export function RagOptionsFields({
   onChange,
   errors = {},
   exclude = [],
-  defaultLabel = "varsayılan",
+  defaultLabel = "default",
 }: {
   fields: OptionField[];
   draft: OptionsDraft;
@@ -205,14 +205,14 @@ export function RagOptionsFields({
   errors?: Record<string, string>;
   /** Fields not to show in the form. */
   exclude?: string[];
-  /** Name of the base value in the field hint (e.g. "izdeki" in trace replay). */
+  /** Name of the base value in the field hint (e.g. "in trace" in trace replay). */
   defaultLabel?: string;
 }) {
   if (!fields.length) {
     return (
       <Field
-        label="Seçenekler (JSON)"
-        hint="Seçenek şeması alınamadı; RagOptions alanlarını JSON nesnesi olarak yazın. Boş bırakılırsa varsayılanlar kullanılır."
+        label="Options (JSON)"
+        hint="Could not load the option schema; write the RagOptions fields as a JSON object. If left empty, defaults are used."
         error={errors.json}
       >
         <Textarea
@@ -253,7 +253,7 @@ export function RagOptionsFields({
                   <option value="">({defaultLabel})</option>
                   {choices.map((choice) => (
                     <option key={String(choice)} value={String(choice)}>
-                      {field.kind === "boolean" ? (choice ? "true (açık)" : "false (kapalı)") : String(choice)}
+                      {field.kind === "boolean" ? (choice ? "true (on)" : "false (off)") : String(choice)}
                     </option>
                   ))}
                 </Select>

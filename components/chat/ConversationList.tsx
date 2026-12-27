@@ -82,7 +82,7 @@ function RenameInput({
       autoFocus
       value={text}
       maxLength={200}
-      aria-label="Sohbetin yeni başlığı"
+      aria-label="New conversation title"
       onChange={(e) => setText(e.target.value)}
       onFocus={(e) => e.target.select()}
       onBlur={commit}
@@ -178,38 +178,38 @@ export default function ConversationList({
     {
       key: "pin",
       icon: "pin",
-      label: c.pinned ? "Sabitlemeyi kaldır" : "Sabitle",
+      label: c.pinned ? "Unpin" : "Pin",
       onSelect: () => actions.setPinned(c.id, !c.pinned),
     },
-    { key: "rename", icon: "edit", label: "Yeniden adlandır", onSelect: () => setRenamingId(c.id) },
+    { key: "rename", icon: "edit", label: "Rename", onSelect: () => setRenamingId(c.id) },
     {
       key: "title",
       icon: "sparkles",
-      label: "Başlık üret (LLM)",
+      label: "Generate title (LLM)",
       disabled: busyId === c.id,
       onSelect: () => actions.generateTitle(c.id),
     },
     {
       key: "archive",
       icon: "archive",
-      label: c.archived ? "Arşivden çıkar" : "Arşivle",
+      label: c.archived ? "Unarchive" : "Archive",
       onSelect: () => actions.setArchived(c.id, !c.archived),
     },
     { key: "sep-export", separator: true },
     {
       key: "markdown",
       icon: "download",
-      label: "Markdown olarak indir",
+      label: "Download as Markdown",
       onSelect: () => actions.exportAs(c.id, "markdown"),
     },
     {
       key: "json",
       icon: "download",
-      label: "JSON olarak indir",
+      label: "Download as JSON",
       onSelect: () => actions.exportAs(c.id, "json"),
     },
     { key: "sep-delete", separator: true },
-    { key: "delete", icon: "trash", label: "Sil", tone: "danger", onSelect: () => setDeleteTarget(c) },
+    { key: "delete", icon: "trash", label: "Delete", tone: "danger", onSelect: () => setDeleteTarget(c) },
   ];
 
   const row = (c: Conversation, extra?: ReactNode) => {
@@ -245,19 +245,19 @@ export default function ConversationList({
               className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm"
             >
               {c.pinned && (
-                <span className="shrink-0 text-accent" title="Sabitlendi">
+                <span className="shrink-0 text-accent" title="Pinned">
                   <Icon name="pin" size={13} />
-                  <span className="sr-only">Sabitlendi: </span>
+                  <span className="sr-only">Pinned: </span>
                 </span>
               )}
               <span className="min-w-0 flex-1 truncate">{c.title}</span>
-              {busyId === c.id && <Spinner size={12} label="İşlem sürüyor" />}
-              {c.archived && !archivedView && <Badge className="shrink-0">Arşiv</Badge>}
+              {busyId === c.id && <Spinner size={12} label="Working" />}
+              {c.archived && !archivedView && <Badge className="shrink-0">Archived</Badge>}
               {c.message_count != null && (
                 <span
                   className="shrink-0 text-xs text-muted tabular-nums"
-                  title={`${c.message_count} mesaj`}
-                  aria-label={`${c.message_count} mesaj`}
+                  title={`${c.message_count} ${c.message_count === 1 ? "message" : "messages"}`}
+                  aria-label={`${c.message_count} ${c.message_count === 1 ? "message" : "messages"}`}
                 >
                   {c.message_count}
                 </span>
@@ -266,7 +266,7 @@ export default function ConversationList({
           )}
           {!renaming && (
             <Menu
-              label={`Sohbet eylemleri: ${c.title}`}
+              label={`Conversation actions: ${c.title}`}
               items={menuItems(c)}
               className="opacity-60 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
             />
@@ -281,7 +281,7 @@ export default function ConversationList({
     <div className="flex h-full flex-col">
       <div className="space-y-2 p-3">
         <Button variant="primary" icon="plus" onClick={onNewChat} className="w-full">
-          Yeni sohbet
+          New conversation
         </Button>
         <div className="relative">
           <Icon
@@ -300,28 +300,28 @@ export default function ConversationList({
                 changeQuery("");
               }
             }}
-            placeholder="Sohbetlerde ara…"
-            aria-label="Sohbetlerde ara (başlık ve mesaj metni)"
+            placeholder="Search conversations…"
+            aria-label="Search conversations (title and message text)"
             className="h-8 pl-8"
           />
         </div>
       </div>
 
-      <nav aria-label="Sohbet geçmişi" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      <nav aria-label="Conversation history" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {searchActive ? (
           <>
             <h2 className="flex items-center gap-2 px-2 pb-1 text-xs font-medium tracking-wide text-muted uppercase">
-              Arama sonuçları
-              {searching && <Spinner size={11} label="Aranıyor" />}
+              Search results
+              {searching && <Spinner size={11} label="Searching" />}
             </h2>
             {searchError ? (
               <p role="alert" className="px-2 py-1 text-sm text-danger">
-                Arama yapılamadı: {searchError}
+                Search failed: {searchError}
               </p>
             ) : results === null ? (
-              <p className="px-2 py-1 text-sm text-muted">Aranıyor…</p>
+              <p className="px-2 py-1 text-sm text-muted">Searching…</p>
             ) : results.length === 0 ? (
-              <p className="px-2 py-1 text-sm text-muted">“{needle}” için eşleşme yok.</p>
+              <p className="px-2 py-1 text-sm text-muted">No matches for “{needle}”.</p>
             ) : (
               <>
                 <ul className="space-y-0.5">
@@ -339,18 +339,19 @@ export default function ConversationList({
                           }}
                           className="block space-y-1 px-2 pb-2 text-xs text-muted"
                         >
-                          {item.title_match && item.matches.length === 0 && <span>Başlıkta eşleşti</span>}
+                          {item.title_match && item.matches.length === 0 && <span>Matched in the title</span>}
                           {item.matches.map((match) => (
                             <span key={match.message_id} className="block leading-snug break-words">
                               <span className="font-medium">
-                                {match.role === "user" ? "Siz" : "Asistan"}:
+                                {match.role === "user" ? "You" : "Assistant"}:
                               </span>{" "}
                               {highlightNeedle(match.snippet, needle)}
                             </span>
                           ))}
                           {item.match_count > item.matches.length && (
                             <span className="block">
-                              +{item.match_count - item.matches.length} eşleşme daha
+                              +{item.match_count - item.matches.length} more{" "}
+                              {item.match_count - item.matches.length === 1 ? "match" : "matches"}
                             </span>
                           )}
                         </a>
@@ -360,7 +361,7 @@ export default function ConversationList({
                 </ul>
                 {resultTotal > results.length && (
                   <p className="px-2 pt-2 text-xs text-muted">
-                    {resultTotal} sonuçtan ilk {results.length} tanesi gösteriliyor.
+                    Showing the first {results.length} of {resultTotal} results.
                   </p>
                 )}
               </>
@@ -369,15 +370,15 @@ export default function ConversationList({
         ) : (
           <>
             <h2 className="px-2 pb-1 text-xs font-medium tracking-wide text-muted uppercase">
-              {archivedView ? "Arşivlenen sohbetler" : "Sohbetler"}
+              {archivedView ? "Archived conversations" : "Conversations"}
             </h2>
             {conversations.length === 0 ? (
               <p className="px-2 py-1 text-sm text-muted">
                 {loading
-                  ? "Yükleniyor…"
+                  ? "Loading…"
                   : archivedView
-                    ? "Arşivde sohbet yok."
-                    : "Henüz sohbet yok."}
+                    ? "No archived conversations."
+                    : "No conversations yet."}
               </p>
             ) : (
               <ul className="space-y-0.5">{conversations.map((c) => row(c))}</ul>
@@ -394,14 +395,14 @@ export default function ConversationList({
           className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted transition-colors hover:bg-raised hover:text-fg"
         >
           <Icon name={archivedView ? "chat" : "archive"} size={15} />
-          {archivedView ? "Etkin sohbetlere dön" : "Arşivi göster"}
+          {archivedView ? "Back to active conversations" : "Show archive"}
         </button>
       </div>
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Sohbeti sil"
-        confirmLabel="Sohbeti sil"
+        title="Delete conversation"
+        confirmLabel="Delete conversation"
         onConfirm={() => {
           if (deleteTarget) actions.remove(deleteTarget.id);
           setDeleteTarget(null);
@@ -409,11 +410,11 @@ export default function ConversationList({
         onClose={() => setDeleteTarget(null)}
       >
         <p>
-          <span className="font-medium">“{deleteTarget?.title}”</span> kalıcı olarak silinecek.
-          Mesajlar, cevap sürümleri, geri bildirimler ve sohbetin izleri de silinir. Bu işlem geri
-          alınamaz.
+          <span className="font-medium">“{deleteTarget?.title}”</span> will be permanently
+          deleted. Its messages, answer versions, feedback and traces are deleted too. This cannot be
+          undone.
         </p>
-        <p className="text-muted">Saklamak isterseniz bunun yerine arşivleyebilirsiniz.</p>
+        <p className="text-muted">If you want to keep it, you can archive it instead.</p>
       </ConfirmDialog>
     </div>
   );

@@ -52,18 +52,18 @@ function DocumentPicker({
       disabled={disabled}
       className="rounded-md border border-line"
     >
-      <legend className="sr-only">Belgeler</legend>
+      <legend className="sr-only">Documents</legend>
       <div className="flex items-center gap-2 border-b border-line p-2">
         <Input
           type="search"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Belge adında ara…"
-          aria-label="Belge adında ara"
+          placeholder="Search in document name…"
+          aria-label="Search in document name"
           className="h-8"
         />
         <span className="shrink-0 text-xs text-muted">
-          {selected.length === 0 ? "Tümü" : `${selected.length} seçili`}
+          {selected.length === 0 ? "All" : `${selected.length} selected`}
         </span>
         {selected.length > 0 && (
           <button
@@ -71,7 +71,7 @@ function DocumentPicker({
             onClick={() => onChange([])}
             className="shrink-0 rounded-sm text-xs text-accent hover:underline"
           >
-            Temizle
+            Clear
           </button>
         )}
       </div>
@@ -81,7 +81,7 @@ function DocumentPicker({
             <label className="flex items-center gap-2 rounded-sm px-1.5 py-1 hover:bg-raised">
               <input type="checkbox" checked onChange={() => toggle(value)} />
               <span className="min-w-0 truncate font-mono text-xs text-muted" title={value}>
-                {value} (listede yok)
+                {value} (not in the list)
               </span>
             </label>
           </li>
@@ -102,7 +102,7 @@ function DocumentPicker({
         ))}
         {visible.length === 0 && missing.length === 0 && (
           <li className="px-1.5 py-1 text-muted">
-            {documents.length === 0 ? "Hazır belge yok." : "Eşleşen belge yok."}
+            {documents.length === 0 ? "No ready documents." : "No matching documents."}
           </li>
         )}
       </ul>
@@ -153,7 +153,7 @@ export function SchemaField({
   const errorId = `${id}-error`;
   const describedBy = error ? errorId : hintId;
   const fallback = formatValue(field, defaultValue ?? field.default);
-  const emptyLabel = inherit ? `Varsayılan (${fallback})` : `Varsayılan: ${fallback}`;
+  const emptyLabel = inherit ? `Default (${fallback})` : `Default: ${fallback}`;
   const text = typeof draft === "string" ? draft : "";
   const common = {
     id,
@@ -185,8 +185,8 @@ export function SchemaField({
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value === "true")}
       >
         <option value="">{emptyLabel}</option>
-        <option value="true">Açık</option>
-        <option value="false">Kapalı</option>
+        <option value="true">On</option>
+        <option value="false">Off</option>
       </Select>
     );
   } else if (field.widget === "documents") {
@@ -207,7 +207,7 @@ export function SchemaField({
         <option value="">{emptyLabel}</option>
         {options.map((name) => (
           <option key={name} value={name}>
-            {models.includes(name) ? name : `${name} (indirilmemiş)`}
+            {models.includes(name) ? name : `${name} (not pulled)`}
           </option>
         ))}
       </Select>
@@ -230,7 +230,7 @@ export function SchemaField({
         rows={field.name === "custom_system_prompt" ? 8 : 3}
         value={text}
         maxLength={field.max_length}
-        placeholder={fallback === "yok" ? undefined : fallback}
+        placeholder={fallback === "none" ? undefined : fallback}
         onChange={(e) => onChange(e.target.value)}
         className="font-mono text-xs leading-relaxed"
       />
@@ -245,7 +245,7 @@ export function SchemaField({
         min={field.minimum}
         max={field.maximum}
         value={text}
-        placeholder={fallback === "yok" ? "boş" : fallback}
+        placeholder={fallback === "none" ? "empty" : fallback}
         onChange={(e) => onChange(e.target.value)}
       />
     );
@@ -257,7 +257,7 @@ export function SchemaField({
         value={text}
         maxLength={field.type === "string" ? field.max_length : undefined}
         placeholder={
-          field.type === "array" ? "virgülle ayırın" : fallback === "yok" ? undefined : fallback
+          field.type === "array" ? "comma-separated" : fallback === "none" ? undefined : fallback
         }
         onChange={(e) => onChange(e.target.value)}
       />

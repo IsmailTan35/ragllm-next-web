@@ -104,7 +104,7 @@ export const listEvalDatasets = (signal?: AbortSignal) =>
 export const getEvalDataset = (id: string, signal?: AbortSignal) =>
   getJson<EvalDatasetDetail>(`${BASE}/datasets/${encodeURIComponent(id)}`, { signal });
 
-/** 409: the same name exists (`replace` required); 422: invalid row (`satır N:` in the message). */
+/** 409: the same name exists (`replace` required); 422: invalid row (`line N:` in the message). */
 export const importEvalDataset = (body: EvalDatasetImport) =>
   sendJson<EvalDataset>(`${BASE}/datasets/import`, body);
 

@@ -7,7 +7,7 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
 }
 
-const dateTime = new Intl.DateTimeFormat("tr-TR", {
+const dateTime = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
 });
@@ -18,24 +18,24 @@ export function formatDateTime(iso: string): string {
 }
 
 export function formatDuration(ms: number): string {
-  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} sn`;
+  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`;
 }
 
-/** "rapor.final.PDF" → "pdf"; empty string if there is no extension. */
+/** "report.final.PDF" → "pdf"; empty string if there is no extension. */
 export function fileExtension(filename: string): string {
   const dot = filename.lastIndexOf(".");
   return dot > 0 ? filename.slice(dot + 1).toLowerCase() : "";
 }
 
-const integer = new Intl.NumberFormat("tr-TR");
+const integer = new Intl.NumberFormat("en-US");
 
-/** 12345 → "12.345" */
+/** 12345 → "12,345" */
 export function formatNumber(value: number): string {
   return integer.format(value);
 }
 
-/** 0.4567 → "%45,7"; null/undefined → "-" */
+/** 0.4567 → "45.7%"; null/undefined → "-" */
 export function formatRatio(value: number | null | undefined, digits = 1): string {
   if (value == null || Number.isNaN(value)) return "-";
-  return `%${(value * 100).toLocaleString("tr-TR", { maximumFractionDigits: digits })}`;
+  return `${(value * 100).toLocaleString("en-US", { maximumFractionDigits: digits })}%`;
 }

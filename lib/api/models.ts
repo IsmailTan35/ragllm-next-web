@@ -124,12 +124,12 @@ export const deleteModel = (name: string) =>
   });
 
 const MODEL_ERROR_TEXT: Record<string, string> = {
-  ollama_unreachable: "Model sunucusuna (Ollama) ulaşılamıyor.",
-  model_not_found: "Model bulunamadı. Adı ve etiketi denetleyin (ör. gemma3:4b).",
-  not_a_chat_model: "Bu bir embedding modelidir; cevap üretemez.",
-  embedding_model_locked: "Embedding modeli değiştirilemez ve silinemez.",
-  default_model_in_use: "Varsayılan sohbet modeli silinemez. Önce başka bir modeli varsayılan yapın.",
-  ollama_error: "Ollama bir hata döndürdü.",
+  ollama_unreachable: "The model server (Ollama) cannot be reached.",
+  model_not_found: "Model not found. Check the name and tag (e.g. gemma3:4b).",
+  not_a_chat_model: "This is an embedding model; it cannot generate answers.",
+  embedding_model_locked: "The embedding model cannot be changed or deleted.",
+  default_model_in_use: "The default chat model cannot be deleted. Make another model the default first.",
+  ollama_error: "Ollama returned an error.",
 };
 
 /** Short Turkish title for a model endpoint error code (also show the server message for details). */

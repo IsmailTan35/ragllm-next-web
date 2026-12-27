@@ -87,22 +87,22 @@ function Side({
         {action}
       </div>
       <p className="text-xs text-muted">
-        model: <span className="font-mono">{model ?? "–"}</span> · toplam: {fmtMs(total)}
+        model: <span className="font-mono">{model ?? "–"}</span> · total: {fmtMs(total)}
       </p>
       <div>
-        <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Cevap</h4>
+        <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Answer</h4>
         {answer ? (
           <p className="text-sm break-words whitespace-pre-wrap">{answer}</p>
         ) : (
-          <p className="text-sm text-muted">{answerNote ?? "Cevap yok."}</p>
+          <p className="text-sm text-muted">{answerNote ?? "No answer."}</p>
         )}
       </div>
       <div>
         <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">
-          Parçalar ({sources.length})
+          Chunks ({sources.length})
         </h4>
         {sources.length === 0 ? (
-          <p className="text-sm text-muted">Parça getirilmedi.</p>
+          <p className="text-sm text-muted">No chunks were retrieved.</p>
         ) : (
           <ol className="flex flex-col gap-1.5">
             {sources.map((source) => (
@@ -110,11 +110,11 @@ function Side({
                 <p className="flex flex-wrap items-center gap-1.5">
                   <span className="font-mono font-semibold">[{source.n}]</span>
                   <span className="break-all">{source.filename ?? "?"}</span>
-                  {source.page != null && <span className="text-muted">s. {source.page}</span>}
+                  {source.page != null && <span className="text-muted">p. {source.page}</span>}
                   {source.score != null && (
-                    <span className="font-mono text-xs text-muted">puan={fmtNum(source.score, 4)}</span>
+                    <span className="font-mono text-xs text-muted">score={fmtNum(source.score, 4)}</span>
                   )}
-                  {source.used && <Badge tone="accent">atıf yapıldı</Badge>}
+                  {source.used && <Badge tone="accent">cited</Badge>}
                 </p>
                 {source.snippet && (
                   <p className="mt-1 max-h-24 overflow-y-auto text-xs break-words whitespace-pre-wrap text-muted">
@@ -148,7 +148,7 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
   const [original, setOriginal] = useState<{ answer: string | null; note?: string } | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
-  // The base is the trace's recorded options; shown in hints as the "izdeki" value.
+  // The base is the trace's recorded options; shown in hints as the "in trace" value.
   const fields = useMemo(
     () => parseRagSchema(evalOptions?.rag_options_schema, trace.options),
     [evalOptions, trace.options],
@@ -161,11 +161,11 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
     const controller = new AbortController();
     fetchTraceAnswer(conversationId, messageId, controller.signal).then(
       (answer) =>
-        setOriginal({ answer, note: answer ? undefined : "Mesaj sohbette bulunamadı (yeniden üretilmiş ya da silinmiş olabilir)." }),
+        setOriginal({ answer, note: answer ? undefined : "The message was not found in the conversation (it may have been regenerated or deleted)." }),
       (err: unknown) => {
         if (isAbortError(err)) return;
         noteFailure(err);
-        setOriginal({ answer: null, note: `Özgün cevap alınamadı: ${errorMessage(err)}` });
+        setOriginal({ answer: null, note: `Could not load the original answer: ${errorMessage(err)}` });
       },
     );
     return () => controller.abort();
@@ -180,17 +180,17 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
       const resolved = resolveDraft(fields, draft);
       setFieldErrors(resolved.errors);
       if (Object.keys(resolved.errors).length) {
-        setFormError("Seçeneklerde geçersiz değer var; işaretli alanları düzeltin.");
+        setFormError("Some options have invalid values; fix the marked fields.");
         return;
       }
       if (Object.keys(resolved.options).length) overrides.options = resolved.options;
       if (generationText.trim()) {
         try {
           const parsed: unknown = JSON.parse(generationText);
-          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("nesne değil");
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
           overrides.generation = parsed as ChatOverrides["generation"];
         } catch {
-          setFormError("Üretim seçenekleri geçerli bir JSON nesnesi olmalı.");
+          setFormError("Generation options must be a valid JSON object.");
           return;
         }
       }
@@ -237,11 +237,11 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
     : [];
 
   return (
-    <section aria-label="Yeniden çalıştırma" className="flex flex-col gap-4">
+    <section aria-label="Replay" className="flex flex-col gap-4">
       <Card>
         <CardHeader
-          title="Yeniden çalıştır (replay)"
-          description="Taban, izin kayıtlı seçenekleridir (bugünkü ayarlar değil). Doldurduğunuz alanlar bunların üstüne yazılır. Sohbete mesaj eklenmez; yeni bir iz kaydedilir."
+          title="Replay"
+          description="The baseline is the options recorded in the trace (not today's settings). Fields you fill in override them. No message is added to the conversation; a new trace is recorded."
         />
         <div className="flex flex-col gap-3">
           <RagOptionsFields
@@ -249,11 +249,11 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
             draft={draft}
             onChange={setDraft}
             errors={fieldErrors}
-            defaultLabel="izdeki"
+            defaultLabel="in trace"
           />
           <Field
-            label="Üretim seçenekleri (JSON, isteğe bağlı)"
-            hint='GenerationOptions alanları, ör. {"template": "concise", "max_tokens": 200}'
+            label="Generation options (JSON, optional)"
+            hint='GenerationOptions fields, e.g. {"template": "concise", "max_tokens": 200}'
           >
             <Textarea
               rows={2}
@@ -265,20 +265,21 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
           </Field>
           {trace.rewritten_query && trace.rewritten_query !== trace.question && (
             <p className="text-xs text-muted">
-              Sohbet geçmişi yeniden verilmez: özgün soru yerine izdeki yeniden yazılmış sorgu sorulur.
+              The conversation history is not sent again: the rewritten query from the trace is asked instead
+              of the original question.
             </p>
           )}
           {formError && <Alert tone="danger">{formError}</Alert>}
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" icon="activity" loading={running} onClick={() => void run(false)}>
-              Aynı seçeneklerle çalıştır
+              Run with the same options
             </Button>
             <Button icon="activity" disabled={!hasOverrides || running} onClick={() => void run(true)}>
-              Değiştirilmiş seçeneklerle çalıştır
+              Run with modified options
             </Button>
             {running ? (
               <Button variant="ghost" icon="stop" onClick={() => controllerRef.current?.abort()}>
-                Beklemeyi bırak
+                Stop waiting
               </Button>
             ) : (
               <Button
@@ -291,12 +292,12 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
                   setFormError(null);
                 }}
               >
-                Alanları temizle
+                Clear fields
               </Button>
             )}
             {running && (
               <span className="text-sm text-muted" role="status">
-                Çalışıyor… cevap üretimi model hızına göre sürebilir.
+                Running… generating the answer may take a while depending on model speed.
               </span>
             )}
           </div>
@@ -305,7 +306,7 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
 
       {result && (
         <>
-          {result.error && <Alert tone="danger">Yeniden çalıştırma hata verdi: {result.error.message}</Alert>}
+          {result.error && <Alert tone="danger">The replay failed: {result.error.message}</Alert>}
           {(result.warnings?.length ?? 0) > 0 && (
             <Alert tone="warn">
               <ul className="list-disc pl-5">
@@ -316,29 +317,29 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Side
-              title="Özgün"
+              title="Original"
               answer={original?.answer ?? null}
               answerNote={
                 original?.note ??
                 (conversationId && messageId != null
-                  ? "Özgün cevap yükleniyor…"
-                  : "İz cevabın metnini saklamaz ve bu iz bir sohbet mesajına bağlı değil.")
+                  ? "Loading the original answer…"
+                  : "The trace does not store the answer text and this trace is not linked to a conversation message.")
               }
               model={trace.model}
               total={trace.timings?.total_ms}
               sources={originalSources}
             />
             <Side
-              title="Yeniden çalıştırma"
+              title="Replay"
               action={
                 result.trace_id ? (
                   <Link href={traceHref(result.trace_id)} className="text-sm text-accent hover:underline">
-                    Yeni izi aç →
+                    Open the new trace →
                   </Link>
                 ) : undefined
               }
               answer={result.answer || null}
-              answerNote={result.no_answer ? "Model cevap vermedi." : undefined}
+              answerNote={result.no_answer ? "The model did not answer." : undefined}
               model={result.model}
               total={result.timings?.total_ms}
               sources={(result.sources ?? []).map((source) => ({
@@ -354,16 +355,16 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
-              <h3 className="text-sm font-semibold">Seçenek farkları</h3>
+              <h3 className="text-sm font-semibold">Option differences</h3>
               {optionDiff.length === 0 ? (
-                <p className="text-sm text-muted">Seçenekler aynı.</p>
+                <p className="text-sm text-muted">Options are identical.</p>
               ) : (
-                <Table caption="Özgün iz ile yeniden çalıştırmanın seçenek farkları">
+                <Table caption="Option differences between the original trace and the replay">
                   <THead>
                     <tr>
-                      <Th>Seçenek</Th>
-                      <Th>Özgün</Th>
-                      <Th>Yeni</Th>
+                      <Th>Option</Th>
+                      <Th>Original</Th>
+                      <Th>New</Th>
                     </tr>
                   </THead>
                   <TBody>
@@ -379,14 +380,14 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
               )}
             </div>
             <div className="flex min-w-0 flex-col gap-2">
-              <h3 className="text-sm font-semibold">Süre farkları</h3>
-              <Table caption="Özgün iz ile yeniden çalıştırmanın aşama süreleri">
+              <h3 className="text-sm font-semibold">Timing differences</h3>
+              <Table caption="Stage timings of the original trace and the replay">
                 <THead>
                   <tr>
-                    <Th>Aşama</Th>
-                    <Th align="right">Özgün</Th>
-                    <Th align="right">Yeni</Th>
-                    <Th align="right">Fark</Th>
+                    <Th>Stage</Th>
+                    <Th align="right">Original</Th>
+                    <Th align="right">New</Th>
+                    <Th align="right">Difference</Th>
                   </tr>
                 </THead>
                 <TBody>
@@ -416,7 +417,7 @@ export default function ReplayPanel({ trace }: { trace: TraceDetail }) {
                   })}
                 </TBody>
               </Table>
-              <p className="text-xs text-muted">▼ daha hızlı, ▲ daha yavaş.</p>
+              <p className="text-xs text-muted">▼ faster, ▲ slower.</p>
             </div>
           </div>
         </>

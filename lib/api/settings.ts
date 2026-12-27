@@ -83,23 +83,23 @@ export type PromptTemplate = {
 export const getPromptTemplates = (signal?: AbortSignal) =>
   getJson<PromptTemplate[]>("/api/settings/templates", { signal });
 
-/** Turkish for the most common of pydantic's English validation messages. */
+/** Short wording for the most common of pydantic's validation messages. */
 const MESSAGE_RULES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
-  [/^Input should be less than or equal to (.+)$/i, (m) => `En fazla ${m[1]} olabilir.`],
-  [/^Input should be greater than or equal to (.+)$/i, (m) => `En az ${m[1]} olmalı.`],
-  [/^Input should be less than (.+)$/i, (m) => `${m[1]} değerinden küçük olmalı.`],
-  [/^Input should be greater than (.+)$/i, (m) => `${m[1]} değerinden büyük olmalı.`],
-  [/^Input should be a valid integer/i, () => "Tam sayı olmalı."],
-  [/^Input should be a valid number/i, () => "Sayı olmalı."],
-  [/^Input should be a valid boolean/i, () => "Açık ya da kapalı olmalı."],
-  [/^Input should be a valid string/i, () => "Metin olmalı."],
-  [/^Input should be a valid (list|array)/i, () => "Liste olmalı."],
-  [/^Input should be a valid UUID/i, () => "Geçerli bir kimlik (UUID) olmalı."],
-  [/^Input should be (.+)$/i, (m) => `Şunlardan biri olmalı: ${m[1]}.`],
-  [/^String should have at most (\d+) characters?$/i, (m) => `En fazla ${m[1]} karakter olabilir.`],
-  [/^String should have at least (\d+) characters?$/i, (m) => `En az ${m[1]} karakter olmalı.`],
-  [/^Extra inputs are not permitted$/i, () => "Bu alan tanınmıyor."],
-  [/^Field required$/i, () => "Bu alan zorunlu."],
+  [/^Input should be less than or equal to (.+)$/i, (m) => `Must be at most ${m[1]}.`],
+  [/^Input should be greater than or equal to (.+)$/i, (m) => `Must be at least ${m[1]}.`],
+  [/^Input should be less than (.+)$/i, (m) => `Must be less than ${m[1]}.`],
+  [/^Input should be greater than (.+)$/i, (m) => `Must be greater than ${m[1]}.`],
+  [/^Input should be a valid integer/i, () => "Must be a whole number."],
+  [/^Input should be a valid number/i, () => "Must be a number."],
+  [/^Input should be a valid boolean/i, () => "Must be on or off."],
+  [/^Input should be a valid string/i, () => "Must be text."],
+  [/^Input should be a valid (list|array)/i, () => "Must be a list."],
+  [/^Input should be a valid UUID/i, () => "Must be a valid ID (UUID)."],
+  [/^Input should be (.+)$/i, (m) => `Must be one of: ${m[1]}.`],
+  [/^String should have at most (\d+) characters?$/i, (m) => `Must be at most ${m[1]} characters.`],
+  [/^String should have at least (\d+) characters?$/i, (m) => `Must be at least ${m[1]} characters.`],
+  [/^Extra inputs are not permitted$/i, () => "This field is not recognized."],
+  [/^Field required$/i, () => "This field is required."],
 ];
 
 export function translateValidationMessage(message: string): string {
@@ -120,14 +120,14 @@ export type SettingsErrors = {
 
 /**
  * Splits the `PUT /api/settings` 422 response down to field level. The backend message
- * has the form "bölüm: alan: mesaj; alan: mesaj"; messages that do not fit this pattern
+ * has the form "section: field: message; field: message"; messages that do not fit this pattern
  * (unknown section, model not downloaded...) are returned as `general`. `sent` is
  * the body that was sent: it is used to tie messages that carry no field name,
  * such as a model error, to the right field.
  */
 export function parseSettingsError(err: unknown, sent?: SettingsPatch): SettingsErrors {
   const result: SettingsErrors = { fields: {}, general: null };
-  const message = err instanceof Error ? err.message : "Beklenmeyen bir hata oluştu";
+  const message = err instanceof Error ? err.message : "An unexpected error occurred";
   if (!(err instanceof ApiError) || err.status !== 422) {
     result.general = message;
     return result;
@@ -153,7 +153,7 @@ export function parseSettingsError(err: unknown, sent?: SettingsPatch): Settings
     const rest: string[] = [];
     for (const part of body.split("; ")) {
       const field = part.match(/^([A-Za-z_][\w.]*): ([\s\S]+)$/);
-      // Patterns without a field name, such as "bilinmeyen alan: x", go to the general message.
+      // Patterns without a field name, such as "unknown field: x", go to the general message.
       if (field && !field[1].includes(" ")) {
         result.fields[`${name}.${field[1].split(".")[0]}`] = translateValidationMessage(field[2]);
       } else {
@@ -164,7 +164,7 @@ export function parseSettingsError(err: unknown, sent?: SettingsPatch): Settings
     return result;
   }
 
-  // "…modeli Ollama'da indirilmemiş" / "…bir embedding modelidir": the rag.model check.
+  // The rag.model check (model not downloaded in Ollama / is an embedding model): the message names the model.
   if (sent?.rag && typeof sent.rag.model === "string" && message.includes(sent.rag.model)) {
     result.fields["rag.model"] = message;
     return result;

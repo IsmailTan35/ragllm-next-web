@@ -12,8 +12,8 @@ function isContainer(value: unknown): value is Record<string, unknown> | unknown
 }
 
 function summarize(value: Record<string, unknown> | unknown[]): string {
-  if (Array.isArray(value)) return `[${value.length} öğe]`;
-  return `{${Object.keys(value).length} alan}`;
+  if (Array.isArray(value)) return `[${value.length} items]`;
+  return `{${Object.keys(value).length} fields}`;
 }
 
 function Primitive({ value }: { value: unknown }) {
@@ -73,7 +73,7 @@ export default function JsonTree({
   className?: string;
 }) {
   if (value == null || (isContainer(value) && Object.keys(value).length === 0)) {
-    return <p className="text-sm text-muted">Boş.</p>;
+    return <p className="text-sm text-muted">Empty.</p>;
   }
   return (
     <div

@@ -81,7 +81,7 @@ export type DocumentInfo = {
   stage?: DocumentStage;
   /** 0–100; does not go backwards during a single processing run. */
   progress?: number;
-  /** Display-ready stage detail: "OCR: sayfa 2/3", "32/87 parça". */
+  /** Display-ready stage detail: "OCR: page 2/3", "32/87 chunks". */
   stage_detail?: string | null;
   /** Extension of the stored file, without the dot. */
   file_type?: string | null;

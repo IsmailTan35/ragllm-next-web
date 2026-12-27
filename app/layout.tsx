@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: { default: "RagLLM", template: "%s · RagLLM" },
-  description: "Belgelerinizle yerelde çalışan soru-cevap arayüzü",
+  description: "A question-answering interface that runs locally on your documents",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // An inline script writes data-theme before first paint; that is why
     // suppressHydrationWarning is needed (see lib/theme.ts).
     <html
-      lang="tr"
+      lang="en"
       data-theme="light"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}

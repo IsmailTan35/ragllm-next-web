@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import RunDetailView from "@/components/evaluation/RunDetailView";
 
-export const metadata: Metadata = { title: "Çalıştırma" };
+export const metadata: Metadata = { title: "Run" };
 
 // The dynamic [id] parameter is known at request time (cacheComponents is on);
 // the component reading useParams must be inside Suspense.

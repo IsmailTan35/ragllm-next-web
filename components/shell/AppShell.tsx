@@ -22,7 +22,7 @@ function NavPanel({ onNavigate }: { onNavigate?: () => void }) {
       <div className="flex h-12 items-center px-3">
         <Brand />
       </div>
-      <nav aria-label="Ana gezinme" className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+      <nav aria-label="Main navigation" className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
         <NavLinks onNavigate={onNavigate} />
       </nav>
       <div className="space-y-3 border-t border-line p-3">
@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Dialog
             open={menuOpen}
             onClose={() => setMenuOpen(false)}
-            title="Gezinme menüsü"
+            title="Navigation menu"
             placement="left"
             hideHeader
           >
@@ -77,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-panel px-2 md:hidden">
               <IconButton
                 icon="menu"
-                label="Gezinme menüsünü aç"
+                label="Open navigation menu"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen(true)}
               />

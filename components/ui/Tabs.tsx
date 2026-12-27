@@ -15,7 +15,7 @@ const TabsContext = createContext<TabsContextValue | null>(null);
 
 function useTabs(): TabsContextValue {
   const ctx = useContext(TabsContext);
-  if (!ctx) throw new Error("Tab bileşenleri <Tabs> içinde kullanılmalı");
+  if (!ctx) throw new Error("Tab components must be used inside <Tabs>");
   return ctx;
 }
 

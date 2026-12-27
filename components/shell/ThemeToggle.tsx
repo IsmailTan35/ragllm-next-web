@@ -21,9 +21,9 @@ function subscribe(listener: () => void) {
 }
 
 const OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string; title: string }> = [
-  { value: "light", label: "Açık", title: "Açık tema" },
-  { value: "dark", label: "Koyu", title: "Koyu tema" },
-  { value: "system", label: "Sistem", title: "İşletim sistemi ayarını izle" },
+  { value: "light", label: "Light", title: "Light theme" },
+  { value: "dark", label: "Dark", title: "Dark theme" },
+  { value: "system", label: "System", title: "Follow the operating system setting" },
 ];
 
 /** Light / dark / system selection. The preference is stored in localStorage. */
@@ -58,7 +58,7 @@ export function ThemeToggle({ className }: { className?: string }) {
 
   return (
     <Segmented
-      label="Tema"
+      label="Theme"
       value={preference}
       onChange={setPreference}
       options={OPTIONS}

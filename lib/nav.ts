@@ -14,15 +14,15 @@ export type NavItem = {
 };
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Sohbet", icon: "chat", match: "exact" },
-  { href: "/documents", label: "Belgeler", icon: "file" },
-  { href: "/collections", label: "Koleksiyonlar", icon: "folder" },
-  { href: "/search", label: "Arama", icon: "search" },
-  { href: "/evaluation", label: "Değerlendirme", icon: "check" },
-  { href: "/traces", label: "İzler", icon: "activity" },
-  { href: "/models", label: "Modeller", icon: "cpu" },
-  { href: "/stats", label: "İstatistikler", icon: "chart" },
-  { href: "/settings", label: "Ayarlar", icon: "settings" },
+  { href: "/", label: "Chat", icon: "chat", match: "exact" },
+  { href: "/documents", label: "Documents", icon: "file" },
+  { href: "/collections", label: "Collections", icon: "folder" },
+  { href: "/search", label: "Search", icon: "search" },
+  { href: "/evaluation", label: "Evaluation", icon: "check" },
+  { href: "/traces", label: "Traces", icon: "activity" },
+  { href: "/models", label: "Models", icon: "cpu" },
+  { href: "/stats", label: "Statistics", icon: "chart" },
+  { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
 export function isNavItemActive(item: NavItem, pathname: string): boolean {

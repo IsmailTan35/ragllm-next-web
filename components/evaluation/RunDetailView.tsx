@@ -75,7 +75,7 @@ function StatCard({ label, value, detail }: { label: string; value: string; deta
 
 function rateCard(label: string, value: unknown) {
   if (isRate(value)) {
-    return <StatCard key={label} label={label} value={fmtPercent(value.rate)} detail={`${value.count}/${value.total} soru`} />;
+    return <StatCard key={label} label={label} value={fmtPercent(value.rate)} detail={`${value.count}/${value.total} questions`} />;
   }
   if (typeof value === "number") return <StatCard key={label} label={label} value={fmtNum(value)} />;
   return null;
@@ -86,16 +86,16 @@ function MetricCards({ metrics }: { metrics: EvalMetrics }) {
   const answers = metrics.answers ?? {};
   const k = typeof retrieval.k === "number" ? retrieval.k : null;
   const cards = [
-    <StatCard key="count" label="Soru" value={String(metrics.count)} detail={metrics.failed ? `${metrics.failed} çalıştırılamadı` : undefined} />,
-    rateCard("İsabet@1", retrieval.hit_at_1),
-    rateCard(k ? `İsabet@${k}` : "İsabet@K", retrieval.hit_at_k),
+    <StatCard key="count" label="Questions" value={String(metrics.count)} detail={metrics.failed ? `${metrics.failed} could not be run` : undefined} />,
+    rateCard("Hit@1", retrieval.hit_at_1),
+    rateCard(k ? `Hit@${k}` : "Hit@K", retrieval.hit_at_k),
     rateCard("MRR", retrieval.mrr),
     rateCard("nDCG", retrieval.ndcg),
-    rateCard("Bağlam tam", retrieval.context_has_answer),
-    rateCard("Doğruluk", answers.accuracy),
-    rateCard("Sadakat", answers.faithfulness),
-    rateCard("Atıf doğruluğu", answers.citation_accuracy),
-    rateCard("Çekimserlik", answers.abstention),
+    rateCard("Full context", retrieval.context_has_answer),
+    rateCard("Correctness", answers.accuracy),
+    rateCard("Faithfulness", answers.faithfulness),
+    rateCard("Citation accuracy", answers.citation_accuracy),
+    rateCard("Abstention", answers.abstention),
   ].filter(Boolean);
   return <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{cards}</dl>;
 }
@@ -122,8 +122,8 @@ function SectionTable({
         <Table caption={title}>
           <THead>
             <tr>
-              <Th>Metrik</Th>
-              <Th align="right">Değer</Th>
+              <Th>Metric</Th>
+              <Th align="right">Value</Th>
             </tr>
           </THead>
           <TBody>
@@ -150,23 +150,23 @@ function TypeBreakdown({ metrics, options }: { metrics: EvalMetrics; options: Ev
   if (!entries.length) return null;
   const hasAnswers = entries.some(([, section]) => section.answers);
   return (
-    <section aria-label="Soru türüne göre kırılım" className="flex flex-col gap-2">
-      <h2 className="text-sm font-semibold">Soru türüne göre kırılım</h2>
-      <Table caption="Soru türüne göre kırılım">
+    <section aria-label="Breakdown by question type" className="flex flex-col gap-2">
+      <h2 className="text-sm font-semibold">Breakdown by question type</h2>
+      <Table caption="Breakdown by question type">
         <THead>
           <tr>
-            <Th>Tür</Th>
-            <Th align="right">Soru</Th>
-            <Th align="right">İsabet@1</Th>
-            <Th align="right">İsabet@K</Th>
+            <Th>Type</Th>
+            <Th align="right">Questions</Th>
+            <Th align="right">Hit@1</Th>
+            <Th align="right">Hit@K</Th>
             <Th align="right">MRR</Th>
             <Th align="right">nDCG</Th>
             <Th align="right">Recall</Th>
             {hasAnswers && (
               <>
-                <Th align="right">Doğruluk</Th>
-                <Th align="right">Sadakat</Th>
-                <Th align="right">Atıf</Th>
+                <Th align="right">Correctness</Th>
+                <Th align="right">Faithfulness</Th>
+                <Th align="right">Citation</Th>
               </>
             )}
           </tr>
@@ -204,21 +204,21 @@ function LatencyTable({ metrics }: { metrics: EvalMetrics }) {
   const entries = Object.entries(metrics.latency ?? {});
   const widest = Math.max(1, ...entries.map(([, stat]) => stat.p95 ?? 0));
   return (
-    <section aria-label="Aşama gecikmeleri" className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-sm font-semibold">Aşama gecikmeleri</h2>
+    <section aria-label="Stage latencies" className="flex min-w-0 flex-col gap-2">
+      <h2 className="text-sm font-semibold">Stage latencies</h2>
       {!entries.length ? (
-        <p className="text-sm text-muted">Ölçülmedi.</p>
+        <p className="text-sm text-muted">Not measured.</p>
       ) : (
-        <Table caption="Aşama gecikmeleri: p50, p95 ve ortalama">
+        <Table caption="Stage latencies: p50, p95 and mean">
           <THead>
             <tr>
-              <Th>Aşama</Th>
+              <Th>Stage</Th>
               <Th align="right">p50</Th>
               <Th align="right">p95</Th>
-              <Th align="right">Ortalama</Th>
-              <Th align="right">Ölçüm</Th>
+              <Th align="right">Mean</Th>
+              <Th align="right">Samples</Th>
               <Th className="w-40">
-                <span className="sr-only">p50 ve p95 çubuğu</span>
+                <span className="sr-only">p50 and p95 bar</span>
               </Th>
             </tr>
           </THead>
@@ -259,17 +259,17 @@ function ErrorTable({ metrics, options }: { metrics: EvalMetrics; options: EvalO
   const errors = Object.entries(metrics.errors ?? {});
   const notes = Object.entries(metrics.pipeline_notes ?? {});
   return (
-    <section aria-label="Hata türleri" className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-sm font-semibold">Hata türleri</h2>
+    <section aria-label="Error types" className="flex min-w-0 flex-col gap-2">
+      <h2 className="text-sm font-semibold">Error types</h2>
       {!errors.length ? (
-        <p className="text-sm text-muted">Hata etiketi yok.</p>
+        <p className="text-sm text-muted">No error tags.</p>
       ) : (
-        <Table caption="Hata türleri ve soru sayıları">
+        <Table caption="Error types and question counts">
           <THead>
             <tr>
-              <Th>Hata türü</Th>
-              <Th>Etiket</Th>
-              <Th align="right">Soru</Th>
+              <Th>Error type</Th>
+              <Th>Tag</Th>
+              <Th align="right">Questions</Th>
             </tr>
           </THead>
           <TBody>
@@ -285,11 +285,11 @@ function ErrorTable({ metrics, options }: { metrics: EvalMetrics; options: EvalO
       )}
       {notes.length > 0 && (
         <Alert tone="warn">
-          <p className="font-medium">Hattın notları (istenen bir aşama uygulanmamış olabilir)</p>
+          <p className="font-medium">Pipeline notes (a requested stage may not have been applied)</p>
           <ul className="mt-1 list-disc pl-5">
             {notes.map(([note, count]) => (
               <li key={note}>
-                {note} <span className="text-xs">({count} soru)</span>
+                {note} <span className="text-xs">({count} questions)</span>
               </li>
             ))}
           </ul>
@@ -302,12 +302,12 @@ function ErrorTable({ metrics, options }: { metrics: EvalMetrics; options: EvalO
 // ---------------------------------------------------------------- question detail
 
 const VERDICTS: Record<string, { label: string; tone: BadgeTone }> = {
-  correct: { label: "doğru", tone: "ok" },
-  partial: { label: "kısmi", tone: "warn" },
-  incorrect: { label: "yanlış", tone: "danger" },
-  abstained: { label: "çekimser", tone: "neutral" },
-  faithful: { label: "sadık", tone: "ok" },
-  unfaithful: { label: "sadık değil", tone: "danger" },
+  correct: { label: "correct", tone: "ok" },
+  partial: { label: "partial", tone: "warn" },
+  incorrect: { label: "incorrect", tone: "danger" },
+  abstained: { label: "abstained", tone: "neutral" },
+  faithful: { label: "faithful", tone: "ok" },
+  unfaithful: { label: "unfaithful", tone: "danger" },
 };
 
 function Verdict({ title, verdict }: { title: string; verdict: EvalVerdict | null | undefined }) {
@@ -317,8 +317,8 @@ function Verdict({ title, verdict }: { title: string; verdict: EvalVerdict | nul
     <div className="text-sm">
       <p className="flex flex-wrap items-center gap-1.5">
         <span className="font-medium">{title}:</span>
-        <Badge tone={known?.tone ?? "neutral"}>{known?.label ?? verdict.verdict ?? "karar yok"}</Badge>
-        {verdict.by_rule && <Badge title="Hakeme sorulmadan kuralla verildi">kuralla</Badge>}
+        <Badge tone={known?.tone ?? "neutral"}>{known?.label ?? verdict.verdict ?? "no verdict"}</Badge>
+        {verdict.by_rule && <Badge title="Decided by rule without asking the judge">by rule</Badge>}
       </p>
       {verdict.reason && <p className="mt-0.5 text-muted">{verdict.reason}</p>}
     </div>
@@ -334,8 +334,8 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function tri(value: boolean | null | undefined, yes = "evet", no = "hayır"): string {
-  return value == null ? "ölçülmedi" : value ? yes : no;
+function tri(value: boolean | null | undefined, yes = "yes", no = "no"): string {
+  return value == null ? "not measured" : value ? yes : no;
 }
 
 /** The chunk's numeric fields other than `n`, the id and the text (rank and scores). */
@@ -369,34 +369,34 @@ function ResultDetail({
 
   return (
     <div className="flex flex-col gap-4 bg-panel/50 p-4 whitespace-normal">
-      {result.error && <Alert tone="danger">Soru çalıştırılamadı: {result.error}</Alert>}
+      {result.error && <Alert tone="danger">The question could not be run: {result.error}</Alert>}
 
       {result.query && result.query !== result.question && (
-        <Block title="Aramada kullanılan sorgu">
+        <Block title="Query used for search">
           <p className="text-sm">{result.query}</p>
         </Block>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Block title="Cevap">
+        <Block title="Answer">
           {result.answer ? (
             <p className="text-sm break-words whitespace-pre-wrap">{result.answer}</p>
           ) : (
-            <p className="text-sm text-muted">Cevap üretilmedi (yalnızca arama çalıştırması ya da hata).</p>
+            <p className="text-sm text-muted">No answer was generated (search-only run or an error).</p>
           )}
         </Block>
-        <Block title="Referans cevap">
+        <Block title="Reference answer">
           {data.expected_answer ? (
             <p className="text-sm break-words whitespace-pre-wrap">{data.expected_answer}</p>
           ) : (
             <p className="text-sm text-muted">
-              {data.answerable === false ? "Cevapsız soru: beklenen davranış çekimser kalmak." : "Yok."}
+              {data.answerable === false ? "Unanswerable question: the expected behavior is to abstain." : "None."}
             </p>
           )}
           {data.expected_files?.length ? (
             <p className="mt-1 text-xs break-all text-muted">
-              Beklenen belgeler: {data.expected_files.join(", ")}
-              {data.expected_page != null ? ` (s. ${data.expected_page})` : ""}
+              Expected documents: {data.expected_files.join(", ")}
+              {data.expected_page != null ? ` (p. ${data.expected_page})` : ""}
             </p>
           ) : null}
         </Block>
@@ -404,15 +404,15 @@ function ResultDetail({
 
       {metrics && (
         <div className="grid gap-4 md:grid-cols-3">
-          <Block title="Anahtar bilgiler">
+          <Block title="Key facts">
             {metrics.facts ? (
               <div className="text-sm">
                 <p>
-                  {metrics.facts.matched}/{metrics.facts.total} bilgi cevapta var
+                  {metrics.facts.matched}/{metrics.facts.total} facts present in the answer
                 </p>
                 {metrics.facts.missing.length > 0 && (
                   <p className="mt-1 flex flex-wrap items-center gap-1">
-                    <span className="text-danger">Eksik:</span>
+                    <span className="text-danger">Missing:</span>
                     {metrics.facts.missing.map((fact) => (
                       <Badge key={fact} tone="danger">
                         {fact}
@@ -422,89 +422,89 @@ function ResultDetail({
                 )}
               </div>
             ) : (
-              <p className="text-sm text-muted">Bu soruda kural kontrolü yok.</p>
+              <p className="text-sm text-muted">This question has no rule check.</p>
             )}
             {metrics.ungrounded_numbers?.length ? (
               <p className="mt-1 text-sm">
-                <span className="text-warn">Bağlamda geçmeyen sayılar:</span>{" "}
+                <span className="text-warn">Numbers not found in the context:</span>{" "}
                 {metrics.ungrounded_numbers.join(", ")}
               </p>
             ) : null}
             <p className="mt-1 text-xs text-muted">
-              Nihai karar: {tri(metrics.correct, "doğru", "yanlış")} · çekimser: {tri(metrics.abstained)} · dil:{" "}
-              {metrics.answer_language ?? "?"} ({tri(metrics.language_match, "eşleşiyor", "eşleşmiyor")}) ·
-              bağlam cevabı içeriyor: {tri(metrics.context_has_answer)}
+              Final verdict: {tri(metrics.correct, "correct", "incorrect")} · abstained: {tri(metrics.abstained)} ·
+              language: {metrics.answer_language ?? "?"} ({tri(metrics.language_match, "matches", "does not match")}
+              ) · context contains the answer: {tri(metrics.context_has_answer)}
             </p>
           </Block>
 
-          <Block title="Atıflar">
+          <Block title="Citations">
             {citations ? (
               <ul className="text-sm">
                 <li>
-                  Atıf yapılan parçalar:{" "}
-                  {citations.cited?.length ? citations.cited.map((n) => `[${n}]`).join(" ") : "yok"}
+                  Cited chunks:{" "}
+                  {citations.cited?.length ? citations.cited.map((n) => `[${n}]`).join(" ") : "none"}
                 </li>
                 {citations.invalid?.length ? (
                   <li className="text-danger">
-                    Geçersiz numaralar: {citations.invalid.map((n) => `[${n}]`).join(" ")}
+                    Invalid numbers: {citations.invalid.map((n) => `[${n}]`).join(" ")}
                   </li>
                 ) : null}
-                <li>Atıflar doğru: {tri(citations.ok)}</li>
-                <li>Kesinlik: {citations.precision == null ? "ölçülmedi" : fmtPercent(citations.precision)}</li>
+                <li>Citations correct: {tri(citations.ok)}</li>
+                <li>Precision: {citations.precision == null ? "not measured" : fmtPercent(citations.precision)}</li>
                 {citations.fact_support && citations.fact_support.total > 0 && (
                   <li>
-                    Doğru parçaya bağlanan bilgi: {citations.fact_support.supported}/
+                    Facts tied to the right chunk: {citations.fact_support.supported}/
                     {citations.fact_support.total}
-                    {citations.fact_support.uncited ? ` (${citations.fact_support.uncited} atıfsız)` : ""}
+                    {citations.fact_support.uncited ? ` (${citations.fact_support.uncited} uncited)` : ""}
                   </li>
                 )}
               </ul>
             ) : (
-              <p className="text-sm text-muted">Ölçülmedi.</p>
+              <p className="text-sm text-muted">Not measured.</p>
             )}
           </Block>
 
-          <Block title="Hakem">
+          <Block title="Judge">
             {judge ? (
               <div className="flex flex-col gap-2">
-                <Verdict title="Doğruluk" verdict={judge.correctness} />
-                <Verdict title="Sadakat" verdict={judge.faithfulness} />
-                <Verdict title="Atıf desteği" verdict={judge.citation_support} />
+                <Verdict title="Correctness" verdict={judge.correctness} />
+                <Verdict title="Faithfulness" verdict={judge.faithfulness} />
+                <Verdict title="Citation support" verdict={judge.citation_support} />
                 {!judge.correctness && !judge.faithfulness && !judge.citation_support && (
-                  <p className="text-sm text-muted">Karar yok.</p>
+                  <p className="text-sm text-muted">No verdict.</p>
                 )}
               </div>
             ) : (
-              <p className="text-sm text-muted">Hakem çalışmadı.</p>
+              <p className="text-sm text-muted">The judge did not run.</p>
             )}
           </Block>
         </div>
       )}
 
       {result.retrieval && (
-        <Block title="Arama ölçümleri">
+        <Block title="Search measurements">
           <p className="text-sm tabular-nums">
-            sıra: {result.retrieval.rank ?? "bulunamadı"} · nDCG: {fmtNum(result.retrieval.ndcg)} · recall:{" "}
+            rank: {result.retrieval.rank ?? "not found"} · nDCG: {fmtNum(result.retrieval.ndcg)} · recall:{" "}
             {fmtNum(result.retrieval.recall)}
             {result.retrieval.evidence_total > 0 &&
-              ` · alıntı: ${result.retrieval.evidence_found ?? 0}/${result.retrieval.evidence_total}` +
-                ` (ilk sıra: ${result.retrieval.evidence_rank ?? "yok"})`}
+              ` · evidence: ${result.retrieval.evidence_found ?? 0}/${result.retrieval.evidence_total}` +
+                ` (first rank: ${result.retrieval.evidence_rank ?? "none"})`}
           </p>
         </Block>
       )}
 
-      <Block title={`Parçalar (${hits.length})`}>
+      <Block title={`Chunks (${hits.length})`}>
         {contentState === "loading" && (
           <p className="mb-2 flex items-center gap-2 text-xs text-muted">
-            <Spinner size={12} label="Parça metinleri yükleniyor" />
-            Parça metinleri yükleniyor…
+            <Spinner size={12} label="Loading chunk texts" />
+            Loading chunk texts…
           </p>
         )}
         {contentState === "error" && (
-          <p className="mb-2 text-xs text-danger">Parça metinleri alınamadı; yalnızca puanlar gösteriliyor.</p>
+          <p className="mb-2 text-xs text-danger">Could not load chunk texts; only scores are shown.</p>
         )}
         {hits.length === 0 ? (
-          <p className="text-sm text-muted">Parça getirilmedi.</p>
+          <p className="text-sm text-muted">No chunks were retrieved.</p>
         ) : (
           <ol className="flex flex-col gap-2">
             {hits.map((hit) => {
@@ -514,9 +514,9 @@ function ResultDetail({
                   <p className="flex flex-wrap items-center gap-1.5 text-sm">
                     <span className="font-mono font-semibold">[{hit.n}]</span>
                     <span className="font-medium break-all">{hit.filename ?? "?"}</span>
-                    {hit.page != null && <span className="text-muted">s. {hit.page}</span>}
-                    {expected && <Badge tone="ok">beklenen belge</Badge>}
-                    {cited.has(hit.n) && <Badge tone="accent">atıf yapıldı</Badge>}
+                    {hit.page != null && <span className="text-muted">p. {hit.page}</span>}
+                    {expected && <Badge tone="ok">expected document</Badge>}
+                    {cited.has(hit.n) && <Badge tone="accent">cited</Badge>}
                   </p>
                   <p className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-xs text-muted">
                     {hitScores(hit).map(([key, value]) => (
@@ -538,7 +538,7 @@ function ResultDetail({
       </Block>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Block title="Süreler">
+        <Block title="Timings">
           {timings.length ? (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
               {timings.map(([key, value]) => (
@@ -549,11 +549,11 @@ function ResultDetail({
               ))}
             </dl>
           ) : (
-            <p className="text-sm text-muted">Ölçülmedi.</p>
+            <p className="text-sm text-muted">Not measured.</p>
           )}
         </Block>
         {result.extra && Object.keys(result.extra).length > 0 && (
-          <Block title="İz verisi (extra)">
+          <Block title="Trace data (extra)">
             <pre className="max-h-48 overflow-auto rounded-md border border-line bg-bg p-2 font-mono text-xs">
               {JSON.stringify(result.extra, null, 2)}
             </pre>
@@ -562,7 +562,7 @@ function ResultDetail({
       </div>
 
       {result.error_tags.length > 0 && (
-        <Block title="Hata etiketleri (ilki asıl neden)">
+        <Block title="Error tags (the first is the root cause)">
           <ul className="list-disc pl-5 text-sm">
             {result.error_tags.map((tag) => (
               <li key={tag}>
@@ -660,24 +660,24 @@ function ResultsSection({
   const types = typeIds.length ? typeIds : (options?.question_types ?? []).map((t) => t.id);
 
   return (
-    <section aria-label="Soru bazında sonuçlar" className="flex flex-col gap-3">
+    <section aria-label="Results per question" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-sm font-semibold">Sorular</h2>
+        <h2 className="text-sm font-semibold">Questions</h2>
         <label className="flex items-center gap-1.5 text-sm">
           <input
             type="checkbox"
             checked={filters.onlyFailed}
             onChange={(e) => setFilters((prev) => ({ ...prev, onlyFailed: e.target.checked }))}
           />
-          Yalnızca hatalı sorular
+          Failed questions only
         </label>
         <Select
           value={filters.type}
           onChange={(e) => setFilters((prev) => ({ ...prev, type: e.target.value }))}
-          aria-label="Soru türüne göre süz"
+          aria-label="Filter by question type"
           className="w-auto"
         >
-          <option value="">Tüm türler</option>
+          <option value="">All types</option>
           {types.map((type) => (
             <option key={type} value={type}>
               {labelOf(options?.question_types, type)}
@@ -685,43 +685,43 @@ function ResultsSection({
           ))}
         </Select>
         <p className="text-sm text-muted" aria-live="polite">
-          {items && !stale ? `${items.length} soru` : ""}
+          {items && !stale ? `${items.length} questions` : ""}
         </p>
-        {(stale || (!items && !listError)) && <Spinner size={14} label="Sorular yükleniyor" />}
+        {(stale || (!items && !listError)) && <Spinner size={14} label="Loading questions" />}
         {expanded.size > 0 && (
           <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setExpanded(new Set())}>
-            Açık satırları kapat
+            Collapse open rows
           </Button>
         )}
       </div>
 
-      {listError && <Alert tone="danger">Sonuçlar alınamadı: {listError}</Alert>}
+      {listError && <Alert tone="danger">Could not load results: {listError}</Alert>}
 
       {items == null ? null : items.length === 0 ? (
         <EmptyState
           icon="search"
           title={
             filters.onlyFailed || filters.type
-              ? "Süzgeçle eşleşen soru yok"
+              ? "No questions match the filter"
               : isEvalActive(run.status)
-                ? "Henüz işlenen soru yok"
-                : "Sonuç yok"
+                ? "No questions processed yet"
+                : "No results"
           }
         />
       ) : (
-        <Table caption="Soru bazında sonuçlar" className={cn(stale && "opacity-60")}>
+        <Table caption="Results per question" className={cn(stale && "opacity-60")}>
           <THead>
             <tr>
               <Th className="w-9">
-                <span className="sr-only">Ayrıntı</span>
+                <span className="sr-only">Details</span>
               </Th>
               <Th align="right">#</Th>
-              <Th>Soru</Th>
-              <Th>Tür</Th>
-              <Th align="right">Sıra</Th>
-              {run.with_answers && <Th>Cevap</Th>}
-              <Th>Hata etiketleri</Th>
-              <Th align="right">Süre</Th>
+              <Th>Question</Th>
+              <Th>Type</Th>
+              <Th align="right">Rank</Th>
+              {run.with_answers && <Th>Answer</Th>}
+              <Th>Error tags</Th>
+              <Th align="right">Duration</Th>
             </tr>
           </THead>
           <TBody>
@@ -737,7 +737,7 @@ function ResultsSection({
                       <button
                         type="button"
                         aria-expanded={open}
-                        aria-label={`${result.position}. sorunun ayrıntısını ${open ? "kapat" : "aç"}`}
+                        aria-label={`${open ? "Collapse" : "Expand"} details of question ${result.position}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           toggle(result.position);
@@ -756,7 +756,7 @@ function ResultsSection({
                       {result.retrieval == null ? (
                         <span className="text-muted">–</span>
                       ) : result.retrieval.rank == null ? (
-                        <span className="text-danger">bulunamadı</span>
+                        <span className="text-danger">not found</span>
                       ) : (
                         result.retrieval.rank
                       )}
@@ -764,11 +764,11 @@ function ResultsSection({
                     {run.with_answers && (
                       <Td className="whitespace-nowrap">
                         {correct == null ? (
-                          <span className="text-muted">ölçülmedi</span>
+                          <span className="text-muted">not measured</span>
                         ) : correct ? (
-                          <span className="text-ok">✓ doğru</span>
+                          <span className="text-ok">✓ correct</span>
                         ) : (
-                          <span className="text-danger">✗ yanlış</span>
+                          <span className="text-danger">✗ incorrect</span>
                         )}
                       </Td>
                     )}
@@ -821,18 +821,18 @@ function OptionsCard({ run }: { run: EvalRun }) {
     <Card className="flex flex-col gap-2 text-sm">
       <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
         {[
-          ["Veri kümesi", run.dataset_name ?? "silinmiş küme"],
-          ["Tür", run.with_answers ? "arama + cevap" : "yalnızca arama"],
-          ["Oluşturulma", formatDateTime(run.created_at)],
-          ["Süre", fmtMs(run.duration_ms)],
-          ["Cevap modeli", run.models?.llm ?? "–"],
-          ["Embedding modeli", run.models?.embed ?? "–"],
-          ["Hakem modeli", run.models?.judge ?? "–"],
-          ["Soru sınırı", config.limit == null ? "yok" : String(config.limit)],
-          ["Soru türleri", config.question_types?.length ? config.question_types.join(", ") : "hepsi"],
-          ["Kümenin belgeleriyle sınırlı", config.scope_to_dataset ? "evet" : "hayır"],
-          ["Parmak izi", run.fingerprint ?? "–"],
-          ["İşçi", run.worker ?? "–"],
+          ["Dataset", run.dataset_name ?? "deleted dataset"],
+          ["Type", run.with_answers ? "search + answer" : "search only"],
+          ["Created", formatDateTime(run.created_at)],
+          ["Duration", fmtMs(run.duration_ms)],
+          ["Answer model", run.models?.llm ?? "–"],
+          ["Embedding model", run.models?.embed ?? "–"],
+          ["Judge model", run.models?.judge ?? "–"],
+          ["Question limit", config.limit == null ? "none" : String(config.limit)],
+          ["Question types", config.question_types?.length ? config.question_types.join(", ") : "all"],
+          ["Limited to the dataset's documents", config.scope_to_dataset ? "yes" : "no"],
+          ["Fingerprint", run.fingerprint ?? "–"],
+          ["Worker", run.worker ?? "–"],
         ].map(([label, value]) => (
           <div key={label} className="flex gap-2">
             <dt className="shrink-0 text-muted">{label}:</dt>
@@ -841,13 +841,13 @@ function OptionsCard({ run }: { run: EvalRun }) {
         ))}
       </dl>
       <p>
-        <span className="text-muted">İstenen seçenekler: </span>
+        <span className="text-muted">Requested options: </span>
         <span className="font-mono text-xs break-all">{fmtOptions(requested)}</span>
       </p>
       {resolved.length > 0 && (
         <details>
           <summary className="cursor-pointer rounded-sm text-muted hover:text-fg">
-            Çözülmüş seçeneklerin tamamı ({resolved.length} alan)
+            All resolved options ({resolved.length} fields)
           </summary>
           <dl className="mt-2 grid gap-x-6 gap-y-0.5 font-mono text-xs sm:grid-cols-2 lg:grid-cols-3">
             {resolved.map(([key, value]) => (
@@ -906,10 +906,10 @@ export default function RunDetailView() {
     setBusy(true);
     try {
       setRun(await cancelEvalRun(shown.id));
-      toast({ title: "İptal istendi", description: "O ana kadar yazılan sonuçlar kalır." });
+      toast({ title: "Cancellation requested", description: "Results written so far are kept." });
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "İptal edilemedi", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not cancel", description: errorMessage(err) });
       void load();
     } finally {
       setBusy(false);
@@ -921,38 +921,38 @@ export default function RunDetailView() {
     setBusy(true);
     try {
       await deleteEvalRun(shown.id);
-      toast({ tone: "ok", title: "Çalıştırma silindi", description: shown.name });
+      toast({ tone: "ok", title: "Run deleted", description: shown.name });
       router.push("/evaluation?tab=runs");
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "Çalıştırma silinemedi", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not delete run", description: errorMessage(err) });
       setBusy(false);
     }
   };
 
   const back = (
     <ButtonLink href="/evaluation?tab=runs" size="sm" variant="ghost">
-      ← Çalıştırmalar
+      ← Runs
     </ButtonLink>
   );
 
   if (!shown) {
     return (
-      <Page title="Çalıştırma" actions={back}>
+      <Page title="Run" actions={back}>
         {error ? (
           error.notFound ? (
             <EmptyState
               icon="search"
-              title="Çalıştırma bulunamadı"
-              description="Silinmiş olabilir ya da adres hatalı."
+              title="Run not found"
+              description="It may have been deleted, or the address is wrong."
             />
           ) : (
-            <Alert tone="danger">Çalıştırma alınamadı: {error.message}</Alert>
+            <Alert tone="danger">Could not load run: {error.message}</Alert>
           )
         ) : (
           <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
-            <Spinner size={14} label="Çalıştırma yükleniyor" />
-            Çalıştırma yükleniyor…
+            <Spinner size={14} label="Loading run" />
+            Loading run…
           </p>
         )}
       </Page>
@@ -967,8 +967,8 @@ export default function RunDetailView() {
       description={
         <span className="flex flex-wrap items-center gap-2">
           <RunStatusBadge status={shown.status} />
-          {shown.cancel_requested && active && <span>iptal bekleniyor</span>}
-          <span>{shown.dataset_name ?? "silinmiş küme"}</span>
+          {shown.cancel_requested && active && <span>cancellation pending</span>}
+          <span>{shown.dataset_name ?? "deleted dataset"}</span>
         </span>
       }
       actions={
@@ -983,39 +983,39 @@ export default function RunDetailView() {
               disabled={shown.cancel_requested}
               onClick={() => void handleCancel()}
             >
-              İptal et
+              Cancel
             </Button>
           ) : (
             <ConfirmDeleteButton
-              label="Çalıştırmayı sonuçlarıyla sil"
+              label="Delete the run and its results"
               disabled={busy}
               onConfirm={() => void handleDelete()}
             >
-              Sil
+              Delete
             </ConfirmDeleteButton>
           )}
         </>
       }
     >
-      {error && <Alert tone="warn">Durum yenilenemedi: {error.message}</Alert>}
+      {error && <Alert tone="warn">Could not refresh status: {error.message}</Alert>}
       {shown.error && (
         <Alert tone={shown.status === "skipped" ? "warn" : "danger"}>
-          {shown.status === "skipped" ? "Atlandı: " : "Hata: "}
+          {shown.status === "skipped" ? "Skipped: " : "Error: "}
           {shown.error}
         </Alert>
       )}
 
       {(active || shown.progress.done < shown.progress.total) && (
         <Card className="flex flex-wrap items-center gap-3 p-3">
-          <span className="text-sm font-medium">İlerleme</span>
+          <span className="text-sm font-medium">Progress</span>
           <ProgressBar
             className="flex-1"
             done={shown.progress.done}
             total={shown.progress.total}
             active={shown.status === "running"}
-            label="İşlenen soru"
+            label="Processed questions"
           />
-          <span className="text-sm text-muted tabular-nums">%{fmtNum(shown.progress.percent, 1)}</span>
+          <span className="text-sm text-muted tabular-nums">{fmtNum(shown.progress.percent, 1)}%</span>
         </Card>
       )}
 
@@ -1026,16 +1026,16 @@ export default function RunDetailView() {
           <MetricCards metrics={metrics} />
           <div className="grid gap-5 lg:grid-cols-2">
             <SectionTable
-              title="Arama metrikleri"
+              title="Search metrics"
               section={metrics.retrieval}
               labels={RETRIEVAL_LABELS}
-              emptyText="Beklenen belgesi olan soru yok; arama ölçülmedi."
+              emptyText="No questions have an expected document; search was not measured."
             />
             <SectionTable
-              title="Cevap kalitesi"
+              title="Answer quality"
               section={metrics.answers}
               labels={ANSWER_LABELS}
-              emptyText="Yalnızca arama çalıştırması; cevap üretilmedi."
+              emptyText="Search-only run; no answers were generated."
             />
           </div>
           <TypeBreakdown metrics={metrics} options={options} />
@@ -1047,8 +1047,8 @@ export default function RunDetailView() {
       ) : (
         <p className="text-sm text-muted">
           {active
-            ? "Özet metrikler çalıştırma bitince hesaplanır; işlenen sorular aşağıda görünür."
-            : "Bu çalıştırmanın özet metriği yok."}
+            ? "Summary metrics are computed when the run finishes; processed questions appear below."
+            : "This run has no summary metrics."}
         </p>
       )}
 
@@ -1056,8 +1056,8 @@ export default function RunDetailView() {
 
       {metrics?.retrieval && typeof metrics.retrieval.k === "number" && (
         <p className="text-xs text-muted">
-          K = {fmtMetric(metrics.retrieval.k)} (modele verilen parça sayısı). Oranlar beklenen belgesi olan
-          sorular üzerinden hesaplanır.
+          K = {fmtMetric(metrics.retrieval.k)} (number of chunks given to the model). Rates are computed over
+          questions that have an expected document.
         </p>
       )}
     </Page>

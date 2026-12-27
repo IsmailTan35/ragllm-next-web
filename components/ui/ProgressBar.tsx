@@ -19,7 +19,7 @@ export function ProgressBar({
   className,
 }: {
   value: number | null;
-  /** For screen readers, e.g. "İndirme ilerlemesi". */
+  /** For screen readers, e.g. "Download progress". */
   label: string;
   tone?: keyof typeof TONES;
   className?: string;

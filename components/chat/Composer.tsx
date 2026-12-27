@@ -45,8 +45,8 @@ export default function Composer({
           value={text}
           rows={1}
           maxLength={MAX_LENGTH}
-          aria-label="Mesaj"
-          placeholder="Belgeleriniz hakkında bir soru yazın…"
+          aria-label="Message"
+          placeholder="Ask a question about your documents…"
           onChange={(e) => {
             setText(e.target.value);
             e.target.style.height = "auto";
@@ -61,17 +61,17 @@ export default function Composer({
           className="max-h-[200px] min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none placeholder:text-muted"
         />
         {streaming ? (
-          <Button variant="danger" icon="stop" onClick={onStop} aria-label="Cevap üretimini durdur">
-            Durdur
+          <Button variant="danger" icon="stop" onClick={onStop} aria-label="Stop generating the answer">
+            Stop
           </Button>
         ) : (
           <Button type="submit" variant="primary" icon="send" disabled={!canSend}>
-            Gönder
+            Send
           </Button>
         )}
       </div>
       <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-muted">
-        <span>Enter gönderir, Shift+Enter satır atlar</span>
+        <span>Enter sends, Shift+Enter adds a new line</span>
         {footer}
       </p>
     </form>

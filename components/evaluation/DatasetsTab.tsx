@@ -39,10 +39,10 @@ import { Checkbox, ExportButtons, labelOf } from "./shared";
 
 type ImportError = { message: string; status: number; line: number | null; lineText: string | null };
 
-/** Extracts the row number and that row's text from the `satır N:` prefix in the backend 422 message. */
+/** Extracts the row number and that row's text from the `line N:` prefix in the backend 422 message. */
 function describeImportError(err: unknown, jsonl: string): ImportError {
   const message = errorMessage(err);
-  const match = /satır\s+(\d+)/i.exec(message);
+  const match = /(?:line|satır)\s+(\d+)/i.exec(message);
   const line = match ? Number(match[1]) : null;
   const lineText = line ? (jsonl.split(/\r?\n/)[line - 1] ?? null) : null;
   return { message, status: err instanceof ApiError ? err.status : 0, line, lineText };
@@ -145,7 +145,7 @@ export default function DatasetsTab({
       setImportError(null);
       if (!name.trim()) setName(file.name.replace(/\.(jsonl|ndjson|json|txt)$/i, ""));
     } catch {
-      toast({ tone: "danger", title: "Dosya okunamadı", description: file.name });
+      toast({ tone: "danger", title: "Could not read file", description: file.name });
     }
   };
 
@@ -163,8 +163,8 @@ export default function DatasetsTab({
       });
       toast({
         tone: "ok",
-        title: "Veri kümesi içe aktarıldı",
-        description: `${created.name}: ${created.question_count} soru`,
+        title: "Dataset imported",
+        description: `${created.name}: ${created.question_count} questions`,
       });
       setName("");
       setDescription("");
@@ -186,12 +186,12 @@ export default function DatasetsTab({
   const handleDelete = async (dataset: EvalDataset) => {
     try {
       await deleteEvalDataset(dataset.id);
-      toast({ tone: "ok", title: "Veri kümesi silindi", description: dataset.name });
+      toast({ tone: "ok", title: "Dataset deleted", description: dataset.name });
       if (selectedId === dataset.id) onSelect(null);
       setDatasets((prev) => prev?.filter((d) => d.id !== dataset.id) ?? prev);
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "Veri kümesi silinemedi", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not delete dataset", description: errorMessage(err) });
     }
   };
 
@@ -201,30 +201,30 @@ export default function DatasetsTab({
     <>
       <Card>
         <CardHeader
-          title="JSONL içe aktar"
-          description="Satır başına bir JSON nesnesi: question, expected_file(s), expected_answer, type, key_facts, evidence… En fazla 2000 soru."
+          title="Import JSONL"
+          description="One JSON object per line: question, expected_file(s), expected_answer, type, key_facts, evidence… Up to 2000 questions."
         />
         <form onSubmit={handleImport} className="flex flex-col gap-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Ad" hint="Benzersiz olmalı.">
+            <Field label="Name" hint="Must be unique.">
               <Input
                 required
                 maxLength={200}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="ör. mavikuyu-60"
+                placeholder="e.g. mavikuyu-60"
               />
             </Field>
-            <Field label="Açıklama">
+            <Field label="Description">
               <Input
                 maxLength={2000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="isteğe bağlı"
+                placeholder="optional"
               />
             </Field>
           </div>
-          <Field label="JSONL dosyası" hint="Dosya tarayıcıda okunur; içeriği aşağıda düzenlenebilir.">
+          <Field label="JSONL file" hint="The file is read in the browser; its content can be edited below.">
             <input
               type="file"
               accept=".jsonl,.ndjson,.json,.txt,application/x-ndjson,application/json,text/plain"
@@ -236,8 +236,8 @@ export default function DatasetsTab({
             />
           </Field>
           <Field
-            label="JSONL içeriği"
-            hint={jsonl.trim() ? `${lineCount} dolu satır` : "Dosya seçin ya da satırları buraya yapıştırın."}
+            label="JSONL content"
+            hint={jsonl.trim() ? `${lineCount} non-empty lines` : "Choose a file or paste the lines here."}
           >
             <Textarea
               required
@@ -246,37 +246,37 @@ export default function DatasetsTab({
               onChange={(e) => setJsonl(e.target.value)}
               spellCheck={false}
               className="font-mono text-xs"
-              placeholder={'{"question": "İade süresi kaç gün?", "expected_file": "iade-politikasi.md"}'}
+              placeholder={'{"question": "How many days is the return period?", "expected_file": "return-policy.md"}'}
               aria-invalid={importError?.line ? true : undefined}
             />
           </Field>
           <Checkbox
             checked={replace}
             onChange={setReplace}
-            hint="Eski çalıştırmalar ve sonuçları kalır."
+            hint="Earlier runs and their results are kept."
           >
-            Aynı adda küme varsa sorularını değiştir
+            Replace the questions if a dataset with this name exists
           </Checkbox>
 
           {importError && (
             <Alert tone="danger" onDismiss={() => setImportError(null)}>
               <p className="font-medium">
                 {importError.status === 409
-                  ? "Bu adda bir veri kümesi var"
+                  ? "A dataset with this name already exists"
                   : importError.line
-                    ? `İçe aktarılamadı: ${importError.line}. satır geçersiz`
-                    : "İçe aktarılamadı"}
+                    ? `Import failed: line ${importError.line} is invalid`
+                    : "Import failed"}
               </p>
               <p className="mt-0.5">{importError.message}</p>
               {importError.status === 409 && !replace && (
                 <p className="mt-0.5">
-                  Sorularını değiştirmek için yukarıdaki kutuyu işaretleyip yeniden gönderin.
+                  To replace its questions, tick the box above and submit again.
                 </p>
               )}
               {importError.lineText != null && (
                 <pre className="mt-1.5 overflow-x-auto rounded-sm bg-bg/60 p-2 font-mono text-xs whitespace-pre-wrap text-fg">
                   <span className="text-muted select-none">{importError.line} │ </span>
-                  {importError.lineText || "(boş satır)"}
+                  {importError.lineText || "(empty line)"}
                 </pre>
               )}
             </Alert>
@@ -284,38 +284,38 @@ export default function DatasetsTab({
 
           <div>
             <Button type="submit" variant="primary" icon="upload" loading={importing}>
-              İçe aktar
+              Import
             </Button>
           </div>
         </form>
       </Card>
 
-      {loadError && <Alert tone="danger">Veri kümeleri alınamadı: {loadError}</Alert>}
+      {loadError && <Alert tone="danger">Could not load datasets: {loadError}</Alert>}
 
       {datasets == null ? (
         !loadError && (
           <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
-            <Spinner size={14} label="Veri kümeleri yükleniyor" />
-            Veri kümeleri yükleniyor…
+            <Spinner size={14} label="Loading datasets" />
+            Loading datasets…
           </p>
         )
       ) : datasets.length === 0 ? (
         <EmptyState
           icon="layers"
-          title="Henüz veri kümesi yok"
-          description="Yukarıdaki formdan bir JSONL dosyası içe aktarın."
+          title="No datasets yet"
+          description="Import a JSONL file using the form above."
         />
       ) : (
-        <Table caption="Veri kümeleri">
+        <Table caption="Datasets">
           <THead>
             <tr>
-              <Th>Ad</Th>
-              <Th align="right">Soru</Th>
-              <Th>Tür dağılımı</Th>
-              <Th align="right">Çalıştırma</Th>
-              <Th>Güncellenme</Th>
+              <Th>Name</Th>
+              <Th align="right">Questions</Th>
+              <Th>Type breakdown</Th>
+              <Th align="right">Runs</Th>
+              <Th>Updated</Th>
               <Th>
-                <span className="sr-only">İşlemler</span>
+                <span className="sr-only">Actions</span>
               </Th>
             </tr>
           </THead>
@@ -327,7 +327,7 @@ export default function DatasetsTab({
                     type="button"
                     aria-expanded={dataset.id === selectedId}
                     onClick={() => onSelect(dataset.id === selectedId ? null : dataset.id)}
-                    title={`${dataset.name}: soruları göster`}
+                    title={`${dataset.name}: show questions`}
                     className="block max-w-full truncate rounded-sm text-left font-medium hover:underline"
                   >
                     {dataset.name}
@@ -349,11 +349,11 @@ export default function DatasetsTab({
                 <Td align="right">
                   <span className="flex items-center justify-end gap-1.5">
                     <Button size="sm" onClick={() => onRun(dataset.id)}>
-                      Çalıştır
+                      Run
                     </Button>
                     <ExportButtons target={{ kind: "dataset", id: dataset.id }} formats={["json"]} />
                     <ConfirmDeleteButton
-                      label={`${dataset.name} veri kümesini sil`}
+                      label={`Delete dataset ${dataset.name}`}
                       onConfirm={() => void handleDelete(dataset)}
                     />
                   </span>
@@ -365,27 +365,27 @@ export default function DatasetsTab({
       )}
 
       {selectedId && (
-        <section aria-label="Veri kümesinin soruları" className="flex flex-col gap-3">
+        <section aria-label="Dataset questions" className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold">
-            Sorular{shownDetail ? `: ${shownDetail.name} (${shownDetail.questions.length})` : ""}
+            Questions{shownDetail ? `: ${shownDetail.name} (${shownDetail.questions.length})` : ""}
           </h2>
           {detailError && !shownDetail ? (
-            <Alert tone="danger">Sorular alınamadı: {detailError}</Alert>
+            <Alert tone="danger">Could not load questions: {detailError}</Alert>
           ) : !shownDetail ? (
             <p className="flex items-center gap-2 text-sm text-muted">
-              <Spinner size={14} label="Sorular yükleniyor" />
-              Sorular yükleniyor…
+              <Spinner size={14} label="Loading questions" />
+              Loading questions…
             </p>
           ) : (
-            <Table caption={`${shownDetail.name} veri kümesinin soruları`} className="max-h-[32rem] overflow-y-auto">
+            <Table caption={`Questions of dataset ${shownDetail.name}`} className="max-h-[32rem] overflow-y-auto">
               <THead>
                 <tr>
                   <Th align="right">#</Th>
-                  <Th>Soru</Th>
-                  <Th>Tür</Th>
-                  <Th>Beklenen belgeler</Th>
-                  <Th>Referans cevap</Th>
-                  <Th>Anahtar bilgiler</Th>
+                  <Th>Question</Th>
+                  <Th>Type</Th>
+                  <Th>Expected documents</Th>
+                  <Th>Reference answer</Th>
+                  <Th>Key facts</Th>
                 </tr>
               </THead>
               <TBody>
@@ -398,7 +398,7 @@ export default function DatasetsTab({
                       {q.question}
                       <span className="mt-0.5 flex flex-wrap gap-1 text-xs text-muted">
                         <span>{[q.external_id, q.language].filter(Boolean).join(" · ")}</span>
-                        {q.answerable === false && <Badge tone="warn">cevapsız</Badge>}
+                        {q.answerable === false && <Badge tone="warn">unanswerable</Badge>}
                       </span>
                     </Td>
                     <Td className="align-top whitespace-nowrap">
@@ -406,7 +406,7 @@ export default function DatasetsTab({
                     </Td>
                     <Td className="align-top text-xs break-all">
                       {q.expected_files?.length ? q.expected_files.join(", ") : <span className="text-muted">–</span>}
-                      {q.expected_page != null && <span className="text-muted"> (s. {q.expected_page})</span>}
+                      {q.expected_page != null && <span className="text-muted"> (p. {q.expected_page})</span>}
                     </Td>
                     <Td className="max-w-xs align-top text-xs">
                       {q.expected_answer ?? <span className="text-muted">–</span>}

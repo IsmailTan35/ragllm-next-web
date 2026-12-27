@@ -26,7 +26,7 @@ export function TagInput({
   onChange,
   suggestions = [],
   disabled,
-  placeholder = "Etiket yazıp Enter'a basın",
+  placeholder = "Type a tag and press Enter",
   className,
 }: {
   /** Accessible name. */
@@ -68,7 +68,7 @@ export function TagInput({
           <button
             type="button"
             disabled={disabled}
-            aria-label={`${tag} etiketini kaldır`}
+            aria-label={`Remove tag ${tag}`}
             onClick={() => onChange(value.filter((t) => t !== tag))}
             className="rounded-sm text-muted hover:text-danger"
           >

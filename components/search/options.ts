@@ -78,21 +78,21 @@ export const FALLBACK_SEARCH_CONFIG: SearchConfig = {
 };
 
 export const MODE_LABELS: Record<SearchMode, string> = {
-  hybrid: "Hibrit",
-  vector: "Vektör",
-  keyword: "Anahtar kelime",
+  hybrid: "Hybrid",
+  vector: "Vector",
+  keyword: "Keyword",
 };
 
 export const MODE_TITLES: Record<SearchMode, string> = {
-  hybrid: "Vektör ve anahtar kelime aramasını birleştirir (ağırlıklı RRF)",
-  vector: "Yalnızca anlam benzerliği (embedding)",
-  keyword: "Yalnızca tam metin araması",
+  hybrid: "Combines vector and keyword search (weighted RRF)",
+  vector: "Semantic similarity only (embedding)",
+  keyword: "Full-text search only",
 };
 
 export const EXPANSION_LABELS: Record<QueryExpansion, string> = {
-  none: "Kapalı",
-  multi_query: "Çoklu sorgu (multi_query)",
-  hyde: "Varsayımsal cevap (HyDE)",
+  none: "Off",
+  multi_query: "Multi-query (multi_query)",
+  hyde: "Hypothetical answer (HyDE)",
 };
 
 export const RANKER_LABELS: Record<KeywordRanker, string> = {
@@ -167,10 +167,10 @@ const INTEGER_KEYS: ReadonlySet<NumericKey> = new Set([
 ]);
 
 function checkNumber(value: number, limit: NumberLimit | undefined, integer: boolean): string | null {
-  if (!Number.isFinite(value)) return "Bir sayı girin.";
-  if (integer && !Number.isInteger(value)) return "Tam sayı girin.";
-  if (limit?.min != null && value < limit.min) return `En az ${limit.min} olmalı.`;
-  if (limit?.max != null && value > limit.max) return `En çok ${limit.max} olabilir.`;
+  if (!Number.isFinite(value)) return "Enter a number.";
+  if (integer && !Number.isInteger(value)) return "Enter a whole number.";
+  if (limit?.min != null && value < limit.min) return `Must be at least ${limit.min}.`;
+  if (limit?.max != null && value > limit.max) return `Can be at most ${limit.max}.`;
   return null;
 }
 
@@ -231,8 +231,8 @@ export function describeOptions(options: LabOptions, config: SearchConfig): stri
   if (options.mode === "hybrid") {
     parts.push(
       native
-        ? "depoda birleştirme"
-        : `ağırlık ${options.vector_weight}/${options.keyword_weight}, rrf_k=${options.rrf_k}`,
+        ? "fusion in the store"
+        : `weights ${options.vector_weight}/${options.keyword_weight}, rrf_k=${options.rrf_k}`,
     );
   }
   if (isRelevant("keyword_ranker", options, config) && options.keyword_ranker !== "ts_rank_cd") {

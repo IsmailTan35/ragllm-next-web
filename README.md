@@ -4,7 +4,7 @@ The web interface of RagLLM, a RAG platform that runs locally ([`ragllm-api`](ht
 
 The interface has no server-side logic of its own: the browser calls the backend directly. There is no authentication; the project is designed to run locally.
 
-The interface text is in Turkish. Code, comments and this document are in English.
+The interface text is in English, as are code, comments and this document. The backend's prompts to the answer model and the sample documents are partly Turkish; see the `ragllm-api` README.
 
 Contents: [Pages](#pages) · [Backend connection](#backend-connection) · [Running](#running) · [Commands](#commands) · [Architecture](#architecture) · [Adding a page](#adding-a-page) · [Shared components](#shared-components-componentsui)
 
@@ -33,7 +33,7 @@ The shell shown on every page: a navigation bar on the left (a drawer on narrow 
 
 - Answers are streamed; the sources used are listed under each answer.
 - The open conversation is kept in the address (`/?c=<id>`): a reload shows the same conversation, and back/forward move between conversations.
-- Under each answer: check warnings (invalid citation, unsupported number), "not found in the documents" and "interrupted" badges, chunks that did not fit the context, used and unused sources, copy, regenerate, like / dislike (reason and note), follow-up questions, and a link to the trace (`/traces/<id>`).
+- Under each answer: check warnings (invalid citation, unsupported number), "Not found in the documents" and "Interrupted: …" badges, chunks that did not fit the context, used and unused sources, copy, regenerate, like / dislike (reason and note), follow-up questions, and a link to the trace (`/traces/<id>`).
 - Queue status, a message per error code, a Stop button, and editing a user message to ask again.
 - Options panel: per-request model, retrieval mode, `top_k`, template, document / collection filter and `generation` fields. Choices are stored in the browser.
 - Conversation list: search, pin, archive, rename, LLM-generated title, Markdown / JSON export, delete.
@@ -68,7 +68,7 @@ No answer is generated; only the retrieval stages run.
 - Each result shows its vector / keyword rank and score, RRF score, reranker score and rank change, and a link to the chunk explorer.
 - From `POST /api/search/detail`: stage timings (stacked bar plus values), generated queries, reranker and store notes, resolved options.
 - Comparison: the same question is run with two configurations in turn; the two result lists are shown side by side with shared chunks, chunks on one side only and rank differences marked.
-- Vector stores card: status from `GET /api/vector-stores` (record count, HNSW parameters, sync state) and confirmed "sync Qdrant" / "rebuild" buttons.
+- Vector stores card: status from `GET /api/vector-stores` (record count, HNSW parameters, sync state) and confirmed "Sync Qdrant" / "Rebuild" buttons.
 - Recent queries are stored in the browser.
 
 ### `/evaluation` Evaluation
@@ -119,7 +119,7 @@ Four tabs; the active tab and selections are kept in the address.
 - Requests go from the browser straight to the backend. There are no Next.js API routes, no proxy and no server-side data fetching. The backend's CORS setting must therefore allow the interface's address; `docker-compose.yml` in `ragllm-api` sets it to `http://localhost:${FRONTEND_PORT}` (3000 by default).
 - Chat answers and model download progress are NDJSON streams (`streamNdjson`): the response body is read line by line and each line is one event.
 - Every request is sent with `cache: "no-store"`. Failed responses become an `ApiError`; `status: 0` means the backend could not be reached at all.
-- The shell polls `GET /api/health`: every 4 seconds while the models are not ready and every 30 seconds once they are. The status indicator and the "models are not ready yet" warning are fed from it.
+- The shell polls `GET /api/health`: every 4 seconds while the models are not ready and every 30 seconds once they are. The status indicator and the "Models are not ready yet" warning are fed from it.
 
 ## Running
 
@@ -288,7 +288,7 @@ Example page:
 import type { Metadata } from "next";
 import SettingsView from "@/components/settings/SettingsView";
 
-export const metadata: Metadata = { title: "Ayarlar" };
+export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return <SettingsView />;
@@ -306,7 +306,7 @@ export default function SettingsView() {
   const toast = useToast();
   const { noteFailure } = useHealth();
   return (
-    <Page title="Ayarlar" description="Çalışma zamanı ayarları" width="narrow">
+    <Page title="Settings" description="Runtime settings" width="narrow">
       <Card>...</Card>
     </Page>
   );
@@ -320,7 +320,7 @@ export default function SettingsView() {
 - **Data fetching** is client-side (`"use client"` components call `lib/api`). Call `useHealth().noteFailure(err)` in `catch` blocks. To reload data when the backend becomes reachable again, add `useHealth().online` to the effect's dependencies.
 - **`useSearchParams` and `useParams`:** a component that uses them must be inside `<Suspense>` (`cacheComponents` is on in `next.config.ts`); see `app/page.tsx` and `app/traces/[id]/page.tsx`.
 - **Notifications:** `useToast()`; use `Alert` for persistent in-page warnings.
-- Interface text is Turkish; comments and variable and function names are English.
+- Interface text is English, like comments and variable and function names. Do not add text in another language to the interface.
 - Follow the note in `AGENTS.md`: the documentation for this Next.js version is under `node_modules/next/dist/docs/`.
 
 ## Shared components (`components/ui`)

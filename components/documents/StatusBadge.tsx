@@ -2,9 +2,9 @@ import { Badge, type BadgeTone } from "@/components/ui";
 import type { DocumentStatus } from "@/lib/api";
 
 export const STATUS_LABELS: Record<DocumentStatus, string> = {
-  ready: "Hazır",
-  processing: "İşleniyor",
-  failed: "Hata",
+  ready: "Ready",
+  processing: "Processing",
+  failed: "Failed",
 };
 
 const TONES: Record<DocumentStatus, BadgeTone> = {

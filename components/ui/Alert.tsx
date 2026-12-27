@@ -34,7 +34,7 @@ export function Alert({
       {onDismiss && (
         <button
           type="button"
-          aria-label="Uyarıyı kapat"
+          aria-label="Dismiss alert"
           onClick={onDismiss}
           className="shrink-0 rounded-sm opacity-70 hover:opacity-100"
         >

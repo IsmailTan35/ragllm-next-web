@@ -17,12 +17,12 @@ import {
 import { formatBytes, formatDateTime, formatDuration } from "@/lib/format";
 
 const SYNC_STATE: Record<string, { label: string; tone: BadgeTone }> = {
-  source: { label: "doğruluk kaynağı", tone: "neutral" },
-  idle: { label: "henüz eşitlenmedi", tone: "neutral" },
-  syncing: { label: "eşitleniyor", tone: "accent" },
-  ok: { label: "eşitlendi", tone: "ok" },
-  unavailable: { label: "ulaşılamıyor", tone: "warn" },
-  error: { label: "eşitleme hatası", tone: "danger" },
+  source: { label: "source of truth", tone: "neutral" },
+  idle: { label: "not synced yet", tone: "neutral" },
+  syncing: { label: "syncing", tone: "accent" },
+  ok: { label: "synced", tone: "ok" },
+  unavailable: { label: "unreachable", tone: "warn" },
+  error: { label: "sync error", tone: "danger" },
 };
 
 function Item({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
@@ -35,10 +35,10 @@ function Item({ label, children, title }: { label: string; children: ReactNode; 
 }
 
 function describeSync(result: QdrantSyncResult): string {
-  if (result.skipped) return `Atlandı: ${result.reason ?? "başka bir örnek eşitliyor"}`;
+  if (result.skipped) return `Skipped: ${result.reason ?? "another instance is syncing"}`;
   const parts = [
-    `${formatNumber(result.upserted ?? 0)} parça yazıldı`,
-    `${formatNumber(result.deleted ?? 0)} parça silindi`,
+    `${formatNumber(result.upserted ?? 0)} chunks written`,
+    `${formatNumber(result.deleted ?? 0)} chunks deleted`,
   ];
   if (result.duration_ms != null) parts.push(formatDuration(result.duration_ms));
   return parts.join(", ");
@@ -51,13 +51,13 @@ function StoreColumn({ store, isDefault }: { store: VectorStoreStatus; isDefault
   const pending = typeof sync?.pending === "object" && sync.pending !== null ? sync.pending : null;
 
   return (
-    <section aria-label={`${store.name} deposu`} className="min-w-0 rounded-md border border-line p-3">
+    <section aria-label={`${store.name} store`} className="min-w-0 rounded-md border border-line p-3">
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <h3 className="font-mono text-sm font-semibold">{store.name}</h3>
-        <Badge tone={store.available ? "ok" : "danger"}>{store.available ? "erişilebilir" : "kapalı"}</Badge>
-        {isDefault && <Badge tone="accent">varsayılan</Badge>}
+        <Badge tone={store.available ? "ok" : "danger"}>{store.available ? "available" : "off"}</Badge>
+        {isDefault && <Badge tone="accent">default</Badge>}
         {state && <Badge tone={state.tone}>{state.label}</Badge>}
-        {sync?.in_sync === false && <Badge tone="warn">eşit değil</Badge>}
+        {sync?.in_sync === false && <Badge tone="warn">out of sync</Badge>}
       </div>
       {store.error && (
         <Alert tone="warn" className="mb-2">
@@ -66,21 +66,21 @@ function StoreColumn({ store, isDefault }: { store: VectorStoreStatus; isDefault
       )}
       {sync?.error && sync.error !== store.error && (
         <Alert tone="warn" className="mb-2">
-          Eşitleme: {sync.error}
+          Sync: {sync.error}
         </Alert>
       )}
       <dl className="divide-y divide-line text-sm">
-        <Item label="Parça sayısı">{store.count != null ? formatNumber(store.count) : "-"}</Item>
-        {store.url && <Item label="Adres">{store.url}</Item>}
+        <Item label="Chunk count">{store.count != null ? formatNumber(store.count) : "-"}</Item>
+        {store.url && <Item label="Address">{store.url}</Item>}
         {store.collection && (
-          <Item label="Koleksiyon">
+          <Item label="Collection">
             {store.collection}
-            {store.collection_exists === false ? " (yok)" : ""}
+            {store.collection_exists === false ? " (missing)" : ""}
           </Item>
         )}
         {index && (
           <>
-            <Item label="İndeks">
+            <Item label="Index">
               {[index.type, index.distance, index.name].filter(Boolean).join(" · ") || "-"}
             </Item>
             <Item label="HNSW m / ef_construction">
@@ -88,26 +88,26 @@ function StoreColumn({ store, isDefault }: { store: VectorStoreStatus; isDefault
             </Item>
             <Item
               label="ef_search"
-              title="Sorguda verilmezse kullanılan arama genişliği"
+              title="Search width used when the query does not set one"
             >
-              {index.ef_search ?? "deponun varsayılanı"}
+              {index.ef_search ?? "the store's default"}
             </Item>
-            {index.size_bytes != null && <Item label="İndeks boyutu">{formatBytes(index.size_bytes)}</Item>}
+            {index.size_bytes != null && <Item label="Index size">{formatBytes(index.size_bytes)}</Item>}
             {index.indexed_vectors_count != null && (
               <Item
-                label="İndeksli vektör"
-                title="Küçük segmentlerde HNSW kurulmaz, tam tarama yapılır; bu yüzden 0 olabilir"
+                label="Indexed vectors"
+                title="HNSW is not built for small segments, a full scan is done instead; so this can be 0"
               >
                 {formatNumber(index.indexed_vectors_count)}
-                {index.segments_count != null ? ` · ${index.segments_count} segment` : ""}
+                {index.segments_count != null ? ` · ${index.segments_count} segments` : ""}
               </Item>
             )}
             {index.full_scan_threshold_kb != null && (
-              <Item label="Tam tarama eşiği">{formatNumber(index.full_scan_threshold_kb)} KB</Item>
+              <Item label="Full scan threshold">{formatNumber(index.full_scan_threshold_kb)} KB</Item>
             )}
-            {index.status && <Item label="Durum">{index.status}</Item>}
+            {index.status && <Item label="Status">{index.status}</Item>}
             {index.sparse && (
-              <Item label="Seyrek vektör">
+              <Item label="Sparse vector">
                 {[index.sparse.name, index.sparse.modifier, index.sparse.weights].filter(Boolean).join(" · ")}
               </Item>
             )}
@@ -115,23 +115,23 @@ function StoreColumn({ store, isDefault }: { store: VectorStoreStatus; isDefault
         )}
         {pending && (
           <Item
-            label="Bekleyen"
-            title="Eksik: PostgreSQL'de olup depoya yazılmamış. Fazla: depoda olup PostgreSQL'den silinmiş."
+            label="Pending"
+            title="Missing: in PostgreSQL but not written to the store. Stale: in the store but deleted from PostgreSQL."
           >
-            {formatNumber(pending.missing)} eksik · {formatNumber(pending.stale)} fazla
+            {formatNumber(pending.missing)} missing · {formatNumber(pending.stale)} stale
             <span className="text-muted"> (PostgreSQL: {formatNumber(pending.postgres_count)})</span>
           </Item>
         )}
         {sync?.last_sync_at && (
-          <Item label="Son eşitleme">
+          <Item label="Last sync">
             {formatDateTime(sync.last_sync_at)}
             {sync.last_duration_ms != null ? ` · ${formatDuration(sync.last_duration_ms)}` : ""}
           </Item>
         )}
         {sync?.runs != null && (
-          <Item label="Eşitleme sayısı" title="Bu backend örneğinin yaptığı eşitlemeler; yeniden başlayınca sıfırlanır">
+          <Item label="Sync count" title="Syncs done by this backend instance; resets on restart">
             {formatNumber(sync.runs)}
-            {sync.listening != null ? (sync.listening ? " · değişiklikler dinleniyor" : " · dinlemiyor") : ""}
+            {sync.listening != null ? (sync.listening ? " · listening for changes" : " · not listening") : ""}
           </Item>
         )}
       </dl>
@@ -157,7 +157,7 @@ export default function VectorStoresCard() {
       const result = kind === "sync" ? await syncQdrant() : await rebuildQdrant();
       toast({
         tone: result.skipped ? "info" : "ok",
-        title: kind === "sync" ? "Qdrant eşitlendi" : "Qdrant koleksiyonu yeniden kuruldu",
+        title: kind === "sync" ? "Qdrant synced" : "Qdrant collection rebuilt",
         description: describeSync(result),
       });
       setConfirm(null);
@@ -165,7 +165,7 @@ export default function VectorStoresCard() {
       noteFailure(err);
       toast({
         tone: "danger",
-        title: kind === "sync" ? "Qdrant eşitlenemedi" : "Qdrant yeniden kurulamadı",
+        title: kind === "sync" ? "Could not sync Qdrant" : "Could not rebuild Qdrant",
         description: errorMessage(err),
       });
     } finally {
@@ -177,43 +177,43 @@ export default function VectorStoresCard() {
   return (
     <Card>
       <CardHeader
-        title="Vektör depoları"
-        description="PostgreSQL'deki parçalar doğruluk kaynağıdır; Qdrant onlardan kendiliğinden eşitlenir. Düğmeler elle tetiklemek içindir."
+        title="Vector stores"
+        description="The chunks in PostgreSQL are the source of truth; Qdrant is synced from them automatically. The buttons are for triggering it by hand."
         actions={
           <>
             <Button size="sm" variant="ghost" icon="refresh" onClick={resource.reload}>
-              Yenile
+              Refresh
             </Button>
             <Button
               size="sm"
               disabled={!qdrant?.available || working}
-              title={qdrant?.available ? "Eksikleri yazar, fazlaları siler" : "Qdrant'a ulaşılamıyor"}
+              title={qdrant?.available ? "Writes the missing chunks, deletes the stale ones" : "Qdrant is unreachable"}
               onClick={() => setConfirm("sync")}
             >
-              Qdrant&apos;ı eşitle
+              Sync Qdrant
             </Button>
             <Button
               size="sm"
               variant="danger"
               disabled={!qdrant?.available || working}
-              title={qdrant?.available ? "Koleksiyonu silip baştan kurar" : "Qdrant'a ulaşılamıyor"}
+              title={qdrant?.available ? "Deletes the collection and builds it from scratch" : "Qdrant is unreachable"}
               onClick={() => setConfirm("rebuild")}
             >
-              Yeniden kur
+              Rebuild
             </Button>
           </>
         }
       />
       {resource.error != null && (
         <Alert tone="danger" className="mb-3">
-          Depo durumu alınamadı: {errorMessage(resource.error)}
+          Could not load store status: {errorMessage(resource.error)}
         </Alert>
       )}
       {!data ? (
         resource.error == null && (
           <p className="flex items-center gap-2 text-sm text-muted">
-            <Spinner size={14} label="Depo durumu yükleniyor" />
-            Depo durumu yükleniyor…
+            <Spinner size={14} label="Loading store status" />
+            Loading store status…
           </p>
         )
       ) : (
@@ -226,35 +226,35 @@ export default function VectorStoresCard() {
 
       <ConfirmDialog
         open={confirm === "sync"}
-        title="Qdrant şimdi eşitlensin mi?"
-        confirmLabel="Eşitle"
+        title="Sync Qdrant now?"
+        confirmLabel="Sync"
         tone="primary"
         busy={working}
         onClose={() => setConfirm(null)}
         onConfirm={() => void run("sync")}
       >
         <p>
-          PostgreSQL&apos;de olup Qdrant&apos;ta eksik olan parçalar yazılır, PostgreSQL&apos;den silinmiş
-          olanlar Qdrant&apos;tan kaldırılır. Embedding yeniden hesaplanmaz. Normalde bu işlem
-          kendiliğinden yapılır.
+          Chunks that are in PostgreSQL but missing in Qdrant are written, and chunks deleted from PostgreSQL
+          are removed from Qdrant. Embeddings are not recomputed. Normally this happens
+          automatically.
         </p>
       </ConfirmDialog>
 
       <ConfirmDialog
         open={confirm === "rebuild"}
-        title="Qdrant koleksiyonu yeniden kurulsun mu?"
-        confirmLabel="Sil ve yeniden kur"
+        title="Rebuild the Qdrant collection?"
+        confirmLabel="Delete and rebuild"
         busy={working}
         onClose={() => setConfirm(null)}
         onConfirm={() => void run("rebuild")}
       >
         <p>
-          Qdrant koleksiyonu <strong>silinir</strong> ve tüm parçalar PostgreSQL&apos;den yeniden kopyalanır
-          (embedding yeniden hesaplanmaz). İşlem sürerken Qdrant ile yapılan aramalar pgvector&apos;e düşer.
+          The Qdrant collection is <strong>deleted</strong> and all chunks are copied again from PostgreSQL
+          (embeddings are not recomputed). While it runs, searches using Qdrant fall back to pgvector.
         </p>
         <p className="text-muted">
-          HNSW ayarları (QDRANT_HNSW_M, QDRANT_HNSW_EF_CONSTRUCT) ya da seyrek vektör formülü değiştiğinde
-          gerekir.
+          Needed when the HNSW settings (QDRANT_HNSW_M, QDRANT_HNSW_EF_CONSTRUCT) or the sparse vector formula
+          change.
         </p>
       </ConfirmDialog>
     </Card>

@@ -28,7 +28,7 @@ export const collator = new Intl.Collator("tr", { numeric: true, sensitivity: "b
 // ---------------------------------------------------------------- formatting
 
 const decimal = (digits: number) =>
-  new Intl.NumberFormat("tr-TR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const DECIMALS = [decimal(0), decimal(1), decimal(2), decimal(3), decimal(4)];
 
 export function fmtNum(value: number | null | undefined, digits = 3): string {
@@ -39,9 +39,9 @@ export function fmtNum(value: number | null | undefined, digits = 3): string {
 export function fmtMs(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "–";
   if (value < 1000) return `${fmtNum(value, value < 100 ? 1 : 0)} ms`;
-  if (value < 60_000) return `${fmtNum(value / 1000, 2)} sn`;
+  if (value < 60_000) return `${fmtNum(value / 1000, 2)} s`;
   const minutes = Math.floor(value / 60_000);
-  return `${minutes} dk ${Math.round((value % 60_000) / 1000)} sn`;
+  return `${minutes} min ${Math.round((value % 60_000) / 1000)} s`;
 }
 
 export function isRate(value: unknown): value is EvalRate {
@@ -60,10 +60,10 @@ export function metricNumber(value: EvalMetricValue): number | null {
 }
 
 export function fmtPercent(rate: number): string {
-  return `%${fmtNum(rate * 100, 1)}`;
+  return `${fmtNum(rate * 100, 1)}%`;
 }
 
-/** `{rate, count, total}` → "%88,5 (46/52)"; plain number → "0,936"; otherwise "–". */
+/** `{rate, count, total}` → "88.5% (46/52)"; plain number → "0.936"; otherwise "–". */
 export function fmtMetric(value: EvalMetricValue): string {
   if (isRate(value)) return `${fmtPercent(value.rate)} (${value.count}/${value.total})`;
   if (typeof value === "number") return Number.isInteger(value) ? String(value) : fmtNum(value);
@@ -92,7 +92,7 @@ export function fmtValue(value: unknown): string {
   if (value === null) return "null";
   if (typeof value === "string") return value;
   if (Array.isArray(value) && value.length > 4) {
-    return `[${value.length} öğe] ${JSON.stringify(value.slice(0, 2)).slice(0, -1)}, …]`;
+    return `[${value.length} items] ${JSON.stringify(value.slice(0, 2)).slice(0, -1)}, …]`;
   }
   return JSON.stringify(value);
 }
@@ -100,19 +100,19 @@ export function fmtValue(value: unknown): string {
 /** Summary in the form "mode=hybrid, top_k=6". */
 export function fmtOptions(options: Record<string, unknown> | null | undefined): string {
   const entries = Object.entries(options ?? {});
-  if (!entries.length) return "varsayılan";
+  if (!entries.length) return "default";
   return entries.map(([key, value]) => `${key}=${fmtValue(value)}`).join(", ");
 }
 
 // ---------------------------------------------------------------- labels
 
 export const STATUS_LABELS: Record<string, string> = {
-  queued: "Kuyrukta",
-  running: "Çalışıyor",
-  completed: "Tamamlandı",
-  failed: "Başarısız",
-  cancelled: "İptal edildi",
-  skipped: "Atlandı",
+  queued: "Queued",
+  running: "Running",
+  completed: "Completed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  skipped: "Skipped",
 };
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -129,54 +129,54 @@ export function RunStatusBadge({ status }: { status: string }) {
 }
 
 export const RETRIEVAL_LABELS: Record<string, string> = {
-  hit_at_1: "İsabet@1",
-  hit_at_3: "İsabet@3",
-  hit_at_k: "İsabet@K",
+  hit_at_1: "Hit@1",
+  hit_at_3: "Hit@3",
+  hit_at_k: "Hit@K",
   mrr: "MRR",
-  ndcg: "nDCG@K (belge)",
-  recall: "Recall@K (beklenen belgeler)",
-  all_found: "Tüm beklenen belgeler bulundu",
-  evidence_hit: "Cevabı içeren parça ilk K'da",
-  evidence_recall: "Alıntı recall (parça düzeyi)",
-  context_has_answer: "Bağlam cevabın tamamını içeriyor",
+  ndcg: "nDCG@K (document)",
+  recall: "Recall@K (expected documents)",
+  all_found: "All expected documents found",
+  evidence_hit: "Chunk containing the answer in top K",
+  evidence_recall: "Evidence recall (chunk level)",
+  context_has_answer: "Context contains the full answer",
 };
 
 export const ANSWER_LABELS: Record<string, string> = {
-  accuracy: "Doğruluk (nihai)",
-  answerable_accuracy: "Doğruluk (cevaplanabilir sorular)",
-  facts_accuracy: "Kural: anahtar bilgiler cevapta var",
-  judge_accuracy: "Hakem: doğru",
-  judge_score: "Hakem puanı (doğru=1, kısmi=0,5)",
-  faithfulness: "Hakem: bağlama sadık",
-  faithfulness_score: "Sadakat puanı",
-  citation_support: "Hakem: atıflar cevabı destekliyor",
-  grounded_numbers: "Kural: sayılar bağlamda var",
-  citation_rate: "Kaynak gösterilen cevaplar",
-  citation_accuracy: "Atıf doğru parçayı gösteriyor",
-  citation_precision: "Atıf kesinliği (ortalama)",
-  invalid_citations: "Geçersiz atıf içeren cevaplar",
-  abstention: "Cevapsız soruda çekimser kalma",
-  false_abstention: "Yersiz \"bilgi yok\"",
-  language_match: "Cevap dili = soru dili",
-  retrieval_ok: "Bağlamın cevabı içerdiği sorular",
-  retrieval_ok_answer_wrong: "Bağlam doğru, cevap yanlış",
-  answerable: "Cevaplanabilir soru",
-  unanswerable: "Cevapsız soru",
+  accuracy: "Correctness (final)",
+  answerable_accuracy: "Correctness (answerable questions)",
+  facts_accuracy: "Rule: key facts present in the answer",
+  judge_accuracy: "Judge: correct",
+  judge_score: "Judge score (correct=1, partial=0.5)",
+  faithfulness: "Judge: faithful to the context",
+  faithfulness_score: "Faithfulness score",
+  citation_support: "Judge: citations support the answer",
+  grounded_numbers: "Rule: numbers present in the context",
+  citation_rate: "Answers that cite a source",
+  citation_accuracy: "Citation points to the right chunk",
+  citation_precision: "Citation precision (mean)",
+  invalid_citations: "Answers with invalid citations",
+  abstention: "Abstained on unanswerable questions",
+  false_abstention: "Unwarranted \"no information\"",
+  language_match: "Answer language = question language",
+  retrieval_ok: "Questions whose context contains the answer",
+  retrieval_ok_answer_wrong: "Context right, answer wrong",
+  answerable: "Answerable questions",
+  unanswerable: "Unanswerable questions",
 };
 
 export const LATENCY_LABELS: Record<string, string> = {
-  queue_ms: "LLM kuyruğu",
-  rewrite_ms: "sorgu yeniden yazma",
-  expand_ms: "sorgu genişletme",
-  embed_ms: "soru embedding'i",
-  search_ms: "veritabanı araması",
-  rerank_ms: "yeniden sıralama",
-  first_token_ms: "ilk token",
-  llm_ms: "LLM (cevabın tamamı)",
-  followups_ms: "takip soruları",
-  total_ms: "hattın tamamı",
-  judge_correctness_ms: "hakem: doğruluk",
-  judge_faithfulness_ms: "hakem: sadakat",
+  queue_ms: "LLM queue",
+  rewrite_ms: "query rewrite",
+  expand_ms: "query expansion",
+  embed_ms: "question embedding",
+  search_ms: "database search",
+  rerank_ms: "reranking",
+  first_token_ms: "first token",
+  llm_ms: "LLM (full answer)",
+  followups_ms: "follow-up questions",
+  total_ms: "full pipeline",
+  judge_correctness_ms: "judge: correctness",
+  judge_faithfulness_ms: "judge: faithfulness",
 };
 
 /** Readable label for a flat metric name in the comparison ("retrieval.mrr", "latency.llm_ms.p50"). */
@@ -185,7 +185,7 @@ export function metricLabel(metric: string): string {
   if (section === "retrieval") return RETRIEVAL_LABELS[key] ?? key;
   if (section === "answers") return ANSWER_LABELS[key] ?? key;
   if (section === "latency") return `${LATENCY_LABELS[key] ?? key} ${stat ?? ""}`.trim();
-  if (metric === "failed") return "Çalıştırılamayan soru";
+  if (metric === "failed") return "Questions that could not be run";
   return metric;
 }
 
@@ -193,7 +193,7 @@ export function labelOf(
   items: { id: string; label: string }[] | undefined,
   id: string | null | undefined,
 ): string {
-  if (!id || id === "untyped") return "türsüz";
+  if (!id || id === "untyped") return "untyped";
   return items?.find((item) => item.id === id)?.label ?? id;
 }
 
@@ -249,7 +249,7 @@ export function ChangeMark({
     return (
       <span className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-ok">
         <span aria-hidden="true">▲</span>
-        {compact ? <span className="sr-only">iyileşti</span> : "iyileşti"}
+        {compact ? <span className="sr-only">improved</span> : "improved"}
       </span>
     );
   }
@@ -257,7 +257,7 @@ export function ChangeMark({
     return (
       <span className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-danger">
         <span aria-hidden="true">▼</span>
-        {compact ? <span className="sr-only">geriledi</span> : "geriledi"}
+        {compact ? <span className="sr-only">regressed</span> : "regressed"}
       </span>
     );
   }
@@ -265,7 +265,7 @@ export function ChangeMark({
     return (
       <span className="inline-flex items-center gap-1 whitespace-nowrap text-muted">
         <span aria-hidden="true">=</span>
-        {compact ? <span className="sr-only">aynı</span> : "aynı"}
+        {compact ? <span className="sr-only">same</span> : "same"}
       </span>
     );
   }
@@ -322,7 +322,7 @@ export function ExportButtons({
       await downloadEvalExport(target, format);
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "İndirilemedi", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Download failed", description: errorMessage(err) });
     } finally {
       setBusy(null);
     }
@@ -339,7 +339,7 @@ export function ExportButtons({
           loading={busy === format}
           onClick={() => void download(format)}
         >
-          {target.kind === "dataset" ? "JSONL indir" : format === "json" ? "JSON indir" : "Markdown indir"}
+          {target.kind === "dataset" ? "Download JSONL" : format === "json" ? "Download JSON" : "Download Markdown"}
         </Button>
       ))}
     </>
@@ -361,15 +361,15 @@ export function Pager({
   const from = total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + limit, total);
   return (
-    <nav aria-label="Sayfalama" className="flex items-center justify-end gap-2 text-sm">
+    <nav aria-label="Pagination" className="flex items-center justify-end gap-2 text-sm">
       <span className="text-muted tabular-nums" aria-live="polite">
         {from}–{to} / {total}
       </span>
       <Button size="sm" disabled={offset <= 0} onClick={() => onChange(Math.max(0, offset - limit))}>
-        Önceki
+        Previous
       </Button>
       <Button size="sm" disabled={offset + limit >= total} onClick={() => onChange(offset + limit)}>
-        Sonraki
+        Next
       </Button>
     </nav>
   );

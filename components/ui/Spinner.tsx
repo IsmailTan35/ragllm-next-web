@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 /** Spinning loading indicator. `label` is for screen readers. */
 export function Spinner({
   size = 16,
-  label = "Yükleniyor",
+  label = "Loading",
   className,
 }: {
   size?: number;

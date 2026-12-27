@@ -17,9 +17,9 @@ function originOf(result: SearchResult): Origin {
 }
 
 const ORIGIN_LABEL: Record<Origin, string | null> = {
-  both: "İki aramada da",
-  vector: "Yalnızca vektör",
-  keyword: "Yalnızca anahtar kelime",
+  both: "In both searches",
+  vector: "Vector only",
+  keyword: "Keyword only",
   unknown: null,
 };
 
@@ -42,7 +42,7 @@ export function RankDelta({ delta, title }: { delta: number; title?: string }) {
   if (delta === 0) {
     return (
       <span className="text-muted" title={title}>
-        = <span className="sr-only">sıra değişmedi</span>
+        = <span className="sr-only">rank unchanged</span>
       </span>
     );
   }
@@ -51,7 +51,7 @@ export function RankDelta({ delta, title }: { delta: number; title?: string }) {
     <span className={cn("font-semibold", up ? "text-ok" : "text-danger")} title={title}>
       <span aria-hidden="true">{up ? "↑" : "↓"}</span>
       {Math.abs(delta)}
-      <span className="sr-only">{up ? " sıra yükseldi" : " sıra düştü"}</span>
+      <span className="sr-only">{up ? " ranks up" : " ranks down"}</span>
     </span>
   );
 }
@@ -100,68 +100,68 @@ export default function ResultCard({
 
   return (
     <Card padded={false} className={cn("border-l-4", ORIGIN_EDGE[origin])}>
-      <article aria-label={`${rank}. sonuç: ${result.filename}`}>
+      <article aria-label={`Result ${rank}: ${result.filename}`}>
         <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line px-4 py-2.5">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-raised text-xs font-semibold tabular-nums">
             {rank}
           </span>
           <div className="min-w-0 flex-1">
             <span className="font-medium break-all">{result.filename}</span>
-            {result.page != null && <span className="ml-2 text-xs text-muted">sayfa {result.page}</span>}
+            {result.page != null && <span className="ml-2 text-xs text-muted">page {result.page}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {compare &&
               (compare.otherRank == null ? (
-                <Badge tone="warn" title={`Bu parça ${compare.otherLabel} sonuçlarında yok`}>
-                  Yalnızca burada
+                <Badge tone="warn" title={`This chunk is not in the ${compare.otherLabel} results`}>
+                  Only here
                 </Badge>
               ) : (
                 <Badge
                   tone="ok"
-                  title={`Bu parça ${compare.otherLabel} sonuçlarında ${compare.otherRank}. sırada`}
+                  title={`This chunk is ranked #${compare.otherRank} in the ${compare.otherLabel} results`}
                 >
-                  Ortak · {compare.otherLabel} #{compare.otherRank}{" "}
+                  Shared · {compare.otherLabel} #{compare.otherRank}{" "}
                   <RankDelta delta={compare.otherRank - rank} />
                 </Badge>
               ))}
             {label && <Badge tone={ORIGIN_TONE[origin]}>{label}</Badge>}
             <Link
               href={explorerHref}
-              title="Parçayı belge içinde, parça gezgininde aç"
+              title="Open the chunk in its document, in the chunk explorer"
               className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-accent hover:underline"
             >
               <Icon name="layers" size={13} />
-              Parça gezgini
+              Chunk explorer
             </Link>
           </div>
         </header>
 
         <dl className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line bg-panel px-4 py-2 text-xs">
           <Score
-            label="Vektör"
-            title="Vektör aramasındaki sıra ve kosinüs benzerliği"
+            label="Vector"
+            title="Rank in vector search and cosine similarity"
             dim={result.vector_rank == null}
           >
             {result.vector_rank == null
-              ? "yok"
+              ? "none"
               : `#${result.vector_rank} · ${formatScore(result.vector_score, 3)}`}
           </Score>
           <Score
-            label="Kelime"
-            title="Anahtar kelime aramasındaki sıra ve ham puan (ts_rank_cd ya da BM25)"
+            label="Keyword"
+            title="Rank in keyword search and raw score (ts_rank_cd or BM25)"
             dim={result.keyword_rank == null}
           >
             {result.keyword_rank == null
-              ? "yok"
+              ? "none"
               : `#${result.keyword_rank} · ${formatScore(result.keyword_score, 3)}`}
           </Score>
-          <Score label="RRF" title="Birleştirme (RRF) puanı">
+          <Score label="RRF" title="Fusion (RRF) score">
             {formatScore(result.score)}
             {reranked && fusionRank != null && <span className="text-muted"> (#{fusionRank})</span>}
           </Score>
           <Score
             label="Rerank"
-            title="Cross-encoder ilgililik puanı (0–1) ve reranker sonrası sıra"
+            title="Cross-encoder relevance score (0–1) and rank after the reranker"
             dim={!reranked}
           >
             {reranked ? (
@@ -170,18 +170,18 @@ export default function ResultCard({
                 {result.rerank_rank != null && ` · #${result.rerank_rank}`}
               </>
             ) : (
-              "uygulanmadı"
+              "not applied"
             )}
           </Score>
           {reranked && fusionRank != null && (
             <Score
-              label="Sıra değişimi"
-              title="Dönen parçalar içinde RRF puanına göre sıradan reranker sonrası sıraya"
+              label="Rank change"
+              title="From the rank by RRF score among the returned chunks to the rank after the reranker"
             >
               #{fusionRank} → #{rank} <RankDelta delta={fusionRank - rank} />
             </Score>
           )}
-          <Score label="id" title="Parça kimliği">
+          <Score label="id" title="Chunk id">
             {result.id}
           </Score>
         </dl>

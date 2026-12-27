@@ -10,35 +10,35 @@ import {
 import { fileExtension } from "@/lib/format";
 
 export const STAGE_LABELS: Record<DocumentStage, string> = {
-  queued: "Sırada",
-  extracting: "Metin çıkarılıyor",
+  queued: "Queued",
+  extracting: "Extracting text",
   ocr: "OCR",
-  chunking: "Parçalanıyor",
+  chunking: "Chunking",
   embedding: "Embedding",
-  writing: "Yazılıyor",
-  done: "Tamamlandı",
-  failed: "Hata",
+  writing: "Writing",
+  done: "Done",
+  failed: "Failed",
 };
 
 export const STRATEGY_LABELS: Record<ChunkStrategy, string> = {
-  recursive: "Sabit boyut (recursive)",
-  markdown: "Başlıklara göre (markdown)",
-  sentence: "Cümlelere göre (sentence)",
-  semantic: "Anlamsal (semantic)",
+  recursive: "Fixed size (recursive)",
+  markdown: "By headings (markdown)",
+  sentence: "By sentences (sentence)",
+  semantic: "Semantic (semantic)",
 };
 
 export const STRATEGY_HINTS: Record<ChunkStrategy, string> = {
-  recursive: "Sabit boyut; önce paragraf, sonra satır, cümle ve kelime sınırından böler.",
-  markdown: "Her başlık yeni parça başlatır; boyutu aşan bölüm kendi içinde bölünür.",
-  sentence: "Tam cümleleri boyut dolana kadar birleştirir.",
+  recursive: "Fixed size; splits at paragraph boundaries first, then at line, sentence and word boundaries.",
+  markdown: "Each heading starts a new chunk; a section over the size is split within itself.",
+  sentence: "Joins whole sentences until the size is reached.",
   semantic:
-    "Cümle benzerliğinin düştüğü yerden böler. Her cümle için embedding hesaplanır: uzun belgelerde belirgin biçimde yavaştır; örtüşme kullanılmaz.",
+    "Splits where sentence similarity drops. An embedding is computed for every sentence: noticeably slow on long documents; overlap is not used.",
 };
 
 export const SOURCE_LABELS: Record<DocumentSourceType, string> = {
-  file: "Dosya",
+  file: "File",
   url: "URL",
-  text: "Metin",
+  text: "Text",
 };
 
 export function strategyLabel(strategy: string): string {
@@ -74,8 +74,13 @@ export const FALLBACK_INGEST_OPTIONS: IngestOptions = {
   default_collection_id: DEFAULT_COLLECTION_ID,
 };
 
-const numberFormat = new Intl.NumberFormat("tr-TR");
+const numberFormat = new Intl.NumberFormat("en-US");
 
 export function formatNumber(value: number | null | undefined): string {
   return value == null ? "-" : numberFormat.format(value);
+}
+
+/** The noun in singular or plural form for the count ("1 document", "3 documents"). */
+export function plural(count: number, noun: string): string {
+  return count === 1 ? noun : `${noun}s`;
 }

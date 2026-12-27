@@ -37,31 +37,36 @@ import {
 import { formatDateTime, formatDuration, formatNumber, formatRatio } from "@/lib/format";
 
 const PERIODS = [
-  { value: "7", label: "7 gün" },
-  { value: "30", label: "30 gün" },
-  { value: "90", label: "90 gün" },
-  { value: "365", label: "1 yıl" },
+  { value: "7", label: "7 days" },
+  { value: "30", label: "30 days" },
+  { value: "90", label: "90 days" },
+  { value: "365", label: "1 year" },
 ] as const;
 
 type Period = (typeof PERIODS)[number]["value"];
 
 const STAGE_LABELS: Record<string, string> = {
-  total: "Toplam",
-  queue: "Kuyrukta bekleme",
-  rewrite: "Sorgu yeniden yazma",
-  expansion: "Sorgu genişletme",
+  total: "Total",
+  queue: "Queue wait",
+  rewrite: "Query rewrite",
+  expansion: "Query expansion",
   embed: "Embedding",
-  search: "Arama",
-  rerank: "Yeniden sıralama",
-  first_token: "İlk token",
+  search: "Search",
+  rerank: "Rerank",
+  first_token: "First token",
   llm: "Model (LLM)",
-  followups: "Takip soruları",
+  followups: "Follow-up questions",
 };
 
 /** Known stages in pipeline order, unknown ones at the end by name. */
 const STAGE_ORDER = Object.keys(STAGE_LABELS);
 
-const dayLabel = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
+/** "1 answer", "2 answers". */
+function counted(count: number, noun: string): string {
+  return `${formatNumber(count)} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+const dayLabel = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" });
 
 function formatDay(date: string): string {
   const parsed = new Date(`${date}T00:00:00`);
@@ -99,7 +104,7 @@ function DailyChart({ days }: { days: StatsDay[] }) {
         </div>
         <svg
           role="img"
-          aria-label={`Günlük soru sayısı: ${days.length} günde toplam ${total} soru, ${errors} hata; en yoğun günde ${max} soru.`}
+          aria-label={`Questions per day: ${total} questions in total over ${days.length} days, ${errors} errors; ${max} questions on the busiest day.`}
           viewBox={`0 0 ${days.length} ${height}`}
           preserveAspectRatio="none"
           className="h-40 min-w-0 flex-1 border-b border-l border-line"
@@ -109,7 +114,7 @@ function DailyChart({ days }: { days: StatsDay[] }) {
             const failed = (Math.min(day.errors, day.questions) / max) * height;
             return (
               <g key={day.date}>
-                <title>{`${formatDay(day.date)}: ${day.questions} soru${day.errors ? `, ${day.errors} hata` : ""}`}</title>
+                <title>{`${formatDay(day.date)}: ${day.questions} questions${day.errors ? `, ${day.errors} errors` : ""}`}</title>
                 {/* Invisible full-height area so that the tooltip also shows on empty days */}
                 <rect x={index} y={0} width={1} height={height} fill="transparent" />
                 <rect
@@ -137,23 +142,23 @@ function DailyChart({ days }: { days: StatsDay[] }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-accent" aria-hidden="true" /> Soru
+          <span className="size-2.5 rounded-sm bg-accent" aria-hidden="true" /> Questions
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-danger" aria-hidden="true" /> Hatalı
+          <span className="size-2.5 rounded-sm bg-danger" aria-hidden="true" /> Failed
         </span>
       </div>
       <details className="mt-2 text-sm">
         <summary className="rounded-sm text-xs text-muted select-none hover:text-fg">
-          Tablo olarak göster
+          Show as table
         </summary>
         <div className="mt-2 max-h-64 overflow-y-auto">
-          <Table caption="Günlük soru ve hata sayıları">
+          <Table caption="Question and error counts per day">
             <THead>
               <tr>
-                <Th>Gün</Th>
-                <Th align="right">Soru</Th>
-                <Th align="right">Hata</Th>
+                <Th>Day</Th>
+                <Th align="right">Questions</Th>
+                <Th align="right">Errors</Th>
               </tr>
             </THead>
             <TBody>
@@ -201,8 +206,8 @@ function LatencyChart({ latency }: { latency: Record<string, StatsLatency> }) {
                 <span className="absolute inset-y-0 left-0 rounded-sm bg-accent" style={{ width: `${p50}%` }} />
               </span>
               <span className="col-span-2 text-xs text-muted tabular-nums">
-                p50 {ms(item.p50)} · p95 {ms(item.p95)} · ort. {ms(item.avg)}
-                <span className="sr-only">, {item.count} ölçüm</span>
+                p50 {ms(item.p50)} · p95 {ms(item.p95)} · avg {ms(item.avg)}
+                <span className="sr-only">, {item.count} measurements</span>
               </span>
             </li>
           );
@@ -210,12 +215,12 @@ function LatencyChart({ latency }: { latency: Record<string, StatsLatency> }) {
       </ul>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-accent" aria-hidden="true" /> p50 (ortanca)
+          <span className="size-2.5 rounded-sm bg-accent" aria-hidden="true" /> p50 (median)
         </span>
         <span className="flex items-center gap-1.5">
           <span className="size-2.5 rounded-sm bg-accent/35" aria-hidden="true" /> p95
         </span>
-        <span>Hatalı istekler katılmaz.</span>
+        <span>Failed requests are excluded.</span>
       </div>
     </div>
   );
@@ -273,8 +278,8 @@ function FeedbackSummary({
   return (
     <Card>
       <CardHeader
-        title="Geri bildirim özeti"
-        description="Dönem içinde cevaplara verilen beğeni ve beğenmeme işaretleri."
+        title="Feedback summary"
+        description="Likes and dislikes given to answers during the period."
         actions={
           <Button
             size="sm"
@@ -283,20 +288,20 @@ function FeedbackSummary({
             loading={exporting}
             disabled={down === 0}
             onClick={onExport}
-            title="Beğenilmeyen cevapları değerlendirme kümesi biçiminde (JSONL) indirir"
+            title="Downloads the disliked answers in evaluation dataset format (JSONL)"
           >
-            Beğenilmeyenleri indir
+            Download disliked
           </Button>
         }
       />
       {rated === 0 ? (
-        <p className="text-sm text-muted">Bu dönemde geri bildirim verilmedi.</p>
+        <p className="text-sm text-muted">No feedback was given in this period.</p>
       ) : (
         <div className="space-y-4">
           <div>
             <div
               role="img"
-              aria-label={`${up} beğeni, ${down} beğenmeme`}
+              aria-label={`${up} likes, ${down} dislikes`}
               className="flex h-3 overflow-hidden rounded-full bg-raised"
             >
               <span className="bg-ok" style={{ width: `${(up / rated) * 100}%` }} />
@@ -304,23 +309,23 @@ function FeedbackSummary({
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
               <div>
-                <dt className="text-xs text-muted">Beğeni</dt>
+                <dt className="text-xs text-muted">Likes</dt>
                 <dd className="font-semibold text-ok tabular-nums">{formatNumber(up)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Beğenmeme</dt>
+                <dt className="text-xs text-muted">Dislikes</dt>
                 <dd className="font-semibold text-danger tabular-nums">{formatNumber(down)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Memnuniyet</dt>
+                <dt className="text-xs text-muted">Satisfaction</dt>
                 <dd className="font-semibold tabular-nums">{formatRatio(feedback.satisfaction)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Geri bildirim oranı</dt>
+                <dt className="text-xs text-muted">Feedback rate</dt>
                 <dd className="font-semibold tabular-nums">
                   {formatRatio(feedback.rate)}{" "}
                   <span className="text-xs font-normal text-muted">
-                    ({rated}/{feedback.answers ?? "-"} cevap)
+                    ({rated}/{feedback.answers ?? "-"} answers)
                   </span>
                 </dd>
               </div>
@@ -329,7 +334,7 @@ function FeedbackSummary({
 
           {reasons.length > 0 && (
             <div>
-              <h3 className="mb-2 text-xs font-medium text-muted">Beğenmeme nedenleri</h3>
+              <h3 className="mb-2 text-xs font-medium text-muted">Dislike reasons</h3>
               <BarList
                 tone="danger"
                 items={reasons.map((r) => ({
@@ -345,7 +350,7 @@ function FeedbackSummary({
 
       {recent && recent.length > 0 && (
         <div className="mt-4 border-t border-line pt-3">
-          <h3 className="mb-2 text-xs font-medium text-muted">Son beğenilmeyen cevaplar</h3>
+          <h3 className="mb-2 text-xs font-medium text-muted">Recent disliked answers</h3>
           <ul className="divide-y divide-line">
             {recent.map((item) => (
               <li key={item.id} className="py-2 text-sm">
@@ -354,7 +359,7 @@ function FeedbackSummary({
                   <span className="text-xs text-muted">{formatDateTime(item.updated_at)}</span>
                   {item.model && <span className="font-mono text-xs text-muted">{item.model}</span>}
                 </div>
-                <p className="mt-1 font-medium break-words">{item.question ?? "(soru kaydı yok)"}</p>
+                <p className="mt-1 font-medium break-words">{item.question ?? "(no question recorded)"}</p>
                 {item.comment && (
                   <p className="mt-0.5 break-words text-muted">“{item.comment}”</p>
                 )}
@@ -364,7 +369,7 @@ function FeedbackSummary({
                       href={`/?c=${encodeURIComponent(item.conversation_id)}`}
                       className="rounded-sm text-accent underline-offset-2 hover:underline"
                     >
-                      Sohbeti aç
+                      Open conversation
                     </Link>
                   )}
                   {item.trace_id && (
@@ -372,7 +377,7 @@ function FeedbackSummary({
                       href={traceHref(item.trace_id)}
                       className="rounded-sm text-accent underline-offset-2 hover:underline"
                     >
-                      İzi aç
+                      Open trace
                     </Link>
                   )}
                 </p>
@@ -448,7 +453,7 @@ export default function StatsView() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       noteFailure(err);
-      toast({ title: "Dışa aktarılamadı", description: errorMessage(err), tone: "danger" });
+      toast({ title: "Could not export", description: errorMessage(err), tone: "danger" });
     } finally {
       setExporting(false);
     }
@@ -462,16 +467,16 @@ export default function StatsView() {
   const documents = stats?.top_documents ?? [];
   const queue = stats?.generation_queue;
   const count = (value: number | undefined) => (value == null ? "-" : formatNumber(value));
-  const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? `${period} gün`;
+  const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? `${period} days`;
 
   return (
     <Page
-      title="İstatistikler"
-      description="Kullanım sayıları, gecikmeler, model kullanımı ve geri bildirim. Toplam sayılar tüm veriyi, diğer bölümler seçilen dönemi kapsar."
+      title="Statistics"
+      description="Usage counts, latencies, model usage and feedback. Totals cover all data; the other sections cover the selected period."
       actions={
         <>
           <Segmented
-            label="Dönem"
+            label="Period"
             value={period}
             onChange={(next) => {
               setLoading(true);
@@ -488,104 +493,104 @@ export default function StatsView() {
               void fetchStats(period).then(apply);
             }}
           >
-            Yenile
+            Refresh
           </Button>
         </>
       }
     >
-      {loadError && <Alert tone="danger">İstatistikler alınamadı: {loadError}</Alert>}
+      {loadError && <Alert tone="danger">Could not load statistics: {loadError}</Alert>}
 
       {!stats ? (
         loading && !loadError ? (
           <p className="flex items-center gap-2 text-sm text-muted">
-            <Spinner size={14} label="İstatistikler yükleniyor" />
-            İstatistikler yükleniyor…
+            <Spinner size={14} label="Loading statistics" />
+            Loading statistics…
           </p>
         ) : (
           <EmptyState
             icon="chart"
-            title="İstatistikler gösterilemiyor"
-            description="Backend erişilebilir olduğunda sayfa kendiliğinden yenilenir."
+            title="Statistics cannot be shown"
+            description="The page refreshes on its own once the backend is reachable."
           />
         )
       ) : (
         <div className={loading ? "space-y-5 opacity-70" : "space-y-5"} aria-busy={loading}>
-          <section aria-label="Toplam sayılar">
+          <section aria-label="Totals">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
               <StatCard
-                label="Belge"
+                label="Documents"
                 value={count(counts.documents)}
-                detail={counts.documents_ready != null && `${formatNumber(counts.documents_ready)} hazır`}
+                detail={counts.documents_ready != null && `${formatNumber(counts.documents_ready)} ready`}
               />
-              <StatCard label="Parça" value={count(counts.chunks)} />
+              <StatCard label="Chunks" value={count(counts.chunks)} />
               <StatCard
-                label="Sohbet"
+                label="Conversations"
                 value={count(counts.conversations)}
                 detail={
                   counts.conversations_archived != null &&
-                  `${formatNumber(counts.conversations_archived)} arşivde`
+                  `${formatNumber(counts.conversations_archived)} archived`
                 }
               />
               <StatCard
-                label="Mesaj"
+                label="Messages"
                 value={count(counts.messages)}
                 detail={
                   counts.user_messages != null &&
                   counts.assistant_messages != null &&
-                  `${formatNumber(counts.user_messages)} soru · ${formatNumber(counts.assistant_messages)} cevap`
+                  `${counted(counts.user_messages, "question")} · ${counted(counts.assistant_messages, "answer")}`
                 }
               />
-              <StatCard label="İz" value={count(counts.traces)} />
-              <StatCard label="Geri bildirim" value={count(counts.feedback)} />
+              <StatCard label="Traces" value={count(counts.traces)} />
+              <StatCard label="Feedback" value={count(counts.feedback)} />
             </div>
           </section>
 
-          <section aria-label={`Son ${periodLabel}: cevaplar`}>
+          <section aria-label={`Last ${periodLabel}: answers`}>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
               <StatCard
-                label={`Soru (${periodLabel})`}
+                label={`Questions (${periodLabel})`}
                 value={count(answers.total)}
-                detail={answers.answered != null && `${formatNumber(answers.answered)} cevaplandı`}
+                detail={answers.answered != null && `${formatNumber(answers.answered)} answered`}
               />
               <StatCard
-                label="Hata oranı"
+                label="Error rate"
                 value={formatRatio(answers.error_rate)}
-                detail={answers.errors != null && `${formatNumber(answers.errors)} hata`}
+                detail={answers.errors != null && counted(answers.errors, "error")}
               />
               <StatCard
-                label="“Bulunamadı” oranı"
+                label="“Not found” rate"
                 value={formatRatio(stats.no_answer?.rate)}
                 detail={
                   stats.no_answer &&
-                  `${formatNumber(stats.no_answer.count)} cevap` +
-                    (answers.llm_skipped ? ` · ${formatNumber(answers.llm_skipped)} model atlandı` : "")
+                  counted(stats.no_answer.count, "answer") +
+                    (answers.llm_skipped ? ` · model skipped for ${formatNumber(answers.llm_skipped)}` : "")
                 }
               />
               <StatCard
-                label="Yarıda kesilen"
+                label="Interrupted"
                 value={formatRatio(answers.interrupted_rate)}
-                detail={answers.interrupted != null && `${formatNumber(answers.interrupted)} cevap`}
+                detail={answers.interrupted != null && counted(answers.interrupted, "answer")}
               />
               <StatCard
-                label="Uyarılı cevap"
+                label="Answers with warnings"
                 value={count(answers.with_warnings)}
                 detail={
                   answers.with_invalid_citations != null &&
-                  `${formatNumber(answers.with_invalid_citations)} geçersiz atıflı`
+                  `${formatNumber(answers.with_invalid_citations)} with invalid citations`
                 }
               />
               <StatCard
-                label="Üretim kuyruğu"
+                label="Generation queue"
                 value={queue ? `${queue.active}/${queue.limit}` : "-"}
-                detail={queue && `${queue.waiting} bekliyor (şu an)`}
+                detail={queue && `${queue.waiting} waiting (right now)`}
               />
             </div>
           </section>
 
           <Card>
-            <CardHeader title="Günlük soru sayısı" description={`Son ${periodLabel}; her sütun bir gün.`} />
+            <CardHeader title="Questions per day" description={`Last ${periodLabel}; each column is one day.`} />
             {days.length === 0 || days.every((d) => d.questions === 0) ? (
-              <p className="text-sm text-muted">Bu dönemde soru sorulmadı.</p>
+              <p className="text-sm text-muted">No questions were asked in this period.</p>
             ) : (
               <DailyChart days={days} />
             )}
@@ -593,9 +598,9 @@ export default function StatsView() {
 
           <div className="grid gap-5 lg:grid-cols-2">
             <Card>
-              <CardHeader title="Aşama gecikmeleri" description="Bir sorunun hattaki her aşamada geçirdiği süre." />
+              <CardHeader title="Stage latencies" description="Time a question spends in each stage of the pipeline." />
               {Object.keys(latency).length === 0 ? (
-                <p className="text-sm text-muted">Bu dönemde süre ölçümü yok.</p>
+                <p className="text-sm text-muted">No timing measurements in this period.</p>
               ) : (
                 <LatencyChart latency={latency} />
               )}
@@ -603,18 +608,18 @@ export default function StatsView() {
 
             <Card>
               <CardHeader
-                title="En çok kaynak gösterilen belgeler"
-                description="Atıf: cevapta [n] ile gösterilen parça; getirilen: modele verilen parça."
+                title="Most cited documents"
+                description="Citation: a chunk marked with [n] in the answer; retrieved: a chunk given to the model."
               />
               {documents.length === 0 ? (
-                <p className="text-sm text-muted">Bu dönemde kaynak gösterilen belge yok.</p>
+                <p className="text-sm text-muted">No documents were cited in this period.</p>
               ) : (
                 <BarList
                   items={documents.map((doc, index) => ({
                     key: doc.document_id ?? `doc-${index}`,
-                    label: doc.filename ?? "(silinmiş belge)",
+                    label: doc.filename ?? "(deleted document)",
                     value: doc.citations,
-                    detail: `${formatNumber(doc.citations)} atıf · ${formatNumber(doc.retrieved)} getirilen · ${formatNumber(doc.answers)} cevap`,
+                    detail: `${counted(doc.citations, "citation")} · ${formatNumber(doc.retrieved)} retrieved · ${counted(doc.answers, "answer")}`,
                   }))}
                 />
               )}
@@ -623,22 +628,22 @@ export default function StatsView() {
 
           <Card padded={false}>
             <div className="px-4 pt-4">
-              <CardHeader title="Model kullanımı" description={`Son ${periodLabel} içinde cevap üreten modeller.`} />
+              <CardHeader title="Model usage" description={`Models that generated answers in the last ${periodLabel}.`} />
             </div>
             {models.length === 0 ? (
-              <p className="px-4 pb-4 text-sm text-muted">Bu dönemde model kullanılmadı.</p>
+              <p className="px-4 pb-4 text-sm text-muted">No models were used in this period.</p>
             ) : (
-              <Table caption="Model kullanımı" className="rounded-none border-x-0 border-b-0">
+              <Table caption="Model usage" className="rounded-none border-x-0 border-b-0">
                 <THead>
                   <tr>
                     <Th>Model</Th>
-                    <Th align="right">İstek</Th>
-                    <Th align="right">Hata</Th>
-                    <Th align="right">p50 toplam</Th>
-                    <Th align="right">p95 toplam</Th>
-                    <Th align="right">İstem tokeni</Th>
-                    <Th align="right">Cevap tokeni</Th>
-                    <Th>Son kullanım</Th>
+                    <Th align="right">Requests</Th>
+                    <Th align="right">Errors</Th>
+                    <Th align="right">p50 total</Th>
+                    <Th align="right">p95 total</Th>
+                    <Th align="right">Prompt tokens</Th>
+                    <Th align="right">Answer tokens</Th>
+                    <Th>Last used</Th>
                   </tr>
                 </THead>
                 <TBody>

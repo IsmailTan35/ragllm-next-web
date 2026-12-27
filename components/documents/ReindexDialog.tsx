@@ -39,15 +39,15 @@ function ReindexForm({
       {note}
       <ChunkingFields value={form} onChange={setForm} options={options} disabled={busy} />
       <p className="text-xs text-muted">
-        Belge saklanan özgün dosyasından yeniden işlenir. Yeni parçalar hazır olana kadar eski parçalar
-        aranabilir kalır; işlem bitince parça kimlikleri değişir.
+        The document is processed again from its stored original file. The old chunks stay searchable
+        until the new ones are ready; chunk ids change when the operation finishes.
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose} disabled={busy}>
-          Vazgeç
+          Cancel
         </Button>
         <Button type="submit" variant="primary" icon="refresh" loading={busy} disabled={invalid}>
-          Yeniden indeksle
+          Re-index
         </Button>
       </div>
     </form>
@@ -114,14 +114,14 @@ function MoveForm({
       className="flex flex-col gap-4 p-4"
     >
       {choices.length === 0 ? (
-        <Alert tone="info">Taşınacak başka koleksiyon yok. Önce Koleksiyonlar sayfasından bir tane oluşturun.</Alert>
+        <Alert tone="info">There is no other collection to move to. Create one on the Collections page first.</Alert>
       ) : (
-        <Field label="Hedef koleksiyon" hint="Bir belge tek bir koleksiyonda bulunur; eskisinden çıkar.">
+        <Field label="Target collection" hint="A document is in a single collection; it leaves the old one.">
           <Select value={target} disabled={busy} onChange={(e) => setTarget(e.target.value)}>
             {choices.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
-                {c.is_default ? " (varsayılan)" : ""}
+                {c.is_default ? " (default)" : ""}
               </option>
             ))}
           </Select>
@@ -129,10 +129,10 @@ function MoveForm({
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose} disabled={busy}>
-          Vazgeç
+          Cancel
         </Button>
         <Button type="submit" variant="primary" icon="folder" loading={busy} disabled={!target}>
-          Taşı
+          Move
         </Button>
       </div>
     </form>

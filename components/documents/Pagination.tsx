@@ -19,7 +19,7 @@ export function Pagination({
   onOffsetChange: (offset: number) => void;
   pageSizes?: number[];
   onLimitChange?: (limit: number) => void;
-  /** Accessible name of the navigation region, e.g. "Belge sayfaları". */
+  /** Accessible name of the navigation region, e.g. "Document pages". */
   label: string;
   className?: string;
 }) {
@@ -38,12 +38,12 @@ export function Pagination({
           <Select
             value={limit}
             onChange={(e) => onLimitChange(Number(e.target.value))}
-            aria-label="Sayfa başına satır"
+            aria-label="Rows per page"
             className="h-8 w-auto"
           >
             {pageSizes.map((size) => (
               <option key={size} value={size}>
-                {size} / sayfa
+                {size} / page
               </option>
             ))}
           </Select>
@@ -53,7 +53,7 @@ export function Pagination({
           disabled={offset <= 0}
           onClick={() => onOffsetChange(Math.max(0, offset - limit))}
         >
-          Önceki
+          Previous
         </Button>
         <span className="text-muted tabular-nums">
           {page} / {pages}
@@ -63,7 +63,7 @@ export function Pagination({
           disabled={offset + limit >= total}
           onClick={() => onOffsetChange(offset + limit)}
         >
-          Sonraki
+          Next
         </Button>
       </div>
     </nav>

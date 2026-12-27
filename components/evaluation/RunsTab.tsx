@@ -148,7 +148,7 @@ export default function RunsTab({
       return;
     }
     if (Object.keys(resolvedOptions.errors).length) {
-      setFormError("Seçeneklerde geçersiz değer var; işaretli alanları düzeltin.");
+      setFormError("Some options have invalid values; fix the marked fields.");
       return;
     }
     setFormError(null);
@@ -159,7 +159,7 @@ export default function RunsTab({
         name: runName.trim() || null,
         options: resolvedOptions.options,
       });
-      toast({ tone: "ok", title: "Çalıştırma kuyruğa alındı", description: run.name });
+      toast({ tone: "ok", title: "Run queued", description: run.name });
       setRunName("");
       setOffset(0);
       void load();
@@ -175,10 +175,10 @@ export default function RunsTab({
     setBusyId(run.id);
     try {
       await cancelEvalRun(run.id);
-      toast({ title: "İptal istendi", description: run.name });
+      toast({ title: "Cancellation requested", description: run.name });
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "İptal edilemedi", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not cancel", description: errorMessage(err) });
     } finally {
       setBusyId(null);
       void load();
@@ -189,11 +189,11 @@ export default function RunsTab({
     setBusyId(run.id);
     try {
       await deleteEvalRun(run.id);
-      toast({ tone: "ok", title: "Çalıştırma silindi", description: run.name });
+      toast({ tone: "ok", title: "Run deleted", description: run.name });
     } catch (err) {
       if (!isNotFound(err)) {
         noteFailure(err);
-        toast({ tone: "danger", title: "Çalıştırma silinemedi", description: errorMessage(err) });
+        toast({ tone: "danger", title: "Could not delete run", description: errorMessage(err) });
       }
     } finally {
       setBusyId(null);
@@ -221,8 +221,8 @@ export default function RunsTab({
     <>
       <Card>
         <CardHeader
-          title="Çalıştırma başlat"
-          description="Çalıştırmalar arka planda, sırayla yürür; aynı anda tek çalıştırma işlenir."
+          title="Start a run"
+          description="Runs execute in the background, one after another; only one run is processed at a time."
         />
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <RunSettingsFields
@@ -231,25 +231,25 @@ export default function RunsTab({
             datasets={datasets}
             questionTypes={options?.question_types}
           />
-          <Field label="Ad" hint="Boşsa seçeneklerin özeti kullanılır." className="max-w-md">
+          <Field label="Name" hint="If empty, a summary of the options is used." className="max-w-md">
             <Input
               maxLength={200}
               value={runName}
               onChange={(e) => setRunName(e.target.value)}
-              placeholder="ör. hibrit + reranker"
+              placeholder="e.g. hybrid + reranker"
             />
           </Field>
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium">Arama ve üretim seçenekleri (RagOptions)</legend>
+            <legend className="text-sm font-medium">Search and generation options (RagOptions)</legend>
             <p className="text-xs text-muted">
-              Boş bırakılan alan sunucu varsayılanına düşer. Alanlar backend şemasından gelir.
+              A field left empty falls back to the server default. Fields come from the backend schema.
             </p>
             <RagOptionsFields fields={fields} draft={draft} onChange={setDraft} errors={fieldErrors} />
           </fieldset>
           {formError && <Alert tone="danger">{formError}</Alert>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" variant="primary" icon="plus" loading={submitting}>
-              Çalıştırmayı başlat
+              Start run
             </Button>
             <Button
               variant="ghost"
@@ -259,7 +259,7 @@ export default function RunsTab({
                 setFormError(null);
               }}
             >
-              Seçenekleri temizle
+              Clear options
             </Button>
           </div>
         </form>
@@ -272,10 +272,10 @@ export default function RunsTab({
             setDatasetFilter(e.target.value);
             setOffset(0);
           }}
-          aria-label="Veri kümesine göre süz"
+          aria-label="Filter by dataset"
           className="w-auto max-w-56"
         >
-          <option value="">Tüm veri kümeleri</option>
+          <option value="">All datasets</option>
           {(datasets ?? []).map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
@@ -288,10 +288,10 @@ export default function RunsTab({
             setStatusFilter(e.target.value);
             setOffset(0);
           }}
-          aria-label="Duruma göre süz"
+          aria-label="Filter by status"
           className="w-auto"
         >
-          <option value="">Tüm durumlar</option>
+          <option value="">All statuses</option>
           {statuses.map((status) => (
             <option key={status} value={status}>
               {STATUS_LABELS[status] ?? status}
@@ -299,55 +299,55 @@ export default function RunsTab({
           ))}
         </Select>
         <p className="text-sm text-muted" aria-live="polite">
-          {page ? `${total} çalıştırma` : ""}
+          {page ? `${total} runs` : ""}
         </p>
         <div className="ml-auto flex items-center gap-2">
           {hasActive && (
             <span className="flex items-center gap-1.5 text-xs text-muted">
-              <Spinner size={12} label="Liste yenileniyor" />
-              Süren çalıştırmalar izleniyor
+              <Spinner size={12} label="Refreshing list" />
+              Watching running runs
             </span>
           )}
           <Button size="sm" disabled={picked.length !== 2} onClick={compare}>
-            Seçili ikisini karşılaştır ({picked.length}/2)
+            Compare the two selected ({picked.length}/2)
           </Button>
         </div>
       </div>
 
-      {loadError && <Alert tone="danger">Çalıştırmalar alınamadı: {loadError}</Alert>}
+      {loadError && <Alert tone="danger">Could not load runs: {loadError}</Alert>}
 
       {page == null ? (
         !loadError && (
           <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
-            <Spinner size={14} label="Çalıştırmalar yükleniyor" />
-            Çalıştırmalar yükleniyor…
+            <Spinner size={14} label="Loading runs" />
+            Loading runs…
           </p>
         )
       ) : page.items.length === 0 ? (
         <EmptyState
           icon="chart"
-          title={datasetFilter || statusFilter ? "Süzgeçle eşleşen çalıştırma yok" : "Henüz çalıştırma yok"}
-          description="Yukarıdaki formdan bir veri kümesi seçip çalıştırma başlatın."
+          title={datasetFilter || statusFilter ? "No runs match the filter" : "No runs yet"}
+          description="Select a dataset in the form above and start a run."
         />
       ) : (
-        <Table caption="Değerlendirme çalıştırmaları">
+        <Table caption="Evaluation runs">
           <THead>
             <tr>
               <Th className="w-9">
-                <span className="sr-only">Karşılaştırmak için seç</span>
+                <span className="sr-only">Select to compare</span>
               </Th>
-              <Th>Ad</Th>
-              <Th>Durum</Th>
-              <Th>İlerleme</Th>
-              <Th align="right">İsabet@1</Th>
-              <Th align="right">İsabet@K</Th>
+              <Th>Name</Th>
+              <Th>Status</Th>
+              <Th>Progress</Th>
+              <Th align="right">Hit@1</Th>
+              <Th align="right">Hit@K</Th>
               <Th align="right">MRR</Th>
-              <Th align="right">Doğruluk</Th>
-              <Th align="right">Sadakat</Th>
-              <Th align="right">Süre</Th>
-              <Th>Oluşturulma</Th>
+              <Th align="right">Correctness</Th>
+              <Th align="right">Faithfulness</Th>
+              <Th align="right">Duration</Th>
+              <Th>Created</Th>
               <Th>
-                <span className="sr-only">İşlemler</span>
+                <span className="sr-only">Actions</span>
               </Th>
             </tr>
           </THead>
@@ -360,10 +360,10 @@ export default function RunsTab({
                   <Td>
                     <input
                       type="checkbox"
-                      aria-label={`${run.name} çalıştırmasını karşılaştırmak için seç`}
+                      aria-label={`Select run ${run.name} to compare`}
                       checked={picked.includes(run.id)}
                       disabled={!summary}
-                      title={summary ? undefined : "Henüz sonucu yok"}
+                      title={summary ? undefined : "No results yet"}
                       onChange={() => togglePicked(run.id)}
                     />
                   </Td>
@@ -376,9 +376,9 @@ export default function RunsTab({
                       {run.name}
                     </Link>
                     <p className="truncate text-xs text-muted">
-                      {run.dataset_name ?? "silinmiş küme"}
-                      {run.with_answers ? " · cevaplı" : " · yalnızca arama"}
-                      {run.experiment_id ? " · deney" : ""}
+                      {run.dataset_name ?? "deleted dataset"}
+                      {run.with_answers ? " · with answers" : " · search only"}
+                      {run.experiment_id ? " · experiment" : ""}
                     </p>
                     {run.error && (
                       <p className="mt-0.5 text-xs break-words whitespace-normal text-danger">{run.error}</p>
@@ -387,7 +387,7 @@ export default function RunsTab({
                   <Td>
                     <RunStatusBadge status={run.status} />
                     {run.cancel_requested && active && (
-                      <p className="mt-0.5 text-xs text-muted">iptal bekleniyor</p>
+                      <p className="mt-0.5 text-xs text-muted">cancellation pending</p>
                     )}
                   </Td>
                   <Td>
@@ -395,7 +395,7 @@ export default function RunsTab({
                       done={run.progress.done}
                       total={run.progress.total}
                       active={run.status === "running"}
-                      label={`${run.name}: işlenen soru`}
+                      label={`${run.name}: processed questions`}
                     />
                   </Td>
                   <Td align="right">
@@ -425,13 +425,13 @@ export default function RunsTab({
                           icon="stop"
                           disabled={busyId === run.id || run.cancel_requested}
                           onClick={() => void handleCancel(run)}
-                          aria-label={`${run.name} çalıştırmasını iptal et`}
+                          aria-label={`Cancel run ${run.name}`}
                         >
-                          İptal
+                          Cancel
                         </Button>
                       ) : (
                         <ConfirmDeleteButton
-                          label={`${run.name} çalıştırmasını sil`}
+                          label={`Delete run ${run.name}`}
                           disabled={busyId === run.id}
                           onConfirm={() => void handleDelete(run)}
                         />

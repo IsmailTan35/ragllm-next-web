@@ -82,7 +82,7 @@ export function HealthProvider({ children }: { children: ReactNode }) {
 
 export function useHealth(): HealthContextValue {
   const ctx = useContext(HealthContext);
-  if (!ctx) throw new Error("useHealth, <HealthProvider> içinde kullanılmalı");
+  if (!ctx) throw new Error("useHealth must be used inside <HealthProvider>");
   return ctx;
 }
 
@@ -90,16 +90,16 @@ export function useHealth(): HealthContextValue {
 export function healthWarning(state: HealthState): string | null {
   if (state.kind === "loading") return null;
   if (state.kind === "unreachable") {
-    return `Sunucuya ulaşılamıyor (${API_URL}). Backend'in çalıştığından emin olun; bağlantı yeniden deneniyor…`;
+    return `Cannot reach the server (${API_URL}). Make sure the backend is running; retrying the connection…`;
   }
   const h = state.health;
   if (h.embed_ready && h.llm_ready) return null;
   if (!h.reachable) {
-    return "Ollama'ya ulaşılamıyor. Model sunucusu başlatılıyor olabilir; yeniden deneniyor…";
+    return "Cannot reach Ollama. The model server may still be starting; retrying…";
   }
   const missing = [
     !h.embed_ready && `${h.embed_model} (embedding)`,
     !h.llm_ready && `${h.llm_model} (dil modeli)`,
   ].filter(Boolean);
-  return `Modeller henüz hazır değil: ${missing.join(", ")}. İndirme sürüyor olabilir; hazır olunca bu uyarı kendiliğinden kalkar.`;
+  return `Models are not ready yet: ${missing.join(", ")}. The download may still be in progress; this warning goes away once they are ready.`;
 }

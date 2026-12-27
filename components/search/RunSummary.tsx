@@ -4,15 +4,15 @@ import type { SearchDetail, SearchQueryInfo } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
 
 const STAGES: ReadonlyArray<{ key: string; label: string; bar: string }> = [
-  { key: "expand_ms", label: "Sorgu genişletme", bar: "bg-warn" },
+  { key: "expand_ms", label: "Query expansion", bar: "bg-warn" },
   { key: "embed_ms", label: "Embedding", bar: "bg-accent" },
-  { key: "search_ms", label: "Arama", bar: "bg-ok" },
+  { key: "search_ms", label: "Search", bar: "bg-ok" },
   { key: "rerank_ms", label: "Reranker", bar: "bg-fg" },
 ];
 
 const KIND_LABEL: Record<SearchQueryInfo["kind"], string> = {
-  original: "Özgün",
-  variant: "Türetilmiş",
+  original: "Original",
+  variant: "Derived",
   hyde: "HyDE",
 };
 
@@ -34,16 +34,16 @@ function Timings({ detail, durationMs }: { detail: SearchDetail; durationMs: num
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs">
-        <span className="font-medium text-fg">Sunucu: {formatDuration(total)}</span>
-        <span className="text-muted" title="İsteğin tarayıcıda ölçülen toplam süresi (ağ dahil)">
-          Tarayıcı: {formatDuration(durationMs)}
+        <span className="font-medium text-fg">Server: {formatDuration(total)}</span>
+        <span className="text-muted" title="Total duration of the request measured in the browser (including network)">
+          Browser: {formatDuration(durationMs)}
         </span>
       </div>
       {total > 0 && stages.length > 0 && (
         <div
           className="flex h-2 overflow-hidden rounded-full bg-raised"
           role="img"
-          aria-label={`Aşama süreleri: ${stages
+          aria-label={`Stage durations: ${stages
             .map((s) => `${s.label} ${formatDuration(timings[s.key] ?? 0)}`)
             .join(", ")}`}
         >
@@ -67,7 +67,7 @@ function Timings({ detail, durationMs }: { detail: SearchDetail; durationMs: num
         {other >= 0.5 && stages.length > 0 && (
           <div className="flex items-center gap-1.5">
             <span className="size-2 shrink-0 rounded-full bg-raised" aria-hidden="true" />
-            <dt className="text-muted">Diğer</dt>
+            <dt className="text-muted">Other</dt>
             <dd className="font-mono tabular-nums">{formatDuration(other)}</dd>
           </div>
         )}
@@ -99,50 +99,50 @@ export default function RunSummary({
         {store && (
           <Badge
             tone={store.error ? "danger" : store.used && store.requested && store.used !== store.requested ? "warn" : "neutral"}
-            title="Vektör adaylarının alındığı depo"
+            title="The store the vector candidates were taken from"
           >
-            depo: {store.used ?? "-"}
-            {store.requested && store.used !== store.requested ? ` (istenen: ${store.requested})` : ""}
+            store: {store.used ?? "-"}
+            {store.requested && store.used !== store.requested ? ` (requested: ${store.requested})` : ""}
             {store.native_hybrid ? " · native hybrid" : ""}
-            {store.lists != null ? ` · ${store.lists} liste` : ""}
+            {store.lists != null ? ` · ${store.lists} lists` : ""}
           </Badge>
         )}
         {rerank && (
-          <Badge tone={rerank.applied ? "ok" : "warn"} title="Reranker durumu">
+          <Badge tone={rerank.applied ? "ok" : "warn"} title="Reranker status">
             {rerank.applied
-              ? `rerank: ${rerank.candidates} aday, ilk sıralarda ${rerank.changed ?? 0} değişiklik`
-              : "rerank uygulanamadı"}
+              ? `rerank: ${rerank.candidates} candidates, ${rerank.changed ?? 0} changes in the top ranks`
+              : "rerank could not be applied"}
           </Badge>
         )}
         {expansion && (
           <Badge
             tone={expansion.error || expansion.skipped ? "warn" : "accent"}
-            title="Sorgu genişletme"
+            title="Query expansion"
           >
-            genişletme: {expansion.mode}
-            {expansion.error || expansion.skipped ? " (uygulanmadı)" : ` · ${generated.length} ek sorgu`}
+            expansion: {expansion.mode}
+            {expansion.error || expansion.skipped ? " (not applied)" : ` · ${generated.length} extra ${generated.length === 1 ? "query" : "queries"}`}
           </Badge>
         )}
       </div>
 
-      {store?.error && <Alert tone="warn">Vektör deposu hatası; yedek depoya dönüldü: {store.error}</Alert>}
+      {store?.error && <Alert tone="warn">Vector store error; fell back to the backup store: {store.error}</Alert>}
       {store?.note && <Alert tone="info">{store.note}</Alert>}
-      {rerank?.error && <Alert tone="warn">Reranker atlandı: {rerank.error}</Alert>}
+      {rerank?.error && <Alert tone="warn">Reranker skipped: {rerank.error}</Alert>}
       {expansion?.error && (
-        <Alert tone="warn">Sorgu genişletilemedi; arama özgün soruyla yapıldı: {expansion.error}</Alert>
+        <Alert tone="warn">The query could not be expanded; the search ran with the original question: {expansion.error}</Alert>
       )}
-      {expansion?.skipped && <Alert tone="info">Sorgu genişletme atlandı: {expansion.skipped}</Alert>}
+      {expansion?.skipped && <Alert tone="info">Query expansion skipped: {expansion.skipped}</Alert>}
 
       {queries.length > 1 && (
         <div>
-          <h4 className="mb-1 text-xs font-semibold text-muted">Aramada kullanılan sorgular</h4>
+          <h4 className="mb-1 text-xs font-semibold text-muted">Queries used in the search</h4>
           <ol className="flex flex-col gap-1 text-sm">
             {queries.map((q, i) => (
               <li key={`${i}-${q.text}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <Badge tone={q.kind === "original" ? "neutral" : "accent"}>{KIND_LABEL[q.kind] ?? q.kind}</Badge>
                 <span className="min-w-0 flex-1 break-words">{q.text}</span>
                 <span className="shrink-0 text-xs text-muted">
-                  {[q.vector && "vektör", q.keyword && "anahtar kelime"].filter(Boolean).join(" + ") || "kullanılmadı"}
+                  {[q.vector && "vector", q.keyword && "keyword"].filter(Boolean).join(" + ") || "not used"}
                 </span>
               </li>
             ))}
@@ -152,7 +152,7 @@ export default function RunSummary({
 
       <details className="text-xs">
         <summary className="w-fit rounded-sm font-medium text-muted hover:text-fg">
-          Çözülmüş seçenekler (JSON)
+          Resolved options (JSON)
         </summary>
         <pre className="mt-1 max-h-60 overflow-auto rounded-md border border-line bg-bg p-2 font-mono leading-relaxed">
           {JSON.stringify(detail.options ?? {}, null, 2)}

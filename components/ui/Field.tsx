@@ -31,7 +31,7 @@ export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectEl
 
 /**
  * Label + control + help/error text. Pass the control as `children`:
- * <Field label="Sorgu"><Input ... /></Field>
+ * <Field label="Query"><Input ... /></Field>
  */
 export function Field({
   label,

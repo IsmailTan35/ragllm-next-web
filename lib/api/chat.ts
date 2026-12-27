@@ -116,20 +116,20 @@ const KNOWN_EVENTS: ReadonlySet<string> = new Set([
 
 const ERROR_TEXT: Record<string, string> = {
   model_not_found:
-    "Seçilen model Ollama'da indirilmemiş. Modeller sayfasından indirin ya da başka bir model seçin.",
+    "The selected model is not downloaded in Ollama. Download it from the Models page or choose another model.",
   ollama_unreachable:
-    "Model sunucusuna (Ollama) ulaşılamıyor. Servis başlatılıyor olabilir; biraz sonra yeniden deneyin.",
+    "The model server (Ollama) cannot be reached. The service may still be starting; try again shortly.",
   timeout:
-    "Cevap üretimi zaman aşımına uğradı. O ana kadar yazılan bölüm kaydedildi; yeniden üretebilirsiniz.",
-  ollama_error: "Model sunucusu (Ollama) bir hata döndürdü.",
-  internal_error: "Sunucuda beklenmeyen bir hata oluştu.",
+    "Answer generation timed out. The part written so far was saved; you can regenerate it.",
+  ollama_error: "The model server (Ollama) returned an error.",
+  internal_error: "An unexpected error occurred on the server.",
 };
 
-/** Turkish description for the code of the stream's `error` event; the server's message for an unknown code. */
+/** Description for the code of the stream's `error` event; the server's message for an unknown code. */
 export function chatErrorText(code: string | null | undefined, message?: string | null): string {
   const known = code ? ERROR_TEXT[code] : undefined;
   if (known) return known;
-  return message || "Cevap üretilirken bir hata oluştu.";
+  return message || "An error occurred while generating the answer.";
 }
 
 function streamEvents(

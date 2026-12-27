@@ -87,15 +87,15 @@ function resolveGrid(
       .filter(Boolean);
     if (!name && !tokens.length) continue;
     if (!name) {
-      errors[axis.id] = "Alan seçin.";
+      errors[axis.id] = "Select a field.";
       continue;
     }
     if (name in grid) {
-      errors[axis.id] = "Bu alan başka bir eksende var.";
+      errors[axis.id] = "This field is already used on another axis.";
       continue;
     }
     if (!tokens.length) {
-      errors[axis.id] = "En az bir değer yazın.";
+      errors[axis.id] = "Enter at least one value.";
       continue;
     }
     const field = fields.find((f) => f.name === name);
@@ -125,9 +125,9 @@ function parseConfigs(text: string): { configs: EvalJson[] | null; error: string
     ) {
       return { configs: parsed.length ? (parsed as EvalJson[]) : null, error: null };
     }
-    return { configs: null, error: "Nesnelerden oluşan bir JSON listesi olmalı." };
+    return { configs: null, error: "Must be a JSON list of objects." };
   } catch {
-    return { configs: null, error: "Geçerli JSON değil." };
+    return { configs: null, error: "Not valid JSON." };
   }
 }
 
@@ -145,22 +145,22 @@ type Column = {
 
 const COLUMNS: Column[] = [
   { key: "position", label: "#", kind: "text" },
-  { key: "label", label: "Yapılandırma", kind: "text" },
-  { key: "status", label: "Durum", kind: "status" },
-  { key: "hit_at_1", label: "İsabet@1", kind: "metric", best: "max" },
-  { key: "hit_at_3", label: "İsabet@3", kind: "metric", best: "max" },
-  { key: "hit_at_k", label: "İsabet@K", kind: "metric", best: "max" },
+  { key: "label", label: "Configuration", kind: "text" },
+  { key: "status", label: "Status", kind: "status" },
+  { key: "hit_at_1", label: "Hit@1", kind: "metric", best: "max" },
+  { key: "hit_at_3", label: "Hit@3", kind: "metric", best: "max" },
+  { key: "hit_at_k", label: "Hit@K", kind: "metric", best: "max" },
   { key: "mrr", label: "MRR", kind: "metric", best: "max" },
   { key: "ndcg", label: "nDCG", kind: "metric", best: "max" },
   { key: "recall", label: "Recall", kind: "metric", best: "max" },
-  { key: "context_has_answer", label: "Bağlam tam", kind: "metric", best: "max" },
-  { key: "accuracy", label: "Doğruluk", kind: "metric", best: "max", answersOnly: true },
-  { key: "faithfulness", label: "Sadakat", kind: "metric", best: "max", answersOnly: true },
-  { key: "citation_accuracy", label: "Atıf", kind: "metric", best: "max", answersOnly: true },
-  { key: "abstention", label: "Çekimserlik", kind: "metric", best: "max", answersOnly: true },
-  { key: "total_p50_ms", label: "p50 toplam", kind: "ms", best: "min" },
-  { key: "total_p95_ms", label: "p95 toplam", kind: "ms", best: "min" },
-  { key: "duration_ms", label: "Süre", kind: "ms" },
+  { key: "context_has_answer", label: "Full context", kind: "metric", best: "max" },
+  { key: "accuracy", label: "Correctness", kind: "metric", best: "max", answersOnly: true },
+  { key: "faithfulness", label: "Faithfulness", kind: "metric", best: "max", answersOnly: true },
+  { key: "citation_accuracy", label: "Citation", kind: "metric", best: "max", answersOnly: true },
+  { key: "abstention", label: "Abstention", kind: "metric", best: "max", answersOnly: true },
+  { key: "total_p50_ms", label: "p50 total", kind: "ms", best: "min" },
+  { key: "total_p95_ms", label: "p95 total", kind: "ms", best: "min" },
+  { key: "duration_ms", label: "Duration", kind: "ms" },
 ];
 
 function sortValue(row: EvalExperimentRow, column: Column): string | number | null {
@@ -233,17 +233,17 @@ function ExperimentDetail({
   const notes = ran.filter((row) => row.note);
 
   return (
-    <section aria-label="Deney sonucu" className="flex flex-col gap-3">
+    <section aria-label="Experiment result" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">{experiment.name}</h2>
         <RunStatusBadge status={experiment.status} />
         <span className="text-xs text-muted">
-          {experiment.dataset_name ?? "silinmiş küme"} · {formatDateTime(experiment.created_at)}
+          {experiment.dataset_name ?? "deleted dataset"} · {formatDateTime(experiment.created_at)}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {running && (
             <Button size="sm" icon="stop" loading={cancelling} onClick={onCancel}>
-              Deneyi iptal et
+              Cancel experiment
             </Button>
           )}
           <ExportButtons target={{ kind: "experiment", id: experiment.id }} />
@@ -252,34 +252,34 @@ function ExperimentDetail({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <p className="mb-1 text-xs text-muted">Biten yapılandırma</p>
+          <p className="mb-1 text-xs text-muted">Finished configurations</p>
           <ProgressBar
             done={progress.runs_finished}
             total={progress.runs_total}
-            label="Biten yapılandırma"
+            label="Finished configurations"
             active={running}
           />
         </div>
         <div>
-          <p className="mb-1 text-xs text-muted">İşlenen soru</p>
+          <p className="mb-1 text-xs text-muted">Processed questions</p>
           <ProgressBar
             done={progress.questions_done}
             total={progress.questions_total}
-            label="İşlenen soru"
+            label="Processed questions"
             active={running}
           />
         </div>
       </div>
 
       {ran.length === 0 ? (
-        <p className="text-sm text-muted">Çalıştırılan yapılandırma yok.</p>
+        <p className="text-sm text-muted">No configurations were run.</p>
       ) : (
         <>
           <p className="text-xs text-muted">
-            <span aria-hidden="true">★</span> ve kalın yazı: sütunun en iyi değeri (gecikmede en küçük).
-            Sıralamak için sütun başlığına tıklayın.
+            <span aria-hidden="true">★</span> and bold text: the best value in the column (lowest for
+            latency). Click a column header to sort.
           </p>
-          <Table caption={`${experiment.name}: yapılandırma sonuçları`}>
+          <Table caption={`${experiment.name}: configuration results`}>
             <THead>
               <tr>
                 {columns.map((column) => (
@@ -311,7 +311,7 @@ function ExperimentDetail({
                           <Link
                             href={runHref(row.run_id)}
                             className="font-mono text-xs break-words hover:underline"
-                            title="Çalıştırma ayrıntısını aç"
+                            title="Open run details"
                           >
                             {row.label}
                           </Link>
@@ -320,7 +320,7 @@ function ExperimentDetail({
                               className="mt-1"
                               done={row.progress_done ?? 0}
                               total={row.progress_total ?? 0}
-                              label={`${row.label}: işlenen soru`}
+                              label={`${row.label}: processed questions`}
                               active
                             />
                           )}
@@ -348,7 +348,7 @@ function ExperimentDetail({
                             <span aria-hidden="true" className="mr-1 text-ok">
                               ★
                             </span>
-                            <span className="sr-only">en iyi: </span>
+                            <span className="sr-only">best: </span>
                           </>
                         )}
                         {column.kind === "ms" ? (
@@ -368,7 +368,7 @@ function ExperimentDetail({
 
       {notes.length > 0 && (
         <Alert tone="warn">
-          <p className="font-medium">Notlar</p>
+          <p className="font-medium">Notes</p>
           <ul className="mt-1 list-disc pl-5">
             {notes.map((row) => (
               <li key={row.run_id}>
@@ -381,13 +381,13 @@ function ExperimentDetail({
 
       {experiment.skipped.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">Atlanan yapılandırmalar ({experiment.skipped.length})</h3>
-          <Table caption="Atlanan yapılandırmalar ve nedenleri">
+          <h3 className="text-sm font-semibold">Skipped configurations ({experiment.skipped.length})</h3>
+          <Table caption="Skipped configurations and their reasons">
             <THead>
               <tr>
-                <Th>Yapılandırma</Th>
-                <Th>İstenen seçenekler</Th>
-                <Th>Neden</Th>
+                <Th>Configuration</Th>
+                <Th>Requested options</Th>
+                <Th>Reason</Th>
               </tr>
             </THead>
             <TBody>
@@ -513,11 +513,11 @@ export default function ExperimentsTab({
     setShowErrors(true);
     const resolvedSettings = resolveRunSettings(settings);
     if ("error" in resolvedSettings) return setFormError(resolvedSettings.error);
-    if (Object.keys(resolved.errors).length) return setFormError("Izgara eksenlerinde hata var.");
-    if (configs.error) return setFormError(`Ek yapılandırmalar: ${configs.error}`);
-    if (plannedCount === 0) return setFormError("En az bir eksen ya da ek yapılandırma girin.");
+    if (Object.keys(resolved.errors).length) return setFormError("There are errors in the grid axes.");
+    if (configs.error) return setFormError(`Extra configurations: ${configs.error}`);
+    if (plannedCount === 0) return setFormError("Enter at least one axis or extra configuration.");
     if (plannedCount > maxConfigs) {
-      return setFormError(`En fazla ${maxConfigs} yapılandırma çalıştırılabilir (istenen: ${plannedCount}).`);
+      return setFormError(`At most ${maxConfigs} configurations can be run (requested: ${plannedCount}).`);
     }
     setFormError(null);
     setSubmitting(true);
@@ -530,8 +530,8 @@ export default function ExperimentsTab({
       });
       toast({
         tone: "ok",
-        title: "Deney başlatıldı",
-        description: `${created.progress.runs_total} yapılandırma${created.skipped.length ? `, ${created.skipped.length} atlandı` : ""}`,
+        title: "Experiment started",
+        description: `${created.progress.runs_total} configurations${created.skipped.length ? `, ${created.skipped.length} skipped` : ""}`,
       });
       setDetail(created);
       setDetailError(null);
@@ -551,10 +551,10 @@ export default function ExperimentsTab({
     setCancelling(true);
     try {
       setDetail(await cancelEvalExperiment(shown.id));
-      toast({ title: "Deney iptal ediliyor", description: shown.name });
+      toast({ title: "Cancelling experiment", description: shown.name });
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "Deney iptal edilemedi", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not cancel experiment", description: errorMessage(err) });
     } finally {
       setCancelling(false);
       void loadList();
@@ -564,11 +564,11 @@ export default function ExperimentsTab({
   const handleDelete = async (item: EvalExperimentSummary) => {
     try {
       await deleteEvalExperiment(item.id);
-      toast({ tone: "ok", title: "Deney silindi", description: item.name });
+      toast({ tone: "ok", title: "Experiment deleted", description: item.name });
     } catch (err) {
       if (!isNotFound(err)) {
         noteFailure(err);
-        toast({ tone: "danger", title: "Deney silinemedi", description: errorMessage(err) });
+        toast({ tone: "danger", title: "Could not delete experiment", description: errorMessage(err) });
         return;
       }
     }
@@ -583,17 +583,17 @@ export default function ExperimentsTab({
     <>
       <Card>
         <CardHeader
-          title="Deney matrisi başlat"
-          description="Her eksen bir RagOptions alanı ve denenecek değerleridir; eksenlerin çarpımı kadar yapılandırma sırayla çalışır."
+          title="Start an experiment matrix"
+          description="Each axis is a RagOptions field and the values to try; one configuration per combination of the axes runs in sequence."
         />
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Field label="Deney adı" className="max-w-md">
+          <Field label="Experiment name" className="max-w-md">
             <Input
               required
               maxLength={200}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="ör. mod x top_k"
+              placeholder="e.g. mode x top_k"
             />
           </Field>
           <RunSettingsFields
@@ -604,11 +604,11 @@ export default function ExperimentsTab({
           />
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium">Izgara eksenleri</legend>
+            <legend className="text-sm font-medium">Grid axes</legend>
             <p className="text-xs text-muted">
-              Değerleri virgülle ayırın, ör. <code className="font-mono">hybrid, vector, keyword</code> ya da{" "}
-              <code className="font-mono">3, 6, 12</code>. Sunucu varsayılanı için{" "}
-              <code className="font-mono">null</code> yazın.
+              Separate values with commas, e.g. <code className="font-mono">hybrid, vector, keyword</code> or{" "}
+              <code className="font-mono">3, 6, 12</code>. Write <code className="font-mono">null</code> for
+              the server default.
             </p>
             {axes.map((axis, index) => {
               const field = fields.find((f) => f.name === axis.field);
@@ -618,11 +618,11 @@ export default function ExperimentsTab({
                   <div className="w-full sm:w-56">
                     {fields.length ? (
                       <Select
-                        aria-label={`${index + 1}. eksen: alan`}
+                        aria-label={`Axis ${index + 1}: field`}
                         value={axis.field}
                         onChange={(e) => updateAxis(axis.id, { field: e.target.value })}
                       >
-                        <option value="">Alan seçin…</option>
+                        <option value="">Select a field…</option>
                         {fields.map((f) => (
                           <option key={f.name} value={f.name}>
                             {f.name}
@@ -631,17 +631,17 @@ export default function ExperimentsTab({
                       </Select>
                     ) : (
                       <Input
-                        aria-label={`${index + 1}. eksen: alan`}
+                        aria-label={`Axis ${index + 1}: field`}
                         value={axis.field}
                         onChange={(e) => updateAxis(axis.id, { field: e.target.value })}
-                        placeholder="alan adı, ör. mode"
+                        placeholder="field name, e.g. mode"
                         className="font-mono"
                       />
                     )}
                   </div>
                   <div className="min-w-48 flex-1">
                     <Input
-                      aria-label={`${index + 1}. eksen: değerler (virgülle ayrılmış)`}
+                      aria-label={`Axis ${index + 1}: values (comma-separated)`}
                       aria-invalid={error ? true : undefined}
                       value={axis.values}
                       onChange={(e) => updateAxis(axis.id, { values: e.target.value })}
@@ -650,7 +650,7 @@ export default function ExperimentsTab({
                           ? field.choices.map(String).join(", ")
                           : field?.kind === "boolean"
                             ? "true, false"
-                            : "değer1, değer2"
+                            : "value1, value2"
                       }
                       className="font-mono"
                     />
@@ -662,19 +662,19 @@ export default function ExperimentsTab({
                       field && (
                         <p className="mt-1 text-xs text-muted">
                           {field.kind === "enum"
-                            ? `seçenekler: ${field.choices.map(String).join(", ")}`
-                            : `tür: ${field.kind}`}
+                            ? `choices: ${field.choices.map(String).join(", ")}`
+                            : `type: ${field.kind}`}
                           {field.min != null || field.max != null
-                            ? ` · aralık: ${field.min ?? "…"}–${field.max ?? "…"}`
+                            ? ` · range: ${field.min ?? "…"}–${field.max ?? "…"}`
                             : ""}
-                          {field.defaultValue !== undefined ? ` · varsayılan: ${fmtValue(field.defaultValue)}` : ""}
+                          {field.defaultValue !== undefined ? ` · default: ${fmtValue(field.defaultValue)}` : ""}
                         </p>
                       )
                     )}
                   </div>
                   <IconButton
                     icon="close"
-                    label={`${index + 1}. ekseni kaldır`}
+                    label={`Remove axis ${index + 1}`}
                     disabled={axes.length === 1}
                     onClick={() => setAxes((prev) => prev.filter((a) => a.id !== axis.id))}
                   />
@@ -692,14 +692,14 @@ export default function ExperimentsTab({
                   ])
                 }
               >
-                Eksen ekle
+                Add axis
               </Button>
             </div>
           </fieldset>
 
           <Field
-            label="Ek yapılandırmalar (isteğe bağlı, JSON listesi)"
-            hint='Izgaradan önce çalışır. Her öğe bir RagOptions sözlüğüdür; "label" anahtarı tablodaki addır.'
+            label="Extra configurations (optional, JSON list)"
+            hint='Run before the grid. Each item is a RagOptions dictionary; the "label" key is the name shown in the table.'
             error={showErrors ? configs.error : undefined}
           >
             <Textarea
@@ -708,7 +708,7 @@ export default function ExperimentsTab({
               onChange={(e) => setConfigsText(e.target.value)}
               spellCheck={false}
               className="font-mono text-xs"
-              placeholder='[{"label": "hibrit + reranker", "mode": "hybrid", "rerank": true}]'
+              placeholder='[{"label": "hybrid + reranker", "mode": "hybrid", "rerank": true}]'
             />
           </Field>
 
@@ -716,47 +716,47 @@ export default function ExperimentsTab({
             className={cn("text-sm", plannedCount > maxConfigs ? "text-danger" : "text-muted")}
             aria-live="polite"
           >
-            Çalışacak yapılandırma: <span className="font-medium tabular-nums">{plannedCount}</span> / en
-            fazla {maxConfigs}
+            Configurations to run: <span className="font-medium tabular-nums">{plannedCount}</span> / at
+            most {maxConfigs}
           </p>
           {formError && <Alert tone="danger">{formError}</Alert>}
           <div>
             <Button type="submit" variant="primary" icon="plus" loading={submitting}>
-              Deneyi başlat
+              Start experiment
             </Button>
           </div>
         </form>
       </Card>
 
-      {listError && <Alert tone="danger">Deneyler alınamadı: {listError}</Alert>}
+      {listError && <Alert tone="danger">Could not load experiments: {listError}</Alert>}
 
       {experiments == null ? (
         !listError && (
           <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
-            <Spinner size={14} label="Deneyler yükleniyor" />
-            Deneyler yükleniyor…
+            <Spinner size={14} label="Loading experiments" />
+            Loading experiments…
           </p>
         )
       ) : experiments.length === 0 ? (
         <EmptyState
           icon="layers"
-          title="Henüz deney yok"
-          description="Yukarıdaki formdan bir ızgara tanımlayıp deneyi başlatın."
+          title="No experiments yet"
+          description="Define a grid in the form above and start the experiment."
         />
       ) : (
-        <Table caption="Deneyler">
+        <Table caption="Experiments">
           <THead>
             <tr>
-              <Th>Ad</Th>
-              <Th>Veri kümesi</Th>
-              <Th align="right">Yapılandırma</Th>
-              <Th align="right">Tamamlanan</Th>
-              <Th align="right">Süren</Th>
-              <Th align="right">Atlanan</Th>
-              <Th align="right">Başarısız / iptal</Th>
-              <Th>Oluşturulma</Th>
+              <Th>Name</Th>
+              <Th>Dataset</Th>
+              <Th align="right">Configurations</Th>
+              <Th align="right">Completed</Th>
+              <Th align="right">Running</Th>
+              <Th align="right">Skipped</Th>
+              <Th align="right">Failed / cancelled</Th>
+              <Th>Created</Th>
               <Th>
-                <span className="sr-only">İşlemler</span>
+                <span className="sr-only">Actions</span>
               </Th>
             </tr>
           </THead>
@@ -768,19 +768,19 @@ export default function ExperimentsTab({
                     type="button"
                     aria-expanded={item.id === selectedId}
                     onClick={() => onSelect(item.id === selectedId ? null : item.id)}
-                    title={`${item.name}: sonuç tablosunu göster`}
+                    title={`${item.name}: show results table`}
                     className="block max-w-full truncate rounded-sm text-left font-medium hover:underline"
                   >
                     {item.name}
                   </button>
                 </Td>
-                <Td className="text-muted">{item.dataset_name ?? "silinmiş küme"}</Td>
+                <Td className="text-muted">{item.dataset_name ?? "deleted dataset"}</Td>
                 <Td align="right" className="tabular-nums">{item.run_count}</Td>
                 <Td align="right" className="tabular-nums">{item.completed}</Td>
                 <Td align="right" className="tabular-nums">
                   {item.active > 0 ? (
                     <span className="inline-flex items-center gap-1.5">
-                      <Spinner size={12} label="Sürüyor" />
+                      <Spinner size={12} label="Running" />
                       {item.active}
                     </span>
                   ) : (
@@ -792,7 +792,7 @@ export default function ExperimentsTab({
                 <Td className="whitespace-nowrap text-muted">{formatDateTime(item.created_at)}</Td>
                 <Td align="right">
                   <ConfirmDeleteButton
-                    label={`${item.name} deneyini çalıştırmalarıyla sil`}
+                    label={`Delete experiment ${item.name} and its runs`}
                     disabled={item.active > 0}
                     onConfirm={() => void handleDelete(item)}
                   />
@@ -807,11 +807,11 @@ export default function ExperimentsTab({
         (shown ? (
           <ExperimentDetail experiment={shown} onCancel={() => void handleCancel()} cancelling={cancelling} />
         ) : detailError ? (
-          <Alert tone="danger">Deney alınamadı: {detailError}</Alert>
+          <Alert tone="danger">Could not load experiment: {detailError}</Alert>
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted">
-            <Spinner size={14} label="Deney yükleniyor" />
-            Deney yükleniyor…
+            <Spinner size={14} label="Loading experiment" />
+            Loading experiment…
           </p>
         ))}
     </>

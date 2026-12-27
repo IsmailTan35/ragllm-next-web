@@ -27,7 +27,7 @@ export type ChatMessage = {
   errorCode?: string;
   /** Queue info while waiting for a generation slot. */
   queue?: QueueInfo | null;
-  /** Short note after an error or a stop (e.g. "önceki cevap korundu"). */
+  /** Short note after an error or a stop (e.g. "the previous answer was kept"). */
   note?: string;
 
   // -- verification results of the answer (assistant)

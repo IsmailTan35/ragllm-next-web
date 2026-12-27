@@ -45,10 +45,10 @@ const TEMPLATES_TAB = "__templates";
 const HIDDEN_FIELDS: Record<string, string[]> = { generation: ["custom_system_prompt"] };
 
 const SECTION_NOTES: Record<string, string> = {
-  rag: "Arama ve model varsayılanları. Sohbetin kalıcı seçenekleri ve istekteki seçenekler bunların üstüne yazılır.",
+  rag: "Search and model defaults. A conversation's saved options and the options in a request override them.",
   generation:
-    "Cevap üretimi varsayılanları. Özel sistem istemi “Şablonlar” sekmesinden düzenlenir.",
-  server: "Süreç genelindeki ayarlar; istek ya da sohbet bazında değiştirilemez.",
+    "Answer generation defaults. The custom system prompt is edited in the “Templates” tab.",
+  server: "Process-wide settings; they cannot be changed per request or per conversation.",
 };
 
 function SectionForm({
@@ -120,7 +120,7 @@ function SectionForm({
     }
     if (Object.keys(local).length > 0) {
       setErrors(local);
-      setGeneral("Bazı alanlar geçersiz; kaydedilmedi.");
+      setGeneral("Some fields are invalid; nothing was saved.");
       return;
     }
     const patch: SettingsPatch = { [section.name]: values };
@@ -128,7 +128,7 @@ function SectionForm({
     setErrors({});
     setGeneral(null);
     try {
-      onSaved(await updateSettings(patch), `${section.title} ayarları kaydedildi`);
+      onSaved(await updateSettings(patch), `${section.title} settings saved`);
     } catch (err) {
       fail(err, patch);
     } finally {
@@ -143,7 +143,7 @@ function SectionForm({
       const next = await resetSettings({ section: section.name, ...(keys ? { keys } : {}) });
       onSaved(
         next,
-        keys ? `${keys.join(", ")} varsayılana döndü` : `${section.title} ayarları varsayılana döndü`,
+        keys ? `${keys.join(", ")} reset to default` : `${section.title} settings reset to defaults`,
       );
     } catch (err) {
       fail(err);
@@ -189,13 +189,13 @@ function SectionForm({
                 trailing={
                   overridden && (
                     <>
-                      <Badge tone="accent" title="Bu alan veritabanında kayıtlı; varsayılandan farklı">
-                        Değiştirildi
+                      <Badge tone="accent" title="This field is saved in the database; it differs from the default">
+                        Changed
                       </Badge>
                       <IconButton
                         icon="undo"
                         size="sm"
-                        label={`${fieldLabel(field)}: varsayılana dön`}
+                        label={`${fieldLabel(field)}: reset to default`}
                         disabled={busy !== null}
                         onClick={() => void reset([field.name])}
                       />
@@ -207,7 +207,7 @@ function SectionForm({
           );
         })}
         {fields.length === 0 && (
-          <p className="px-4 py-3 text-sm text-muted">Bu bölümde ayarlanabilir alan yok.</p>
+          <p className="px-4 py-3 text-sm text-muted">This section has no configurable fields.</p>
         )}
       </Card>
 
@@ -218,11 +218,11 @@ function SectionForm({
           disabled={busy !== null || overrideCount === 0}
           onClick={() => setConfirmReset(true)}
         >
-          Bölümü varsayılana döndür
+          Reset section to defaults
         </Button>
         <div className="flex items-center gap-3">
           <span className="text-xs text-muted" aria-live="polite">
-            {changed.length > 0 ? `${changed.length} değişiklik kaydedilmedi` : "Değişiklik yok"}
+            {changed.length > 0 ? `${changed.length} unsaved changes` : "No changes"}
           </span>
           <Button
             type="submit"
@@ -231,22 +231,22 @@ function SectionForm({
             loading={busy === "save"}
             disabled={busy !== null || changed.length === 0}
           >
-            Kaydet
+            Save
           </Button>
         </div>
       </div>
 
       <ConfirmDialog
         open={confirmReset}
-        title={`${section.title} ayarlarını varsayılana döndür`}
-        confirmLabel="Varsayılana döndür"
+        title={`Reset ${section.title} settings to defaults`}
+        confirmLabel="Reset to defaults"
         busy={busy === "reset"}
         onConfirm={() => void reset()}
         onClose={() => setConfirmReset(false)}
       >
         <p>
-          Bu bölümde kayıtlı {overrideCount} alan silinecek ve varsayılan değerler (ve <code>.env</code>{" "}
-          ayarları) geçerli olacak.
+          The {overrideCount} saved fields in this section will be deleted, and the default values (and{" "}
+          <code>.env</code> settings) will apply.
         </p>
       </ConfirmDialog>
     </form>
@@ -346,10 +346,10 @@ export default function SettingsView() {
   const resetAll = async () => {
     setResettingAll(true);
     try {
-      applyState(await resetSettings(), "Tüm ayarlar varsayılana döndü");
+      applyState(await resetSettings(), "All settings reset to defaults");
     } catch (err) {
       noteFailure(err);
-      toast({ title: "Ayarlar sıfırlanamadı", description: errorMessage(err), tone: "danger" });
+      toast({ title: "Could not reset settings", description: errorMessage(err), tone: "danger" });
     } finally {
       setResettingAll(false);
       setConfirmResetAll(false);
@@ -367,8 +367,8 @@ export default function SettingsView() {
 
   return (
     <Page
-      title="Ayarlar"
-      description="Varsayılan arama ve cevap üretimi seçenekleri. Değişiklikler yeniden başlatmadan geçerli olur."
+      title="Settings"
+      description="Default search and answer generation options. Changes take effect without a restart."
       width="narrow"
       actions={
         loaded && (
@@ -378,16 +378,16 @@ export default function SettingsView() {
             disabled={overrideTotal === 0}
             onClick={() => setConfirmResetAll(true)}
           >
-            Tümünü varsayılana döndür
+            Reset all to defaults
           </Button>
         )
       }
     >
       {loadError && (
         <Alert tone="danger">
-          Ayarlar yüklenemedi: {loadError}{" "}
+          Could not load settings: {loadError}{" "}
           <button type="button" onClick={() => void load()} className="rounded-sm underline">
-            Yeniden dene
+            Retry
           </button>
         </Alert>
       )}
@@ -395,33 +395,33 @@ export default function SettingsView() {
       {!loaded ? (
         !loadError ? (
           <p className="flex items-center gap-2 text-sm text-muted">
-            <Spinner size={14} label="Ayarlar yükleniyor" />
-            Ayarlar yükleniyor…
+            <Spinner size={14} label="Loading settings" />
+            Loading settings…
           </p>
         ) : (
           <EmptyState
             icon="settings"
-            title="Ayarlar gösterilemiyor"
-            description="Form, backend'in verdiği ayar şemasından üretilir. Backend erişilebilir olduğunda sayfa kendiliğinden yenilenir."
+            title="Settings cannot be shown"
+            description="The form is generated from the settings schema provided by the backend. The page refreshes on its own once the backend is reachable."
           />
         )
       ) : (
         <>
           <p className="text-xs text-muted">
             {overrideTotal === 0
-              ? "Kayıtlı değişiklik yok; tüm alanlar varsayılan değerinde."
-              : `${overrideTotal} alan varsayılandan farklı.`}
+              ? "No saved changes; all fields are at their default values."
+              : `${overrideTotal} fields differ from the default.`}
             {loaded.state.updated_at &&
-              ` Son değişiklik: ${formatDateTime(loaded.state.updated_at)}.`}
+              ` Last change: ${formatDateTime(loaded.state.updated_at)}.`}
           </p>
           <Tabs value={activeTab} onChange={setTab}>
-            <TabList label="Ayar bölümleri" className="overflow-x-auto">
+            <TabList label="Settings sections" className="overflow-x-auto">
               {sections.map((section) => (
                 <Tab key={section.name} value={section.name}>
                   {section.title}
                 </Tab>
               ))}
-              <Tab value={TEMPLATES_TAB}>Şablonlar</Tab>
+              <Tab value={TEMPLATES_TAB}>Templates</Tab>
             </TabList>
             {sections.map((section) => (
               <TabPanel key={section.name} value={section.name}>
@@ -450,16 +450,16 @@ export default function SettingsView() {
 
       <ConfirmDialog
         open={confirmResetAll}
-        title="Tüm ayarları varsayılana döndür"
-        confirmLabel="Tümünü döndür"
+        title="Reset all settings to defaults"
+        confirmLabel="Reset all"
         busy={resettingAll}
         onConfirm={() => void resetAll()}
         onClose={() => setConfirmResetAll(false)}
       >
         <p>
-          Kayıtlı {overrideTotal} alanın tümü silinecek: arama, cevap üretimi ve sunucu ayarları
-          varsayılan değerlerine (ve <code>.env</code> ayarlarına) dönecek. Varsayılan sohbet modeli
-          seçimi ve özel sistem istemi de buna dahildir.
+          All {overrideTotal} saved fields will be deleted: search, answer generation and server settings
+          will return to their default values (and <code>.env</code> settings). This includes the default
+          chat model selection and the custom system prompt.
         </p>
       </ConfirmDialog>
     </Page>

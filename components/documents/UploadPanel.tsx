@@ -39,20 +39,20 @@ import {
   sameChunking,
   type ChunkingForm,
 } from "./ChunkingFields";
-import { formatNumber, strategyLabel } from "./labels";
+import { formatNumber, plural, strategyLabel } from "./labels";
 import { TagInput } from "./TagInput";
 import UploadDropzone from "./UploadDropzone";
 
 type TextFormat = "text" | "markdown";
 
 const FORMAT_OPTIONS: ReadonlyArray<{ value: TextFormat; label: string; title: string }> = [
-  { value: "text", label: "Düz metin", title: ".txt olarak saklanır" },
-  { value: "markdown", label: "Markdown", title: ".md olarak saklanır; başlıklar parçalamada kullanılabilir" },
+  { value: "text", label: "Plain text", title: "Stored as .txt" },
+  { value: "markdown", label: "Markdown", title: "Stored as .md; headings can be used for chunking" },
 ];
 
 /**
  * Document adding area: file upload (drag-and-drop, multiple), import from
- * URL and pasting text. "Gelişmiş seçenekler" are shared by the three tabs.
+ * URL and pasting text. "Advanced options" are shared by the three tabs.
  */
 export default function UploadPanel({
   options,
@@ -105,10 +105,10 @@ export default function UploadPanel({
 
   const summary = [
     customChunking ? `${strategyLabel(form.strategy)}, ${form.size}/${form.overlap}` : null,
-    customChunking && form.contextual ? "bağlamsal" : null,
-    collectionName ? `koleksiyon: ${collectionName}` : null,
-    tags.length ? `etiket: ${tags.join(", ")}` : null,
-    onDuplicate === "allow" ? "kopyalara izin ver" : null,
+    customChunking && form.contextual ? "contextual" : null,
+    collectionName ? `collection: ${collectionName}` : null,
+    tags.length ? `tags: ${tags.join(", ")}` : null,
+    onDuplicate === "allow" ? "allow duplicates" : null,
   ].filter(Boolean);
 
   const finish = (documents: UploadedDocument[]) => {
@@ -118,17 +118,17 @@ export default function UploadPanel({
     if (created > 0) {
       toast({
         tone: "ok",
-        title: created === 1 ? "Belge eklendi" : `${created} belge eklendi`,
+        title: created === 1 ? "Document added" : `${created} documents added`,
         description:
           copies.length > 0
-            ? `${copies.length} dosya zaten yüklüydü; var olan belge kullanıldı.`
-            : "İşleme başladı; ilerleme listede izlenir.",
+            ? `${copies.length} ${plural(copies.length, "file")} already uploaded; the existing document was used.`
+            : "Processing started; progress is shown in the list.",
       });
     } else if (copies.length > 0) {
       toast({
         tone: "info",
-        title: copies.length === 1 ? "Bu içerik zaten yüklü" : `${copies.length} içerik zaten yüklü`,
-        description: "Yeni belge oluşturulmadı; var olan belge döndürüldü.",
+        title: copies.length === 1 ? "This content is already uploaded" : `${copies.length} items are already uploaded`,
+        description: "No new document was created; the existing document was returned.",
       });
     }
     onUploaded(documents);
@@ -158,16 +158,16 @@ export default function UploadPanel({
     const refused: string[] = [];
     for (const file of files) {
       if (!hasAcceptedExtension(file.name, options.extensions)) {
-        refused.push(`${file.name} (desteklenmeyen tür)`);
+        refused.push(`${file.name} (unsupported type)`);
       } else if (file.size > limit) {
-        refused.push(`${file.name} (${options.limits.max_upload_mb} MB sınırını aşıyor)`);
+        refused.push(`${file.name} (exceeds the ${options.limits.max_upload_mb} MB limit)`);
       } else {
         accepted.push(file);
       }
     }
     setRejected(refused);
     if (!accepted.length) return;
-    void submit(() => uploadDocuments(accepted, requestOptions()), "Yükleme başarısız");
+    void submit(() => uploadDocuments(accepted, requestOptions()), "Upload failed");
   };
 
   const handleUrl = async (e: FormEvent) => {
@@ -182,7 +182,7 @@ export default function UploadPanel({
           ...(urlFilename.trim() ? { filename: urlFilename.trim() } : {}),
         }),
       ],
-      "Sayfa içe aktarılamadı",
+      "Could not import the page",
     );
     // If a duplicate came up the field stays filled: the user can change the duplicate behaviour and retry.
     if (added?.some((d) => !d.duplicate)) {
@@ -203,7 +203,7 @@ export default function UploadPanel({
           ...(title.trim() ? { title: title.trim() } : {}),
         }),
       ],
-      "Metin eklenemedi",
+      "Could not add the text",
     );
     if (added?.some((d) => !d.duplicate)) {
       setText("");
@@ -217,16 +217,16 @@ export default function UploadPanel({
   return (
     <Card padded={false}>
       <Tabs value={tab} onChange={setTab}>
-        <TabList label="Belge ekleme yöntemi" className="px-3 pt-2">
-          <Tab value="file">Dosya yükle</Tab>
-          <Tab value="url">URL&apos;den</Tab>
-          <Tab value="text">Metin yapıştır</Tab>
+        <TabList label="How to add a document" className="px-3 pt-2">
+          <Tab value="file">Upload file</Tab>
+          <Tab value="url">From URL</Tab>
+          <Tab value="text">Paste text</Tab>
         </TabList>
 
         <TabPanel value="file" className="p-4">
           <UploadDropzone
             uploading={busy}
-            onFiles={chunkingInvalid ? () => setRejected(["Önce gelişmiş seçeneklerdeki hataları düzeltin."]) : handleFiles}
+            onFiles={chunkingInvalid ? () => setRejected(["Fix the errors in the advanced options first."]) : handleFiles}
             extensions={options.extensions}
             maxUploadMb={options.limits.max_upload_mb}
           />
@@ -235,19 +235,19 @@ export default function UploadPanel({
         <TabPanel value="url" className="p-4">
           <form onSubmit={handleUrl} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-start">
             <Field
-              label="Sayfa adresi"
-              hint={`HTML, düz metin, Markdown ya da PDF; en çok ${options.limits.url_max_mb} MB, ${options.limits.url_timeout_seconds} sn. JavaScript çalıştırılmaz; iç ağ adresleri reddedilir.`}
+              label="Page address"
+              hint={`HTML, plain text, Markdown or PDF; at most ${options.limits.url_max_mb} MB, ${options.limits.url_timeout_seconds} s. JavaScript is not run; internal network addresses are rejected.`}
             >
               <Input
                 type="url"
                 required
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://example.com/kilavuz"
+                placeholder="https://example.com/guide"
                 maxLength={2000}
               />
             </Field>
-            <Field label="Belge adı (isteğe bağlı)" hint="Boşsa sayfa başlığından üretilir.">
+            <Field label="Document name (optional)" hint="If empty, it is generated from the page title.">
               <Input value={urlFilename} onChange={(e) => setUrlFilename(e.target.value)} maxLength={200} />
             </Field>
             <Button
@@ -258,7 +258,7 @@ export default function UploadPanel({
               disabled={blocked || !url.trim()}
               className="sm:mt-6"
             >
-              İçe aktar
+              Import
             </Button>
           </form>
         </TabPanel>
@@ -266,31 +266,31 @@ export default function UploadPanel({
         <TabPanel value="text" className="p-4">
           <form onSubmit={handleText} className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end gap-3">
-              <Field label="Başlık (isteğe bağlı)" hint="Boşsa metnin ilk satırından üretilir." className="min-w-60 flex-1">
+              <Field label="Title (optional)" hint="If empty, it is generated from the first line of the text." className="min-w-60 flex-1">
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
               </Field>
               <div className="flex flex-col gap-1 text-sm">
                 <span className="font-medium" aria-hidden="true">
-                  Biçim
+                  Format
                 </span>
-                <Segmented label="Metin biçimi" value={format} onChange={setFormat} options={FORMAT_OPTIONS} />
+                <Segmented label="Text format" value={format} onChange={setFormat} options={FORMAT_OPTIONS} />
                 <span className="text-xs text-muted">&nbsp;</span>
               </div>
             </div>
             <Field
-              label="Metin"
+              label="Text"
               error={
                 textTooLong
-                  ? `Metin en çok ${formatNumber(options.limits.max_text_chars)} karakter olabilir.`
+                  ? `The text can be at most ${formatNumber(options.limits.max_text_chars)} characters.`
                   : undefined
               }
-              hint={`${formatNumber(text.length)} karakter`}
+              hint={`${formatNumber(text.length)} characters`}
             >
               <Textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={7}
-                placeholder={format === "markdown" ? "# Başlık\n\nMetin…" : "Metni buraya yapıştırın…"}
+                placeholder={format === "markdown" ? "# Heading\n\nText…" : "Paste the text here…"}
                 aria-invalid={textTooLong ? true : undefined}
                 className="font-mono text-xs"
               />
@@ -303,7 +303,7 @@ export default function UploadPanel({
                 loading={busy}
                 disabled={blocked || !text.trim() || textTooLong}
               >
-                Belge olarak ekle
+                Add as document
               </Button>
             </div>
           </form>
@@ -312,35 +312,35 @@ export default function UploadPanel({
 
       <details className="border-t border-line">
         <summary className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-sm font-medium">
-          Gelişmiş seçenekler
+          Advanced options
           <span className="font-normal text-muted">
-            {summary.length ? summary.join(" · ") : "varsayılan ayarlar"}
+            {summary.length ? summary.join(" · ") : "default settings"}
           </span>
-          {chunkingInvalid && <span className="font-normal text-danger">· hatalı değer var</span>}
+          {chunkingInvalid && <span className="font-normal text-danger">· has invalid values</span>}
         </summary>
         <div className="grid gap-5 border-t border-line p-4 lg:grid-cols-2">
           <fieldset className="min-w-0">
             <legend className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
-              Parçalama
+              Chunking
             </legend>
             <ChunkingFields value={form} onChange={setChunking} options={options} disabled={busy} />
             {customChunking && (
               <Button variant="ghost" size="sm" className="mt-2" onClick={() => setChunking(null)}>
-                Varsayılana dön
+                Reset to default
               </Button>
             )}
           </fieldset>
           <fieldset className="flex min-w-0 flex-col gap-3">
             <legend className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
-              Yerleştirme
+              Placement
             </legend>
-            <Field label="Koleksiyon" hint="Seçilmezse belge varsayılan koleksiyona eklenir.">
+            <Field label="Collection" hint="If none is selected, the document is added to the default collection.">
               <Select
                 value={collectionId}
                 disabled={busy}
                 onChange={(e) => setCollectionChoice(e.target.value)}
               >
-                <option value="">Varsayılan koleksiyon</option>
+                <option value="">Default collection</option>
                 {collections.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -350,28 +350,28 @@ export default function UploadPanel({
             </Field>
             <div className="flex flex-col gap-1 text-sm">
               <span className="font-medium" aria-hidden="true">
-                Etiketler
+                Tags
               </span>
               <TagInput
-                label="Etiketler"
+                label="Tags"
                 value={tags}
                 onChange={setTags}
                 suggestions={tagSuggestions}
                 disabled={busy}
               />
-              <span className="text-xs text-muted">İstekteki tüm dosyalara uygulanır.</span>
+              <span className="text-xs text-muted">Applied to all files in the request.</span>
             </div>
             <Field
-              label="Aynı içerik zaten yüklüyse"
-              hint="İçerik SHA-256 özetiyle karşılaştırılır; ad ve koleksiyon fark etmez."
+              label="If the same content is already uploaded"
+              hint="Content is compared by its SHA-256 hash; name and collection do not matter."
             >
               <Select
                 value={onDuplicate}
                 disabled={busy}
                 onChange={(e) => setOnDuplicate(e.target.value as OnDuplicate)}
               >
-                <option value="return">Yeni belge oluşturma, var olanı döndür</option>
-                <option value="allow">Yine de yeni belge oluştur</option>
+                <option value="return">Do not create a new document, return the existing one</option>
+                <option value="allow">Create a new document anyway</option>
               </Select>
             </Field>
           </fieldset>
@@ -382,14 +382,14 @@ export default function UploadPanel({
         <div className="flex flex-col gap-2 border-t border-line p-4">
           {rejected.length > 0 && (
             <Alert tone="warn" onDismiss={() => setRejected([])}>
-              Yüklenmedi: {rejected.join("; ")}
+              Not uploaded: {rejected.join("; ")}
             </Alert>
           )}
           {duplicates.length > 0 && (
             <Alert tone="info" onDismiss={() => setDuplicates([])}>
               <p>
-                Aynı içerik daha önce yüklenmiş; yeni belge oluşturulmadı ve bu istekteki etiket,
-                koleksiyon ve parçalama ayarları var olan belgeye uygulanmadı:
+                The same content was uploaded before; no new document was created and the tag, collection
+                and chunking settings in this request were not applied to the existing document:
               </p>
               <ul className="mt-1 list-disc pl-5">
                 {duplicates.map((doc) => (
@@ -401,7 +401,7 @@ export default function UploadPanel({
                 ))}
               </ul>
               <p className="mt-1 text-xs text-muted">
-                Yine de ayrı bir belge oluşturmak için gelişmiş seçeneklerden kopya davranışını değiştirin.
+                To create a separate document anyway, change the duplicate behavior in the advanced options.
               </p>
             </Alert>
           )}

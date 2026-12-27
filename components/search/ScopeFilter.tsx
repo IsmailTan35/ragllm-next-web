@@ -48,7 +48,7 @@ export default function ScopeFilter({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start gap-3">
-        <Field label="Kapsam" className="w-56">
+        <Field label="Scope" className="w-56">
           <Select
             value={value.kind}
             onChange={(e) => {
@@ -58,24 +58,24 @@ export default function ScopeFilter({
               else onChange({ kind, documentIds: [] });
             }}
           >
-            <option value="all">Tüm belgeler</option>
-            <option value="collection">Bir koleksiyon</option>
-            <option value="documents">Seçili belgeler</option>
+            <option value="all">All documents</option>
+            <option value="collection">One collection</option>
+            <option value="documents">Selected documents</option>
           </Select>
         </Field>
 
         {value.kind === "collection" && (
           <Field
-            label="Koleksiyon"
+            label="Collection"
             className="w-64"
-            hint="Koleksiyondaki belgelerin kimlikleri arama anında alınır."
-            error={collections.error != null ? `Koleksiyonlar alınamadı: ${errorMessage(collections.error)}` : undefined}
+            hint="The ids of the documents in the collection are fetched at search time."
+            error={collections.error != null ? `Could not load collections: ${errorMessage(collections.error)}` : undefined}
           >
             <Select
               value={value.collectionId}
               onChange={(e) => onChange({ kind: "collection", collectionId: e.target.value })}
             >
-              <option value="">Seçin…</option>
+              <option value="">Select…</option>
               {(collections.latest ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.document_count})
@@ -89,17 +89,17 @@ export default function ScopeFilter({
       {value.kind === "documents" && (
         <fieldset className="min-w-0 rounded-md border border-line p-3">
           <legend className="px-1 text-xs font-semibold tracking-wide text-muted uppercase">
-            Belgeler ({chosen.size} seçili)
+            Documents ({chosen.size} selected)
           </legend>
           {documents.error != null && !documents.latest ? (
-            <Alert tone="danger">Belgeler alınamadı: {errorMessage(documents.error)}</Alert>
+            <Alert tone="danger">Could not load documents: {errorMessage(documents.error)}</Alert>
           ) : !documents.latest ? (
             <p className="flex items-center gap-2 text-sm text-muted">
-              <Spinner size={14} label="Belgeler yükleniyor" />
-              Belgeler yükleniyor…
+              <Spinner size={14} label="Loading documents" />
+              Loading documents…
             </p>
           ) : documents.latest.length === 0 ? (
-            <p className="text-sm text-muted">Henüz belge yok.</p>
+            <p className="text-sm text-muted">No documents yet.</p>
           ) : (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -107,8 +107,8 @@ export default function ScopeFilter({
                   type="search"
                   value={nameFilter}
                   onChange={(e) => setNameFilter(e.target.value)}
-                  placeholder="Ada göre süz…"
-                  aria-label="Belgeleri ada göre süz"
+                  placeholder="Filter by name…"
+                  aria-label="Filter documents by name"
                   className="h-8 w-56"
                 />
                 <Button
@@ -121,7 +121,7 @@ export default function ScopeFilter({
                     })
                   }
                 >
-                  Görünenleri seç
+                  Select visible
                 </Button>
                 <Button
                   size="sm"
@@ -129,7 +129,7 @@ export default function ScopeFilter({
                   disabled={chosen.size === 0}
                   onClick={() => onChange({ kind: "documents", documentIds: [] })}
                 >
-                  Seçimi temizle
+                  Clear selection
                 </Button>
               </div>
               <ul className="grid max-h-44 gap-x-4 gap-y-1 overflow-y-auto sm:grid-cols-2">
@@ -142,7 +142,7 @@ export default function ScopeFilter({
                       </span>
                       {doc.status !== "ready" && (
                         <span className="shrink-0 text-xs text-muted">
-                          ({doc.status === "processing" ? "işleniyor" : "hata"})
+                          ({doc.status === "processing" ? "processing" : "failed"})
                         </span>
                       )}
                     </label>
@@ -150,7 +150,7 @@ export default function ScopeFilter({
                 ))}
               </ul>
               {chosen.size === 0 && (
-                <p className="text-xs text-warn">Aramak için en az bir belge seçin.</p>
+                <p className="text-xs text-warn">Select at least one document to search.</p>
               )}
             </div>
           )}

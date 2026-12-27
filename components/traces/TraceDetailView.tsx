@@ -40,12 +40,12 @@ import Waterfall from "./Waterfall";
 /** Preferred order of numeric columns in the chunk table; the rest come after, `score` comes last. */
 const SCORE_ORDER = ["vector_rank", "keyword_rank", "vector_score", "keyword_score"];
 const SCORE_LABELS: Record<string, string> = {
-  vector_rank: "Vektör sırası",
-  keyword_rank: "Kelime sırası",
-  vector_score: "Vektör puanı",
-  keyword_score: "Kelime puanı",
-  rerank_score: "Rerank puanı",
-  score: "Birleşik puan",
+  vector_rank: "Vector rank",
+  keyword_rank: "Keyword rank",
+  vector_score: "Vector score",
+  keyword_score: "Keyword score",
+  rerank_score: "Rerank score",
+  score: "Combined score",
 };
 
 function scoreColumns(hits: Array<Record<string, unknown>>): string[] {
@@ -66,17 +66,17 @@ function generationOf(trace: TraceDetail): Record<string, unknown> {
 
 function HitsTable({ trace }: { trace: TraceDetail }) {
   const hits = trace.hits ?? [];
-  if (!hits.length) return <p className="text-sm text-muted">Bu istekte parça getirilmedi.</p>;
+  if (!hits.length) return <p className="text-sm text-muted">No chunks were retrieved for this request.</p>;
   const columns = scoreColumns(hits);
   const used = new Set(usedSources(trace.extra));
   return (
-    <Table caption="Getirilen parçalar ve puanları">
+    <Table caption="Retrieved chunks and their scores">
       <THead>
         <tr>
           <Th align="right">#</Th>
-          <Th>Belge</Th>
-          <Th align="right">Sayfa</Th>
-          <Th align="right">Parça no</Th>
+          <Th>Document</Th>
+          <Th align="right">Page</Th>
+          <Th align="right">Chunk no.</Th>
           {columns.map((key) => (
             <Th key={key} align="right" title={key}>
               {SCORE_LABELS[key] ?? key}
@@ -94,7 +94,7 @@ function HitsTable({ trace }: { trace: TraceDetail }) {
                 <span className="break-all">{typeof hit.filename === "string" ? hit.filename : "?"}</span>
                 {used.has(n) && (
                   <Badge tone="accent" className="ml-1.5">
-                    atıf yapıldı
+                    cited
                   </Badge>
                 )}
               </Td>
@@ -161,34 +161,34 @@ export default function TraceDetailView() {
     setDeleting(true);
     try {
       await deleteTrace(id);
-      toast({ tone: "ok", title: "İz silindi" });
+      toast({ tone: "ok", title: "Trace deleted" });
       router.push("/traces");
     } catch (err) {
       noteFailure(err);
-      toast({ tone: "danger", title: "İz silinemedi", description: errorMessage(err) });
+      toast({ tone: "danger", title: "Could not delete trace", description: errorMessage(err) });
       setDeleting(false);
     }
   };
 
   const back = (
     <ButtonLink href="/traces" size="sm" variant="ghost">
-      ← İzler
+      ← Traces
     </ButtonLink>
   );
 
   if (!shown) {
     return (
-      <Page title="İz" actions={back}>
+      <Page title="Trace" actions={back}>
         {shownError ? (
           shownError.notFound ? (
-            <EmptyState icon="search" title="İz bulunamadı" description="Silinmiş olabilir ya da adres hatalı." />
+            <EmptyState icon="search" title="Trace not found" description="It may have been deleted, or the address is wrong." />
           ) : (
-            <Alert tone="danger">İz alınamadı: {shownError.message}</Alert>
+            <Alert tone="danger">Could not load trace: {shownError.message}</Alert>
           )
         ) : (
           <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
-            <Spinner size={14} label="İz yükleniyor" />
-            İz yükleniyor…
+            <Spinner size={14} label="Loading trace" />
+            Loading trace…
           </p>
         )}
       </Page>
@@ -203,22 +203,22 @@ export default function TraceDetailView() {
 
   return (
     <Page
-      title="İz"
+      title="Trace"
       description={
         <span className="flex flex-wrap items-center gap-2">
           <span>{formatDateTime(shown.created_at)}</span>
-          <span className="font-mono text-xs">{shown.model ?? "model yok"}</span>
-          {shown.error && <Badge tone="danger">hata</Badge>}
-          {warnings.length > 0 && <Badge tone="warn">{warnings.length} uyarı</Badge>}
-          {generation.no_answer === true && <Badge>cevap yok</Badge>}
+          <span className="font-mono text-xs">{shown.model ?? "no model"}</span>
+          {shown.error && <Badge tone="danger">error</Badge>}
+          {warnings.length > 0 && <Badge tone="warn">{warnings.length} warnings</Badge>}
+          {generation.no_answer === true && <Badge>no answer</Badge>}
           {typeof generation.interrupted === "string" && (
             <Badge tone="warn" title={generation.interrupted}>
-              kesildi
+              interrupted
             </Badge>
           )}
-          {shown.feedback?.rating === "up" && <Badge tone="ok">▲ beğenildi</Badge>}
-          {shown.feedback?.rating === "down" && <Badge tone="danger">▼ beğenilmedi</Badge>}
-          {replayOf && <Badge tone="accent">yeniden çalıştırma</Badge>}
+          {shown.feedback?.rating === "up" && <Badge tone="ok">▲ liked</Badge>}
+          {shown.feedback?.rating === "down" && <Badge tone="danger">▼ disliked</Badge>}
+          {replayOf && <Badge tone="accent">replay</Badge>}
         </span>
       }
       actions={
@@ -226,42 +226,42 @@ export default function TraceDetailView() {
           {back}
           {shown.conversation_id && (
             <ButtonLink href={`/?c=${encodeURIComponent(shown.conversation_id)}`} size="sm" icon="chat">
-              Sohbeti aç
+              Open conversation
             </ButtonLink>
           )}
           <ConfirmDeleteButton
-            label="İzi sil"
+            label="Delete trace"
             disabled={deleting}
             onConfirm={() => void handleDelete()}
           >
-            Sil
+            Delete
           </ConfirmDeleteButton>
         </>
       }
     >
-      {shownError && <Alert tone="warn">İz yenilenemedi: {shownError.message}</Alert>}
-      {shown.error && <Alert tone="danger">İstek hata verdi: {shown.error}</Alert>}
+      {shownError && <Alert tone="warn">Could not refresh trace: {shownError.message}</Alert>}
+      {shown.error && <Alert tone="danger">The request failed: {shown.error}</Alert>}
 
       <Card>
-        <CardHeader title="Sorgu" />
+        <CardHeader title="Query" />
         <dl className="flex flex-col gap-2 text-sm">
           <div>
-            <dt className="text-xs text-muted">Soru</dt>
+            <dt className="text-xs text-muted">Question</dt>
             <dd className="break-words whitespace-pre-wrap">{shown.question}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Yeniden yazılmış arama sorgusu</dt>
+            <dt className="text-xs text-muted">Rewritten search query</dt>
             <dd className="break-words whitespace-pre-wrap">
               {rewritten ? (
                 shown.rewritten_query
               ) : (
-                <span className="text-muted">Soru yeniden yazılmadı; aramada olduğu gibi kullanıldı.</span>
+                <span className="text-muted">The question was not rewritten; it was used as is for search.</span>
               )}
             </dd>
           </div>
           {replayOf && (
             <div>
-              <dt className="text-xs text-muted">Özgün iz</dt>
+              <dt className="text-xs text-muted">Original trace</dt>
               <dd>
                 <Link href={traceHref(replayOf)} className="font-mono text-xs text-accent hover:underline">
                   {replayOf}
@@ -270,29 +270,29 @@ export default function TraceDetailView() {
             </div>
           )}
           <div>
-            <dt className="text-xs text-muted">İz kimliği</dt>
+            <dt className="text-xs text-muted">Trace ID</dt>
             <dd className="font-mono text-xs break-all">{shown.id}</dd>
           </div>
         </dl>
       </Card>
 
       <Card>
-        <CardHeader title="Aşama süreleri" description="Yatay eksen: isteğin başından geçen süre." />
+        <CardHeader title="Stage timings" description="Horizontal axis: time elapsed since the start of the request." />
         <Waterfall timings={shown.timings} />
       </Card>
 
-      <section aria-label="Parçalar" className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold">Parçalar ({shown.hits?.length ?? 0})</h2>
+      <section aria-label="Chunks" className="flex flex-col gap-2">
+        <h2 className="text-sm font-semibold">Chunks ({shown.hits?.length ?? 0})</h2>
         <p className="text-xs text-muted">
-          Modele verilen sırayla. İz parça metnini saklamaz; metin için yeniden çalıştırın ya da parça
-          numarasıyla belgede arayın.
+          In the order given to the model. The trace does not store chunk text; replay the trace to see the
+          text, or look the chunk up in the document by its number.
         </p>
         <HitsTable trace={shown} />
       </section>
 
       {warnings.length > 0 && (
         <Alert tone="warn">
-          <p className="font-medium">Kaynak doğrulama uyarıları</p>
+          <p className="font-medium">Source verification warnings</p>
           <ul className="mt-1 list-disc pl-5">
             {warnings.map((warning, index) => (
               <li key={index}>
@@ -307,10 +307,10 @@ export default function TraceDetailView() {
 
       {shown.feedback && (
         <Card>
-          <CardHeader title="Geri bildirim" />
+          <CardHeader title="Feedback" />
           <p className="text-sm">
-            {shown.feedback.rating === "up" ? "▲ Beğenildi" : "▼ Beğenilmedi"}
-            {shown.feedback.reason && ` · neden: ${feedbackReasonLabel(shown.feedback.reason)}`}
+            {shown.feedback.rating === "up" ? "▲ Liked" : "▼ Disliked"}
+            {shown.feedback.reason && ` · reason: ${feedbackReasonLabel(shown.feedback.reason)}`}
             {shown.feedback.updated_at && (
               <span className="text-muted"> · {formatDateTime(shown.feedback.updated_at)}</span>
             )}
@@ -322,16 +322,16 @@ export default function TraceDetailView() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section aria-label="Seçenekler" className="flex min-w-0 flex-col gap-2">
-          <h2 className="text-sm font-semibold">Seçenekler (çözülmüş RagOptions)</h2>
+        <section aria-label="Options" className="flex min-w-0 flex-col gap-2">
+          <h2 className="text-sm font-semibold">Options (resolved RagOptions)</h2>
           {options.length === 0 ? (
-            <p className="text-sm text-muted">Kayıtlı seçenek yok.</p>
+            <p className="text-sm text-muted">No options recorded.</p>
           ) : (
-            <Table caption="İsteğin çözülmüş seçenekleri">
+            <Table caption="Resolved options of the request">
               <THead>
                 <tr>
-                  <Th>Seçenek</Th>
-                  <Th>Değer</Th>
+                  <Th>Option</Th>
+                  <Th>Value</Th>
                 </tr>
               </THead>
               <TBody>
@@ -345,9 +345,9 @@ export default function TraceDetailView() {
             </Table>
           )}
         </section>
-        <section aria-label="Ek iz verisi" className="flex min-w-0 flex-col gap-2">
-          <h2 className="text-sm font-semibold">Ek veri (extra)</h2>
-          <JsonTree value={shown.extra} label="İzin ek verisi (extra)" />
+        <section aria-label="Extra trace data" className="flex min-w-0 flex-col gap-2">
+          <h2 className="text-sm font-semibold">Extra data (extra)</h2>
+          <JsonTree value={shown.extra} label="Extra data of the trace (extra)" />
         </section>
       </div>
 

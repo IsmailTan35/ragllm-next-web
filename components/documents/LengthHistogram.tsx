@@ -38,7 +38,7 @@ export function LengthHistogram({
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label={`Parça uzunluğu dağılımı: ${total} parça, ${buckets.length} aralık, en kalabalık aralıkta ${maxCount} parça`}
+        aria-label={`Chunk length distribution: ${total} chunks, ${buckets.length} ranges, ${maxCount} chunks in the fullest range`}
         className="h-auto w-full max-w-2xl"
       >
         {/* Horizontal guide lines: 0, half, max */}
@@ -67,7 +67,7 @@ export function LengthHistogram({
                 rx={2}
                 className="fill-accent"
               >
-                <title>{`${bucket.from}–${bucket.to} karakter: ${bucket.count} parça`}</title>
+                <title>{`${bucket.from}–${bucket.to} characters: ${bucket.count} chunks`}</title>
               </rect>
               {bucket.count > 0 && buckets.length <= 16 && (
                 <text
@@ -112,20 +112,20 @@ export function LengthHistogram({
               textAnchor={x(median) > WIDTH - 90 ? "end" : "start"}
               className="fill-fg text-[10px]"
             >
-              ortanca {formatNumber(median)}
+              median {formatNumber(median)}
             </text>
           </g>
         )}
       </svg>
       <figcaption className="mt-1 text-xs text-muted">
-        Yatay eksen: parça uzunluğu (karakter). Dikey eksen: parça sayısı.
+        Horizontal axis: chunk length (characters). Vertical axis: number of chunks.
       </figcaption>
       <table className="sr-only">
-        <caption>Parça uzunluğu dağılımı</caption>
+        <caption>Chunk length distribution</caption>
         <thead>
           <tr>
-            <th scope="col">Aralık (karakter)</th>
-            <th scope="col">Parça sayısı</th>
+            <th scope="col">Range (characters)</th>
+            <th scope="col">Number of chunks</th>
           </tr>
         </thead>
         <tbody>

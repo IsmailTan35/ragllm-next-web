@@ -36,19 +36,19 @@ export function chunkingErrors(form: ChunkingForm, limits: IngestOptions["limits
   const size = Number(form.size);
   const overlap = Number(form.overlap);
   if (!form.size.trim() || !Number.isInteger(size)) {
-    errors.size = "Tam sayı girin.";
+    errors.size = "Enter a whole number.";
   } else if (size < limits.chunk_size_min || size > limits.chunk_size_max) {
-    errors.size = `${limits.chunk_size_min} ile ${limits.chunk_size_max} arasında olmalı.`;
+    errors.size = `Must be between ${limits.chunk_size_min} and ${limits.chunk_size_max}.`;
   }
   if (!form.overlap.trim() || !Number.isInteger(overlap) || overlap < 0) {
-    errors.overlap = "0 ya da daha büyük bir tam sayı girin.";
+    errors.overlap = "Enter a whole number of 0 or more.";
   } else if (!errors.size && overlap > Math.floor(size / 2)) {
-    errors.overlap = `En çok boyutun yarısı (${Math.floor(size / 2)}) olabilir.`;
+    errors.overlap = `Can be at most half the size (${Math.floor(size / 2)}).`;
   }
   if (form.strategy === "semantic" && form.semanticThreshold.trim()) {
     const threshold = Number(form.semanticThreshold.replace(",", "."));
     if (!(threshold > 0 && threshold < 1)) {
-      errors.semanticThreshold = "0 ile 1 arasında (uçlar hariç) bir sayı girin.";
+      errors.semanticThreshold = "Enter a number between 0 and 1 (exclusive).";
     }
   }
   return errors;
@@ -103,7 +103,7 @@ export function ChunkingFields({
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Parçalama stratejisi" hint={STRATEGY_HINTS[value.strategy]} className="sm:col-span-2">
+      <Field label="Chunking strategy" hint={STRATEGY_HINTS[value.strategy]} className="sm:col-span-2">
         <Select
           value={value.strategy}
           disabled={disabled}
@@ -117,7 +117,7 @@ export function ChunkingFields({
         </Select>
       </Field>
       <Field
-        label="Parça boyutu (karakter)"
+        label="Chunk size (characters)"
         hint={`${options.limits.chunk_size_min}–${options.limits.chunk_size_max}`}
         error={errors.size}
       >
@@ -143,8 +143,8 @@ export function ChunkingFields({
         />
       </Field>
       <Field
-        label="Örtüşme (karakter)"
-        hint={semantic ? "Anlamsal stratejide kullanılmaz." : "Komşu parçaların paylaştığı karakter; en çok boyutun yarısı."}
+        label="Overlap (characters)"
+        hint={semantic ? "Not used with the semantic strategy." : "Characters shared by neighboring chunks; at most half the size."}
         error={errors.overlap}
       >
         <Input
@@ -160,15 +160,15 @@ export function ChunkingFields({
       </Field>
       {semantic && (
         <Field
-          label="Anlamsal eşik"
-          hint="0–1 arası kosinüs benzerliği. Boş bırakılırsa belgenin kendi dağılımının alt %30'u kullanılır."
+          label="Semantic threshold"
+          hint="Cosine similarity between 0 and 1. If left empty, the lowest 30% of the document's own distribution is used."
           error={errors.semanticThreshold}
           className="sm:col-span-2"
         >
           <Input
             type="text"
             inputMode="decimal"
-            placeholder="otomatik"
+            placeholder="automatic"
             value={value.semanticThreshold}
             disabled={disabled}
             aria-invalid={errors.semanticThreshold ? true : undefined}
@@ -186,10 +186,10 @@ export function ChunkingFields({
           onChange={(e) => onChange({ ...value, contextual: e.target.checked })}
         />
         <span>
-          <span className="font-medium">Bağlamsal parça</span>
+          <span className="font-medium">Contextual chunk</span>
           <span className="block text-xs text-muted">
-            Embedding hesaplanırken parçanın önüne belge adı ve başlık yolu eklenir. Saklanan metin ve
-            anahtar kelime araması değişmez.
+            When the embedding is computed, the document name and heading path are added before the chunk.
+            The stored text and keyword search do not change.
           </span>
         </span>
       </label>

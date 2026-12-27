@@ -109,20 +109,20 @@ function FilterForm({
 
   return (
     <Card>
-      <form onSubmit={submit} className="flex flex-col gap-3" aria-label="İz süzgeçleri">
+      <form onSubmit={submit} className="flex flex-col gap-3" aria-label="Trace filters">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Soru metni" className="sm:col-span-2">
+          <Field label="Question text" className="sm:col-span-2">
             <Input
               type="search"
               maxLength={200}
               value={draft.q}
               onChange={(e) => set("q", e.target.value)}
-              placeholder="Soruda ara…"
+              placeholder="Search in question…"
             />
           </Field>
           <Field label="Model">
             <Select value={draft.model} onChange={(e) => set("model", e.target.value)}>
-              <option value="">Tüm modeller</option>
+              <option value="">All models</option>
               {draft.model && !models.some((m) => m.model === draft.model) && (
                 <option value={draft.model}>{draft.model}</option>
               )}
@@ -133,39 +133,39 @@ function FilterForm({
               ))}
             </Select>
           </Field>
-          <Field label="Hata">
+          <Field label="Error">
             <Select value={draft.has_error} onChange={(e) => set("has_error", e.target.value)}>
-              <option value="">Hepsi</option>
-              <option value="true">Yalnızca hatalı</option>
-              <option value="false">Yalnızca hatasız</option>
+              <option value="">All</option>
+              <option value="true">With errors only</option>
+              <option value="false">Without errors only</option>
             </Select>
           </Field>
-          <Field label="Geri bildirim">
+          <Field label="Feedback">
             <Select value={draft.feedback} onChange={(e) => set("feedback", e.target.value)}>
-              <option value="">Hepsi</option>
-              <option value="up">Beğenilen</option>
-              <option value="down">Beğenilmeyen</option>
-              <option value="any">Geri bildirimi olan</option>
-              <option value="none">Geri bildirimi olmayan</option>
+              <option value="">All</option>
+              <option value="up">Liked</option>
+              <option value="down">Disliked</option>
+              <option value="any">With feedback</option>
+              <option value="none">Without feedback</option>
             </Select>
           </Field>
-          <Field label="Cevap">
+          <Field label="Answer">
             <Select value={draft.no_answer} onChange={(e) => set("no_answer", e.target.value)}>
-              <option value="">Hepsi</option>
-              <option value="true">“Belgelerde yok” denenler</option>
-              <option value="false">Cevap verilenler</option>
+              <option value="">All</option>
+              <option value="true">Answered “not in the documents”</option>
+              <option value="false">Answered</option>
             </Select>
           </Field>
-          <Field label="En az süre (ms)">
+          <Field label="Min duration (ms)">
             <Input
               type="number"
               min={0}
               value={draft.min_total_ms}
               onChange={(e) => set("min_total_ms", e.target.value)}
-              placeholder="ör. 2000"
+              placeholder="e.g. 2000"
             />
           </Field>
-          <Field label="En çok süre (ms)">
+          <Field label="Max duration (ms)">
             <Input
               type="number"
               min={0}
@@ -173,14 +173,14 @@ function FilterForm({
               onChange={(e) => set("max_total_ms", e.target.value)}
             />
           </Field>
-          <Field label="Başlangıç tarihi">
+          <Field label="Start date">
             <Input
               type="datetime-local"
               value={draft.date_from}
               onChange={(e) => set("date_from", e.target.value)}
             />
           </Field>
-          <Field label="Bitiş tarihi">
+          <Field label="End date">
             <Input
               type="datetime-local"
               value={draft.date_to}
@@ -190,23 +190,23 @@ function FilterForm({
         </div>
         {draft.conversation_id && (
           <p className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted">Sohbet süzgeci:</span>
+            <span className="text-muted">Conversation filter:</span>
             <code className="font-mono text-xs break-all">{draft.conversation_id}</code>
             <Button size="sm" variant="ghost" onClick={() => onApply({ ...draft, conversation_id: "" })}>
-              Kaldır
+              Remove
             </Button>
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" variant="primary" icon="search">
-            Süz
+            Filter
           </Button>
           <Button
             variant="ghost"
             disabled={!active && FILTER_KEYS.every((key) => draft[key] === "")}
             onClick={() => onApply(readDraft(new URLSearchParams()))}
           >
-            Süzgeçleri temizle
+            Clear filters
           </Button>
         </div>
       </form>
@@ -219,25 +219,25 @@ function TraceBadges({ trace }: { trace: TraceSummary }) {
     <span className="flex flex-wrap gap-1">
       {trace.error && (
         <Badge tone="danger" title={trace.error}>
-          hata
+          error
         </Badge>
       )}
       {trace.warning_count > 0 && (
-        <Badge tone="warn" title="Kaynak doğrulama uyarıları">
-          {trace.warning_count} uyarı
+        <Badge tone="warn" title="Source verification warnings">
+          {trace.warning_count} warnings
         </Badge>
       )}
-      {trace.feedback === "up" && <Badge tone="ok">▲ beğenildi</Badge>}
-      {trace.feedback === "down" && <Badge tone="danger">▼ beğenilmedi</Badge>}
-      {trace.no_answer && <Badge title="Model “belgelerde yok” dedi">cevap yok</Badge>}
+      {trace.feedback === "up" && <Badge tone="ok">▲ liked</Badge>}
+      {trace.feedback === "down" && <Badge tone="danger">▼ disliked</Badge>}
+      {trace.no_answer && <Badge title="The model said “not in the documents”">no answer</Badge>}
       {trace.interrupted && (
         <Badge tone="warn" title={trace.interrupted}>
-          kesildi
+          interrupted
         </Badge>
       )}
       {trace.replay_of && (
-        <Badge tone="accent" title={`Özgün iz: ${trace.replay_of}`}>
-          yeniden çalıştırma
+        <Badge tone="accent" title={`Original trace: ${trace.replay_of}`}>
+          replay
         </Badge>
       )}
     </span>
@@ -309,11 +309,11 @@ export default function TracesView() {
     setDeletingId(trace.id);
     try {
       await deleteTrace(trace.id);
-      toast({ tone: "ok", title: "İz silindi" });
+      toast({ tone: "ok", title: "Trace deleted" });
     } catch (err) {
       if (!isNotFound(err)) {
         noteFailure(err);
-        toast({ tone: "danger", title: "İz silinemedi", description: errorMessage(err) });
+        toast({ tone: "danger", title: "Could not delete trace", description: errorMessage(err) });
       }
     } finally {
       setDeletingId(null);
@@ -326,20 +326,20 @@ export default function TracesView() {
 
   return (
     <Page
-      title="İzler"
-      description="Her sohbet isteğinin kaydı: aşama süreleri, bulunan parçalar, uyarılar ve geri bildirim. Bir izi açıp aynı ya da değiştirilmiş seçeneklerle yeniden çalıştırabilirsiniz."
+      title="Traces"
+      description="A record of every chat request: stage timings, retrieved chunks, warnings and feedback. You can open a trace and replay it with the same or modified options."
     >
       {/* When the URL changes (including back/forward) the form is rebuilt from the values in the URL. */}
       <FilterForm key={queryString} initial={draft} models={models} onApply={(next) => navigate(next, 0)} />
 
-      {loadError && <Alert tone="danger">İzler alınamadı: {loadError}</Alert>}
+      {loadError && <Alert tone="danger">Could not load traces: {loadError}</Alert>}
 
       <p className="flex items-center gap-2 text-sm text-muted" aria-live="polite">
-        {page && !stale ? `${page.total} iz${filtered ? " (süzülmüş)" : ""}` : ""}
+        {page && !stale ? `${page.total} traces${filtered ? " (filtered)" : ""}` : ""}
         {(stale || (!page && !loadError)) && (
           <>
-            <Spinner size={14} label="İzler yükleniyor" />
-            İzler yükleniyor…
+            <Spinner size={14} label="Loading traces" />
+            Loading traces…
           </>
         )}
       </p>
@@ -347,27 +347,27 @@ export default function TracesView() {
       {page == null ? null : page.items.length === 0 ? (
         <EmptyState
           icon="activity"
-          title={filtered ? "Süzgeçle eşleşen iz yok" : "Henüz iz yok"}
+          title={filtered ? "No traces match the filter" : "No traces yet"}
           description={
             filtered
-              ? "Süzgeçleri gevşetin ya da temizleyin."
-              : "Sohbette bir soru sorduğunuzda isteğin izi burada görünür."
+              ? "Loosen or clear the filters."
+              : "When you ask a question in Chat, the trace of the request appears here."
           }
         />
       ) : (
-        <Table caption="İzler" className={stale ? "opacity-60" : undefined}>
+        <Table caption="Traces" className={stale ? "opacity-60" : undefined}>
           <THead>
             <tr>
-              <Th>Zaman</Th>
-              <Th>Soru</Th>
+              <Th>Time</Th>
+              <Th>Question</Th>
               <Th>Model</Th>
-              <Th align="right">Parça</Th>
-              <Th align="right">Arama</Th>
+              <Th align="right">Chunks</Th>
+              <Th align="right">Search</Th>
               <Th align="right">LLM</Th>
-              <Th align="right">Toplam</Th>
-              <Th>Durum</Th>
+              <Th align="right">Total</Th>
+              <Th>Status</Th>
               <Th>
-                <span className="sr-only">İşlemler</span>
+                <span className="sr-only">Actions</span>
               </Th>
             </tr>
           </THead>
@@ -381,7 +381,7 @@ export default function TracesView() {
                   </Link>
                   {trace.rewritten_query && trace.rewritten_query !== trace.question && (
                     <p className="mt-0.5 text-xs break-words text-muted">
-                      yeniden yazıldı: {trace.rewritten_query}
+                      rewritten: {trace.rewritten_query}
                     </p>
                   )}
                 </Td>
@@ -401,7 +401,7 @@ export default function TracesView() {
                 </Td>
                 <Td align="right">
                   <ConfirmDeleteButton
-                    label="İzi sil"
+                    label="Delete trace"
                     disabled={deletingId === trace.id}
                     onConfirm={() => void handleDelete(trace)}
                   />

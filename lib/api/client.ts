@@ -43,7 +43,7 @@ export function isNotFound(err: unknown): boolean {
 }
 
 export function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "Beklenmeyen bir hata oluştu";
+  return err instanceof Error ? err.message : "An unexpected error occurred";
 }
 
 /** Extracts a readable message from a FastAPI error body. */
@@ -69,7 +69,7 @@ function detailToMessage(detail: unknown): string | null {
 }
 
 async function errorFromResponse(res: Response): Promise<ApiError> {
-  let message = `İstek başarısız oldu (HTTP ${res.status})`;
+  let message = `Request failed (HTTP ${res.status})`;
   let detail: unknown;
   let code: string | undefined;
   try {
@@ -95,7 +95,7 @@ export async function request(path: string, init?: RequestInit): Promise<Respons
     res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
   } catch (err) {
     if (isAbortError(err)) throw err;
-    throw new ApiError(0, `Sunucuya ulaşılamıyor (${API_URL})`);
+    throw new ApiError(0, `Cannot reach the server (${API_URL})`);
   }
   if (!res.ok) throw await errorFromResponse(res);
   return res;
@@ -135,7 +135,7 @@ export async function streamNdjson<T>(
   onEvent: (event: T) => void,
 ): Promise<void> {
   const res = await request(path, init);
-  if (!res.body) throw new ApiError(0, "Sunucudan akış alınamadı");
+  if (!res.body) throw new ApiError(0, "No stream was received from the server");
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

@@ -44,21 +44,21 @@ export default function EvaluationView() {
 
   return (
     <Page
-      title="Değerlendirme"
-      description="Soru kümeleriyle arama ve cevap kalitesini ölçün, çalıştırmaları karşılaştırın, seçenek ızgaralarını deneyin."
+      title="Evaluation"
+      description="Measure search and answer quality with question sets, compare runs and try option grids."
     >
       {optionsError && (
         <Alert tone="warn">
-          Seçenek şeması alınamadı ({optionsError}). Formlar düz JSON girişiyle çalışır; tür ve hata
-          etiketleri ham adlarıyla görünür.
+          Could not load the option schema ({optionsError}). Forms work with plain JSON input; type and
+          error tags are shown with their raw names.
         </Alert>
       )}
       <Tabs value={tab} onChange={(value) => setParams({ tab: value === "datasets" ? null : value })}>
-        <TabList label="Değerlendirme bölümleri" className="overflow-x-auto overflow-y-hidden">
-          <Tab value="datasets">Veri kümeleri</Tab>
-          <Tab value="runs">Çalıştırmalar</Tab>
-          <Tab value="compare">Karşılaştırma</Tab>
-          <Tab value="experiments">Deney matrisi</Tab>
+        <TabList label="Evaluation sections" className="overflow-x-auto overflow-y-hidden">
+          <Tab value="datasets">Datasets</Tab>
+          <Tab value="runs">Runs</Tab>
+          <Tab value="compare">Compare</Tab>
+          <Tab value="experiments">Experiment matrix</Tab>
         </TabList>
         <TabPanel value="datasets" className="flex flex-col gap-5 pt-4">
           <DatasetsTab

@@ -7,18 +7,18 @@ export type FeedbackReasonOption = { value: FeedbackReason | (string & {}); labe
 
 /** Local list used if `GET /api/feedback/reasons` does not respond. */
 export const FEEDBACK_REASONS: FeedbackReasonOption[] = [
-  { value: "wrong_info", label: "Yanlış bilgi" },
-  { value: "incomplete", label: "Eksik" },
-  { value: "wrong_source", label: "Kaynak yanlış" },
-  { value: "irrelevant", label: "Alakasız" },
-  { value: "other", label: "Diğer" },
+  { value: "wrong_info", label: "Wrong information" },
+  { value: "incomplete", label: "Incomplete" },
+  { value: "wrong_source", label: "Wrong source" },
+  { value: "irrelevant", label: "Irrelevant" },
+  { value: "other", label: "Other" },
 ];
 
 export function feedbackReasonLabel(
   value: string | null | undefined,
   options: FeedbackReasonOption[] = FEEDBACK_REASONS,
 ): string {
-  if (!value || value === "unspecified") return "Belirtilmedi";
+  if (!value || value === "unspecified") return "Not specified";
   return options.find((o) => o.value === value)?.label ?? value;
 }
 

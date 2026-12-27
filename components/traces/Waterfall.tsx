@@ -70,7 +70,7 @@ export default function Waterfall({
 }) {
   const { spans, total, scale, firstToken } = buildSpans(timings ?? {});
   if (!spans.length && total == null) {
-    return <p className="text-sm text-muted">Süre kaydı yok.</p>;
+    return <p className="text-sm text-muted">No timings recorded.</p>;
   }
   const percent = (ms: number) => `${(ms * 100) / scale}%`;
   const accounted = spans.reduce((sum, span) => sum + span.duration, 0);
@@ -98,9 +98,9 @@ export default function Waterfall({
         <span />
       </div>
 
-      <ol className="flex flex-col gap-1.5" aria-label="Aşama süreleri">
+      <ol className="flex flex-col gap-1.5" aria-label="Stage timings">
         {total != null && (
-          <Row label="hattın tamamı" code="total_ms" value={fmtMs(total)}>
+          <Row label="full pipeline" code="total_ms" value={fmtMs(total)}>
             <div className="absolute inset-y-1 left-0 rounded-sm bg-fg/25" style={{ width: percent(total) }} />
           </Row>
         )}
@@ -112,7 +112,7 @@ export default function Waterfall({
             value={fmtMs(span.duration)}
             detail={
               span.key === "llm_ms" && firstToken != null
-                ? `ilk token: ${fmtMs(firstToken - span.start)}`
+                ? `first token: ${fmtMs(firstToken - span.start)}`
                 : undefined
             }
           >
@@ -124,7 +124,7 @@ export default function Waterfall({
               <div
                 className="absolute inset-y-0 w-0.5 bg-fg"
                 style={{ left: percent(firstToken) }}
-                title="ilk token"
+                title="first token"
               />
             )}
           </Row>
@@ -132,9 +132,9 @@ export default function Waterfall({
       </ol>
 
       <p className="text-xs text-muted">
-        Başlangıç konumları tahminidir: iz yalnızca süreleri saklar, aşamalar hattın sırasıyla art arda
-        dizilir. LLM satırındaki dikey çizgi ilk token anıdır.
-        {total != null && total - accounted > 1 && ` Aşamalara dağıtılmayan süre: ${fmtMs(total - accounted)}.`}
+        Start positions are estimates: the trace stores only durations, so stages are laid out one after
+        another in pipeline order. The vertical line in the LLM row marks the first token.
+        {total != null && total - accounted > 1 && ` Time not attributed to a stage: ${fmtMs(total - accounted)}.`}
       </p>
     </div>
   );

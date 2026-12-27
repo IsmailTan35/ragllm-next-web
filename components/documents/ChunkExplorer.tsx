@@ -46,7 +46,7 @@ function snippet(content: string): string {
 }
 
 function HeadingPath({ path }: { path: string[] | null }) {
-  if (!path?.length) return <span className="text-muted">Başlık yok</span>;
+  if (!path?.length) return <span className="text-muted">No heading</span>;
   return (
     <span className="break-words">
       {path.map((heading, i) => (
@@ -85,11 +85,11 @@ function FullText({ text, range }: { text: string; range: Range | null }) {
       ref={containerRef}
       tabIndex={0}
       role="region"
-      aria-label="Belgenin tam metni"
+      aria-label="Full text of the document"
       className="relative max-h-[32rem] overflow-y-auto rounded-md border border-line bg-panel p-3"
     >
       {from > 0 && (
-        <p className="mb-2 text-xs text-muted">… metnin başındaki {formatNumber(from)} karakter gösterilmiyor</p>
+        <p className="mb-2 text-xs text-muted">… the first {formatNumber(from)} characters of the text are not shown</p>
       )}
       <pre className="font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
         {range ? (
@@ -106,7 +106,7 @@ function FullText({ text, range }: { text: string; range: Range | null }) {
       </pre>
       {to < text.length && (
         <p className="mt-2 text-xs text-muted">
-          … metnin sonundaki {formatNumber(text.length - to)} karakter gösterilmiyor
+          … the last {formatNumber(text.length - to)} characters of the text are not shown
         </p>
       )}
     </div>
@@ -165,7 +165,7 @@ export default function ChunkExplorer({
       (result) => {
         if (controller.signal.aborted) return;
         if (result.chunk.document_id !== documentId) {
-          setNotice("Bağlantıdaki parça başka bir belgeye ait.");
+          setNotice("The chunk in the link belongs to another document.");
           return;
         }
         setSelection({ kind: "chunk", chunk: result.chunk });
@@ -176,8 +176,8 @@ export default function ChunkExplorer({
         noteFailure(err);
         setNotice(
           isNotFound(err)
-            ? "Bağlantıdaki parça bulunamadı. Belge yeniden indekslendiyse eski parça kimlikleri geçersiz olur."
-            : `Bağlantıdaki parça alınamadı: ${errorMessage(err)}`,
+            ? "The chunk in the link was not found. If the document was re-indexed, old chunk ids are no longer valid."
+            : `Could not load the chunk in the link: ${errorMessage(err)}`,
         );
       },
     );
@@ -227,8 +227,8 @@ export default function ChunkExplorer({
       noteFailure(err);
       setNotice(
         isNotFound(err)
-          ? "Seçili parça artık yok; belge yeniden indekslenmiş olabilir."
-          : `Komşu parça alınamadı: ${errorMessage(err)}`,
+          ? "The selected chunk no longer exists; the document may have been re-indexed."
+          : `Could not load the neighboring chunk: ${errorMessage(err)}`,
       );
     } finally {
       setStepping(false);
@@ -240,10 +240,10 @@ export default function ChunkExplorer({
     text.error == null
       ? null
       : textStatus === 409
-        ? "Belge henüz işleniyor; tam metin hazır olunca burada gösterilir."
+        ? "The document is still being processed; the full text is shown here once it is ready."
         : textStatus === 404
-          ? "Bu belge için çıkarılmış tam metin yok; yalnızca parçanın kendi metni gösteriliyor."
-          : `Tam metin alınamadı: ${errorMessage(text.error)}`;
+          ? "There is no extracted full text for this document; only the chunk's own text is shown."
+          : `Could not load the full text: ${errorMessage(text.error)}`;
 
   const sourcePage =
     selected?.page ??
@@ -258,10 +258,10 @@ export default function ChunkExplorer({
           {notice}
         </Alert>
       )}
-      {list.error != null && <Alert tone="danger">Parçalar alınamadı: {errorMessage(list.error)}</Alert>}
+      {list.error != null && <Alert tone="danger">Could not load chunks: {errorMessage(list.error)}</Alert>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <section aria-label="Parça listesi" className="flex min-w-0 flex-col gap-2">
+        <section aria-label="Chunk list" className="flex min-w-0 flex-col gap-2">
           <div className="flex gap-2">
             <Input
               type="search"
@@ -270,8 +270,8 @@ export default function ChunkExplorer({
                 setFilter(e.target.value);
                 setOffset(0);
               }}
-              placeholder="Parça metninde ara…"
-              aria-label="Parça metninde ara"
+              placeholder="Search in chunk text…"
+              aria-label="Search in chunk text"
               maxLength={200}
             />
             {(pageCount ?? 0) > 1 && (
@@ -285,8 +285,8 @@ export default function ChunkExplorer({
                   setPageFilter(e.target.value);
                   setOffset(0);
                 }}
-                placeholder="Sayfa"
-                aria-label="Sayfaya göre süz"
+                placeholder="Page"
+                aria-label="Filter by page"
                 className="w-20"
               />
             )}
@@ -295,16 +295,16 @@ export default function ChunkExplorer({
           {page == null ? (
             list.error == null && (
               <p className="flex items-center gap-2 py-6 text-sm text-muted">
-                <Spinner size={14} label="Parçalar yükleniyor" />
-                Parçalar yükleniyor…
+                <Spinner size={14} label="Loading chunks" />
+                Loading chunks…
               </p>
             )
           ) : items.length === 0 ? (
             <EmptyState
               icon="layers"
-              title={filtered ? "Süzgeçle eşleşen parça yok" : "Bu belgenin parçası yok"}
+              title={filtered ? "No chunks match the filter" : "This document has no chunks"}
               description={
-                filtered ? undefined : "Belge işlenmesi bitince parçalar burada listelenir."
+                filtered ? undefined : "Chunks are listed here once the document has been processed."
               }
               className="py-6"
             />
@@ -330,8 +330,8 @@ export default function ChunkExplorer({
                     >
                       <span className="flex flex-wrap items-center gap-x-2 text-muted">
                         <span className="font-semibold text-fg tabular-nums">#{chunk.idx + 1}</span>
-                        {chunk.page != null && <span>sayfa {chunk.page}</span>}
-                        <span className="tabular-nums">{formatNumber(chunk.char_count)} karakter</span>
+                        {chunk.page != null && <span>page {chunk.page}</span>}
+                        <span className="tabular-nums">{formatNumber(chunk.char_count)} characters</span>
                       </span>
                       {(chunk.heading_path?.length ?? 0) > 0 && (
                         <span className="truncate font-medium">{chunk.heading_path?.join(" › ")}</span>
@@ -345,7 +345,7 @@ export default function ChunkExplorer({
           )}
           {page != null && total > 0 && (
             <Pagination
-              label="Parça sayfaları"
+              label="Chunk pages"
               total={total}
               limit={LIMIT}
               offset={offset}
@@ -358,58 +358,58 @@ export default function ChunkExplorer({
           )}
         </section>
 
-        <section aria-label="Seçili parça" className="flex min-w-0 flex-col gap-3">
+        <section aria-label="Selected chunk" className="flex min-w-0 flex-col gap-3">
           {selected == null ? (
             page != null && items.length === 0 ? null : (
-              <p className="py-6 text-sm text-muted">Ayrıntısını görmek için listeden bir parça seçin.</p>
+              <p className="py-6 text-sm text-muted">Select a chunk from the list to see its details.</p>
             )
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-semibold">
-                  Parça #{selected.idx + 1}
+                  Chunk #{selected.idx + 1}
                   {chunkCount != null && <span className="font-normal text-muted"> / {chunkCount}</span>}
                 </h3>
-                <Badge className="font-mono" title="Parça kimliği (arama sonuçlarındaki id)">
+                <Badge className="font-mono" title="Chunk id (the id shown in search results)">
                   id {selected.id}
                 </Badge>
                 <div className="ml-auto flex items-center gap-2">
-                  {stepping && <Spinner size={12} label="Parça yükleniyor" />}
+                  {stepping && <Spinner size={12} label="Loading chunk" />}
                   <Button size="sm" disabled={!canPrev || stepping} onClick={() => void step(-1)}>
                     <Icon name="chevronUp" size={14} />
-                    Önceki
+                    Previous
                   </Button>
                   <Button size="sm" disabled={!canNext || stepping} onClick={() => void step(1)}>
-                    Sonraki
+                    Next
                     <Icon name="chevronDown" size={14} />
                   </Button>
                 </div>
               </div>
 
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-                <dt className="text-muted">Başlık yolu</dt>
+                <dt className="text-muted">Heading path</dt>
                 <dd>
                   <HeadingPath path={selected.heading_path} />
                 </dd>
-                <dt className="text-muted">Sayfa</dt>
+                <dt className="text-muted">Page</dt>
                 <dd>{sourcePage ?? <span className="text-muted">-</span>}</dd>
-                <dt className="text-muted">Karakter aralığı</dt>
+                <dt className="text-muted">Character range</dt>
                 <dd className="tabular-nums">
                   {selected.char_start != null && selected.char_end != null ? (
                     `${formatNumber(selected.char_start)}–${formatNumber(selected.char_end)}`
                   ) : range ? (
                     <>
                       {formatNumber(range.start)}–{formatNumber(range.end)}{" "}
-                      <span className="text-muted">(metinde aranarak bulundu)</span>
+                      <span className="text-muted">(found by searching the text)</span>
                     </>
                   ) : (
-                    <span className="text-muted">kayıtlı değil</span>
+                    <span className="text-muted">not stored</span>
                   )}
                 </dd>
-                <dt className="text-muted">Uzunluk</dt>
+                <dt className="text-muted">Length</dt>
                 <dd className="tabular-nums">
-                  {formatNumber(selected.char_count)} karakter · yaklaşık{" "}
-                  {formatNumber(selected.token_estimate)} token
+                  {formatNumber(selected.char_count)} characters · about{" "}
+                  {formatNumber(selected.token_estimate)} tokens
                 </dd>
               </dl>
 
@@ -421,18 +421,18 @@ export default function ChunkExplorer({
                 <>
                   {fullText != null && (
                     <Alert tone="info">
-                      Parçanın tam metindeki yeri bulunamadı; yalnızca parçanın kendi metni gösteriliyor.
+                      The chunk&apos;s place in the full text was not found; only the chunk&apos;s own text is shown.
                     </Alert>
                   )}
                   {text.loading && (
                     <p className="flex items-center gap-2 text-xs text-muted">
-                      <Spinner size={12} label="Tam metin yükleniyor" />
-                      Tam metin yükleniyor… (eski belgelerde ilk istek metni yeniden çıkarır, uzun sürebilir)
+                      <Spinner size={12} label="Loading full text" />
+                      Loading full text… (for old documents the first request extracts the text again, which can take a while)
                     </p>
                   )}
                   <pre
                     tabIndex={0}
-                    aria-label="Parça metni"
+                    aria-label="Chunk text"
                     className="max-h-[32rem] overflow-y-auto rounded-md border border-line bg-panel p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap"
                   >
                     {selected.content}

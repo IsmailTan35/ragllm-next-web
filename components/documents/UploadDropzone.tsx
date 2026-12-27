@@ -47,14 +47,14 @@ export default function UploadDropzone({
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-medium">
-          {dragging ? "Yüklemek için bırakın" : "Dosyaları buraya sürükleyin ya da seçin"}
+          {dragging ? "Drop to upload" : "Drag files here or choose them"}
         </p>
         <p className="mt-0.5 text-xs text-muted">
-          PDF, DOCX, PPTX, XLSX, CSV, HTML, EPUB, EML, TXT, MD ve görseller (OCR). Birden çok dosya
-          seçilebilir{maxUploadMb ? `; dosya başına en çok ${maxUploadMb} MB` : ""}.
+          PDF, DOCX, PPTX, XLSX, CSV, HTML, EPUB, EML, TXT, MD and images (OCR). Multiple files can be
+          selected{maxUploadMb ? `; at most ${maxUploadMb} MB per file` : ""}.
         </p>
         <p className="mt-0.5 text-xs break-words text-muted">
-          <span className="sr-only">Kabul edilen uzantılar: </span>
+          <span className="sr-only">Accepted extensions: </span>
           {extensions.join(" ")}
         </p>
       </div>
@@ -78,7 +78,7 @@ export default function UploadDropzone({
         loading={uploading}
         onClick={() => inputRef.current?.click()}
       >
-        {uploading ? "Yükleniyor…" : "Dosya seç"}
+        {uploading ? "Uploading…" : "Choose files"}
       </Button>
     </div>
   );

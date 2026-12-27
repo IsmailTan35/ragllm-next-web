@@ -6,15 +6,15 @@ import { Dialog } from "./Dialog";
 
 /**
  * Confirmation dialog: for irreversible or high-impact operations. Esc and
- * "Vazgeç" close it; when the dialog opens focus goes to the close button, so
+ * "Cancel" close it; when the dialog opens focus goes to the close button, so
  * Enter does not confirm by accident. The focus trap comes from the native <dialog>.
  */
 export function ConfirmDialog({
   open,
   title,
   children,
-  confirmLabel = "Onayla",
-  cancelLabel = "Vazgeç",
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
   tone = "danger",
   busy = false,
   confirmDisabled = false,

@@ -77,7 +77,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        aria-label="Bildirimler"
+        aria-label="Notifications"
         role="region"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-end gap-2 p-4"
       >
@@ -105,7 +105,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               </div>
               <button
                 type="button"
-                aria-label="Bildirimi kapat"
+                aria-label="Dismiss notification"
                 onClick={() => dismiss(item.id)}
                 className="shrink-0 rounded-sm text-muted hover:text-fg"
               >
@@ -119,9 +119,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** `const toast = useToast(); toast({ title: "Silindi", tone: "ok" })` */
+/** `const toast = useToast(); toast({ title: "Deleted", tone: "ok" })` */
 export function useToast(): (toast: ToastInput) => void {
   const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error("useToast, <ToastProvider> içinde kullanılmalı");
+  if (!ctx) throw new Error("useToast must be used inside <ToastProvider>");
   return ctx;
 }

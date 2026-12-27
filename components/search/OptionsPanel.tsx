@@ -42,7 +42,7 @@ export default function OptionsPanel({
   actions,
   className,
 }: {
-  /** Accessible name and heading of the panel, e.g. "Yapılandırma A". */
+  /** Accessible name and heading of the panel, e.g. "Configuration A". */
   title: string;
   value: LabOptions;
   onChange: (next: LabOptions) => void;
@@ -102,30 +102,30 @@ export default function OptionsPanel({
         {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </div>
 
-      <Group title="Arama">
+      <Group title="Search">
         <div className="col-span-2 flex flex-col gap-1 text-sm">
           <span className="font-medium" aria-hidden="true">
-            Mod
+            Mode
           </span>
           <Segmented<SearchMode>
-            label={`${title}: arama modu`}
+            label={`${title}: search mode`}
             value={value.mode}
             onChange={(mode) => set("mode", mode)}
             options={modeOptions}
             className="w-full"
           />
         </div>
-        {numberField("top_k", "Sonuç sayısı (top_k)")}
-        {numberField("candidates", "Aday sayısı", "Her aramadan alınan aday")}
+        {numberField("top_k", "Result count (top_k)")}
+        {numberField("candidates", "Candidate count", "Candidates taken from each search")}
       </Group>
 
-      <Group title="Hibrit birleştirme (RRF)">
-        {numberField("vector_weight", "Vektör ağırlığı", undefined, 0.1)}
-        {numberField("keyword_weight", "Anahtar kelime ağırlığı", "0: yalnızca vektör sırası", 0.1)}
-        {numberField("rrf_k", "rrf_k", "Küçük değer ilk sıraları öne çıkarır")}
+      <Group title="Hybrid fusion (RRF)">
+        {numberField("vector_weight", "Vector weight", undefined, 0.1)}
+        {numberField("keyword_weight", "Keyword weight", "0: vector ranking only", 0.1)}
+        {numberField("rrf_k", "rrf_k", "A small value favors the top ranks")}
         <Field
-          label="Anahtar kelime sıralayıcı"
-          hint="BM25 nadir terimlere daha çok ağırlık verir."
+          label="Keyword ranker"
+          hint="BM25 gives more weight to rare terms."
           className={cn(!isRelevant("keyword_ranker", value, config) && "opacity-50")}
         >
           <Select
@@ -142,7 +142,7 @@ export default function OptionsPanel({
         </Field>
       </Group>
 
-      <Group title="Reranker ve sorgu genişletme">
+      <Group title="Reranker and query expansion">
         <label className="col-span-2 flex items-start gap-2 text-sm">
           <input
             type="checkbox"
@@ -152,25 +152,25 @@ export default function OptionsPanel({
           />
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-2 font-medium">
-              Cross-encoder ile yeniden sırala
+              Rerank with a cross-encoder
               <Badge tone={config.reranker.available ? "ok" : "warn"}>
-                {config.reranker.available ? "servis hazır" : "servis kapalı"}
+                {config.reranker.available ? "service ready" : "service off"}
               </Badge>
             </span>
             <span className="block text-xs break-words text-muted">
               {config.reranker.available
-                ? (config.reranker.model ?? "model bilinmiyor")
-                : "Servis kapalıyken istek hata vermez; reranker yalnızca uygulanmaz."}
+                ? (config.reranker.model ?? "model unknown")
+                : "When the service is off the request does not fail; the reranker is simply not applied."}
             </span>
           </span>
         </label>
-        {numberField("rerank_candidates", "Rerank aday sayısı", "Reranker'a verilen ilk N sonuç")}
+        {numberField("rerank_candidates", "Rerank candidate count", "The first N results given to the reranker")}
         <Field
-          label="Sorgu genişletme"
+          label="Query expansion"
           hint={
             value.query_expansion === "none"
               ? undefined
-              : "Her sorguya bir LLM çağrısı ekler (yaklaşık 0,6–1,2 sn)."
+              : "Adds one LLM call to every query (about 0.6–1.2 s)."
           }
         >
           <Select
@@ -184,15 +184,15 @@ export default function OptionsPanel({
             ))}
           </Select>
         </Field>
-        {numberField("expansion_queries", "Ek sorgu sayısı", "Yalnızca çoklu sorguda")}
+        {numberField("expansion_queries", "Extra query count", "Multi-query only")}
       </Group>
 
-      <Group title="Vektör deposu">
+      <Group title="Vector store">
         <Field
-          label="Depo"
+          label="Store"
           hint={
             store && !store.available
-              ? "Bu depo şu anda kapalı; arama pgvector ile yapılır."
+              ? "This store is off right now; the search runs with pgvector."
               : undefined
           }
           className={cn(!storeRelevant && "opacity-50")}
@@ -205,15 +205,15 @@ export default function OptionsPanel({
             {config.vector_stores.map((s) => (
               <option key={s.name} value={s.name}>
                 {s.name}
-                {s.default ? " (varsayılan)" : ""}
-                {s.available ? "" : " · kapalı"}
+                {s.default ? " (default)" : ""}
+                {s.available ? "" : " · off"}
               </option>
             ))}
           </Select>
         </Field>
         <Field
           label="ef_search"
-          hint={`HNSW arama genişliği; boş: deponun varsayılanı${
+          hint={`HNSW search width; empty: the store's default${
             efLimit?.min != null && efLimit?.max != null ? ` · ${efLimit.min}–${efLimit.max}` : ""
           }`}
           error={storeRelevant ? errors.ef_search : undefined}
@@ -225,7 +225,7 @@ export default function OptionsPanel({
             min={efLimit?.min}
             max={efLimit?.max}
             step={1}
-            placeholder="varsayılan"
+            placeholder="default"
             disabled={!storeRelevant}
             value={value.ef_search == null || Number.isNaN(value.ef_search) ? "" : value.ef_search}
             aria-invalid={storeRelevant && errors.ef_search ? true : undefined}
@@ -241,10 +241,10 @@ export default function OptionsPanel({
             onChange={(e) => set("native_hybrid", e.target.checked)}
           />
           <span>
-            <span className="font-medium">Birleştirmeyi depo yapsın (native hybrid)</span>
+            <span className="font-medium">Let the store do the fusion (native hybrid)</span>
             <span className="block text-xs text-muted">
-              Yalnızca hibrit modda ve bunu destekleyen depoda (Qdrant: yoğun + seyrek BM25 vektör,
-              sunucuda RRF). Ağırlıklar, rrf_k ve sıralayıcı kullanılmaz.
+              Only in hybrid mode and with a store that supports it (Qdrant: dense + sparse BM25 vectors,
+              RRF on the server). Weights, rrf_k and the ranker are not used.
             </span>
           </span>
         </label>

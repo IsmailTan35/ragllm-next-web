@@ -79,7 +79,7 @@ function exportFilename(title: string, format: ExportFormat): string {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 80)
-      .trim() || "sohbet";
+      .trim() || "conversation";
   return `${base}.${format === "json" ? "json" : "md"}`;
 }
 
@@ -143,7 +143,7 @@ export default function ChatView() {
   const [reasons, setReasons] = useState<FeedbackReasonOption[]>(FEEDBACK_REASONS);
 
   const abortRef = useRef<AbortController | null>(null);
-  /** The stream the user cut with "Durdur" (to tell it apart from a navigation-caused abort). */
+  /** The stream the user cut with "Stop" (to tell it apart from a navigation-caused abort). */
   const userStopRef = useRef<AbortController | null>(null);
   const loadSeqRef = useRef(0);
   const listSeqRef = useRef(0);
@@ -171,7 +171,7 @@ export default function ChatView() {
       setConversationsLoaded(true);
     } catch (err) {
       noteFailure(err);
-      // Don't let the list say "Yükleniyor" forever; it is requested again once the backend is back.
+      // Don't let the list say "Loading" forever; it is requested again once the backend is back.
       if (seq === listSeqRef.current) setConversationsLoaded(true);
     }
   }, [noteFailure, archivedView]);
@@ -279,8 +279,8 @@ export default function ChatView() {
         noteFailure(err);
         setChatError(
           isNotFound(err)
-            ? "Bu sohbet bulunamadı; silinmiş olabilir."
-            : `Sohbet yüklenemedi: ${errorMessage(err)}`,
+            ? "This conversation was not found; it may have been deleted."
+            : `Could not load the conversation: ${errorMessage(err)}`,
         );
         if (isNotFound(err)) void refreshConversations();
       } finally {
@@ -330,7 +330,7 @@ export default function ChatView() {
         return true;
       } catch (err) {
         noteFailure(err);
-        toast({ title: "Yeniden adlandırılamadı", description: errorMessage(err), tone: "danger" });
+        toast({ title: "Could not rename", description: errorMessage(err), tone: "danger" });
         return false;
       }
     },
@@ -342,7 +342,7 @@ export default function ChatView() {
         void refreshConversations();
       } catch (err) {
         noteFailure(err);
-        toast({ title: "Sabitleme değiştirilemedi", description: errorMessage(err), tone: "danger" });
+        toast({ title: "Could not change the pin", description: errorMessage(err), tone: "danger" });
       }
     },
     setArchived: async (id, archived) => {
@@ -353,10 +353,10 @@ export default function ChatView() {
         if (id === heldIdRef.current) {
           setActiveInfo((prev) => (prev ? { ...prev, archived } : prev));
         }
-        toast({ title: archived ? "Sohbet arşivlendi" : "Sohbet arşivden çıkarıldı", tone: "ok" });
+        toast({ title: archived ? "Conversation archived" : "Conversation unarchived", tone: "ok" });
       } catch (err) {
         noteFailure(err);
-        toast({ title: "Arşiv durumu değiştirilemedi", description: errorMessage(err), tone: "danger" });
+        toast({ title: "Could not change the archive status", description: errorMessage(err), tone: "danger" });
       }
     },
     generateTitle: async (id) => {
@@ -366,15 +366,15 @@ export default function ChatView() {
         patchConversation(id, { title: result.title });
         toast(
           result.generated
-            ? { title: "Başlık üretildi", description: result.title, tone: "ok" }
+            ? { title: "Title generated", description: result.title, tone: "ok" }
             : {
-                title: "Model kullanılabilir bir başlık üretemedi",
-                description: "Başlık ilk mesajdan kısaltıldı.",
+                title: "The model could not produce a usable title",
+                description: "The title was shortened from the first message.",
               },
         );
       } catch (err) {
         noteFailure(err);
-        toast({ title: "Başlık üretilemedi", description: errorMessage(err), tone: "danger" });
+        toast({ title: "Could not generate a title", description: errorMessage(err), tone: "danger" });
       } finally {
         setBusyConversationId((prev) => (prev === id ? null : prev));
       }
@@ -385,11 +385,11 @@ export default function ChatView() {
         const title =
           conversations.find((c) => c.id === id)?.title ??
           (id === heldIdRef.current ? activeInfo?.title : undefined) ??
-          "sohbet";
+          "conversation";
         downloadBlob(blob, exportFilename(title, format));
       } catch (err) {
         noteFailure(err);
-        toast({ title: "Dışa aktarılamadı", description: errorMessage(err), tone: "danger" });
+        toast({ title: "Could not export", description: errorMessage(err), tone: "danger" });
       }
     },
     remove: async (id) => {
@@ -398,7 +398,7 @@ export default function ChatView() {
       } catch (err) {
         noteFailure(err);
         if (!isNotFound(err)) {
-          toast({ title: "Sohbet silinemedi", description: errorMessage(err), tone: "danger" });
+          toast({ title: "Could not delete the conversation", description: errorMessage(err), tone: "danger" });
           return;
         }
       }
@@ -432,7 +432,7 @@ export default function ChatView() {
       const unresolved = chatOptions.collections.filter((id) => !(id in collectionDocs));
       if (unresolved.length > 0) {
         setChatError(
-          "Koleksiyon filtresindeki belgeler henüz alınamadı. Birkaç saniye sonra yeniden deneyin ya da soru seçeneklerinden koleksiyon filtresini kaldırın.",
+          "The documents in the collection filter could not be loaded yet. Try again in a few seconds or remove the collection filter in the question options.",
         );
         return null;
       }
@@ -444,7 +444,7 @@ export default function ChatView() {
       ];
       if (ids.length === 0) {
         setChatError(
-          "Seçili koleksiyonlarda hazır belge yok; bu filtreyle arama sonuç vermez. Soru seçeneklerinden filtreyi değiştirin.",
+          "The selected collections have no ready documents; a search with this filter returns nothing. Change the filter in the question options.",
         );
         return null;
       }
@@ -573,8 +573,8 @@ export default function ChatView() {
             error: next.error,
             errorCode: next.errorCode,
             note: next.error
-              ? "Yeniden üretilemedi; önceki cevap korundu."
-              : "Yeniden üretme durduruldu; önceki cevap korundu.",
+              ? "Could not regenerate; the previous answer was kept."
+              : "Regeneration stopped; the previous answer was kept.",
           };
         }
         return next;
@@ -710,7 +710,7 @@ export default function ChatView() {
       // If the request was rejected nothing changed on the server: restore the truncated on-screen list.
       onRequestError: () => {
         void showConversation(conversationId).then(() =>
-          setChatError("Mesaj düzenlenemedi; sohbet sunucudaki hâliyle yeniden yüklendi."),
+          setChatError("Could not edit the message; the conversation was reloaded as stored on the server."),
         );
       },
     });
@@ -740,7 +740,7 @@ export default function ChatView() {
               : m,
           ),
         );
-        toast({ title: "Geri bildiriminiz kaydedildi", tone: "ok", duration: 2500 });
+        toast({ title: "Your feedback was saved", tone: "ok", duration: 2500 });
       } else {
         try {
           await deleteFeedback(messageId);
@@ -752,7 +752,7 @@ export default function ChatView() {
       return true;
     } catch (err) {
       noteFailure(err);
-      toast({ title: "Geri bildirim kaydedilemedi", description: errorMessage(err), tone: "danger" });
+      toast({ title: "Could not save the feedback", description: errorMessage(err), tone: "danger" });
       return false;
     }
   };
@@ -760,11 +760,11 @@ export default function ChatView() {
   const handleCopy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast({ title: "Panoya kopyalandı", tone: "ok", duration: 2000 });
+      toast({ title: "Copied to clipboard", tone: "ok", duration: 2000 });
     } catch {
       toast({
-        title: "Kopyalanamadı",
-        description: "Tarayıcı panoya erişime izin vermedi.",
+        title: "Could not copy",
+        description: "The browser did not allow access to the clipboard.",
         tone: "danger",
       });
     }
@@ -787,7 +787,7 @@ export default function ChatView() {
   );
 
   const activeTitle =
-    conversations.find((c) => c.id === activeId)?.title ?? activeInfo?.title ?? "Yeni sohbet";
+    conversations.find((c) => c.id === activeId)?.title ?? activeInfo?.title ?? "New conversation";
   const readyDocuments = documents?.length ?? null;
 
   const history = (
@@ -811,7 +811,7 @@ export default function ChatView() {
       <Dialog
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
-        title="Sohbet geçmişi"
+        title="Conversation history"
         placement="left"
         className="bg-panel"
       >
@@ -836,27 +836,27 @@ export default function ChatView() {
         activeCount={activeOptionCount}
       />
 
-      <section aria-label="Sohbet" className="flex min-w-0 flex-1 flex-col">
+      <section aria-label="Chat" className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
           <IconButton
             icon="clock"
-            label="Sohbet geçmişini aç"
+            label="Open conversation history"
             className="lg:hidden"
             onClick={() => setHistoryOpen(true)}
           />
           <h1 className="min-w-0 flex-1 truncate text-sm font-medium" title={activeTitle}>
             {activeTitle}
           </h1>
-          {activeInfo?.archived && <Badge className="shrink-0">Arşivde</Badge>}
+          {activeInfo?.archived && <Badge className="shrink-0">Archived</Badge>}
           <Link
             href="/documents"
             className="hidden shrink-0 rounded-sm text-xs text-muted underline-offset-2 hover:text-fg hover:underline sm:inline"
           >
             {readyDocuments == null
-              ? "Belgeler"
+              ? "Documents"
               : readyDocuments === 0
-                ? "Hazır belge yok"
-                : `${readyDocuments} belge hazır`}
+                ? "No ready documents"
+                : `${readyDocuments} ${readyDocuments === 1 ? "document" : "documents"} ready`}
           </Link>
           <Button
             size="sm"
@@ -864,18 +864,18 @@ export default function ChatView() {
             icon="sliders"
             aria-label={
               activeOptionCount > 0
-                ? `Soru seçenekleri (${activeOptionCount} etkin)`
-                : "Soru seçenekleri"
+                ? `Question options (${activeOptionCount} active)`
+                : "Question options"
             }
             aria-haspopup="dialog"
             onClick={() => setOptionsOpen(true)}
           >
-            <span className="hidden sm:inline">Seçenekler</span>
+            <span className="hidden sm:inline">Options</span>
             {activeOptionCount > 0 && <Badge tone="accent">{activeOptionCount}</Badge>}
           </Button>
           <IconButton
             icon="plus"
-            label="Yeni sohbet"
+            label="New conversation"
             className="lg:hidden"
             onClick={handleNewChat}
           />
@@ -910,7 +910,7 @@ export default function ChatView() {
                 onClick={() => setOptionsOpen(true)}
                 className="rounded-sm text-accent underline-offset-2 hover:underline"
               >
-                {activeOptionCount} soru seçeneği etkin
+                {activeOptionCount} question {activeOptionCount === 1 ? "option" : "options"} active
               </button>
             )
           }

@@ -29,7 +29,7 @@ function CollectionPicker({
 
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1 text-sm font-medium">Koleksiyon filtresi</legend>
+      <legend className="mb-1 text-sm font-medium">Collection filter</legend>
       <ul className="max-h-40 overflow-y-auto rounded-md border border-line p-1 text-sm">
         {collections.map((collection) => (
           <li key={collection.id}>
@@ -43,7 +43,7 @@ function CollectionPicker({
                 {collection.name}
               </span>
               {collection.document_count != null && (
-                <span className="shrink-0 text-xs text-muted">{collection.document_count} belge</span>
+                <span className="shrink-0 text-xs text-muted">{collection.document_count} {collection.document_count === 1 ? "document" : "documents"}</span>
               )}
             </label>
           </li>
@@ -52,14 +52,14 @@ function CollectionPicker({
           <li key={id}>
             <label className="flex items-center gap-2 rounded-sm px-1.5 py-1 hover:bg-raised">
               <input type="checkbox" checked onChange={() => toggle(id)} />
-              <span className="min-w-0 truncate font-mono text-xs text-muted">{id} (silinmiş)</span>
+              <span className="min-w-0 truncate font-mono text-xs text-muted">{id} (deleted)</span>
             </label>
           </li>
         ))}
       </ul>
       <p className="text-xs text-muted">
-        Seçilen koleksiyonlardaki hazır belgeler belge filtresine eklenir. Hiçbiri seçilmezse
-        koleksiyona göre süzme yapılmaz.
+        Ready documents in the selected collections are added to the document filter. If none is
+        selected, results are not filtered by collection.
       </p>
     </fieldset>
   );
@@ -162,8 +162,8 @@ export default function ChatOptionsPanel({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Soru seçenekleri"
-      description="Buradaki seçimler gönderdiğiniz her soruya eklenir ve bu tarayıcıda saklanır. Boş bırakılan alanlarda sohbetin ve ayarların değeri geçerlidir."
+      title="Question options"
+      description="The choices here are added to every question you send and are stored in this browser. Fields left empty use the value from the conversation and the settings."
       placement="right"
       footer={
         <>
@@ -173,10 +173,10 @@ export default function ChatOptionsPanel({
             disabled={activeCount === 0}
             onClick={() => onChange({ rag: {}, generation: {}, collections: [] })}
           >
-            Tümünü temizle
+            Clear all
           </Button>
           <Button variant="primary" onClick={onClose}>
-            Tamam
+            OK
           </Button>
         </>
       }
@@ -184,17 +184,17 @@ export default function ChatOptionsPanel({
       <div className="space-y-5 p-4">
         {errorCount > 0 && (
           <Alert tone="danger">
-            {errorCount} alanda geçersiz değer var; düzeltilmeden soru gönderilmez.
+            {errorCount} {errorCount === 1 ? "field has" : "fields have"} an invalid value; questions are not sent until this is fixed.
           </Alert>
         )}
         {usingFallback && (
           <Alert tone="info">
-            Ayar şeması backend&apos;den alınamadı; yalnızca temel seçenekler gösteriliyor.
+            The settings schema could not be loaded from the backend; only the basic options are shown.
           </Alert>
         )}
 
-        <section aria-label="Arama" className="space-y-4">
-          <h3 className="text-xs font-medium tracking-wide text-muted uppercase">Arama</h3>
+        <section aria-label="Search" className="space-y-4">
+          <h3 className="text-xs font-medium tracking-wide text-muted uppercase">Search</h3>
           {rag && ragFields.primary.map((field) => renderField(rag, field))}
           {collections && collections.length > 0 && (
             <CollectionPicker
@@ -205,15 +205,15 @@ export default function ChatOptionsPanel({
           )}
         </section>
 
-        <section aria-label="Cevap üretimi" className="space-y-4">
-          <h3 className="text-xs font-medium tracking-wide text-muted uppercase">Cevap üretimi</h3>
+        <section aria-label="Answer generation" className="space-y-4">
+          <h3 className="text-xs font-medium tracking-wide text-muted uppercase">Answer generation</h3>
           {generation && visibleGeneration.map((field) => renderField(generation, field))}
         </section>
 
         {rag && ragFields.rest.length > 0 && (
           <details className="rounded-md border border-line" open={restHasError(rag, ragFields.rest) || undefined}>
             <summary className="rounded-md px-3 py-2 text-sm font-medium select-none hover:bg-raised">
-              Gelişmiş arama seçenekleri ({ragFields.rest.length})
+              Advanced search options ({ragFields.rest.length})
             </summary>
             <div className="space-y-4 border-t border-line p-3">
               {ragFields.rest.map((field) => renderField(rag, field))}
@@ -227,7 +227,7 @@ export default function ChatOptionsPanel({
             open={restHasError(generation, generationFields.rest) || undefined}
           >
             <summary className="rounded-md px-3 py-2 text-sm font-medium select-none hover:bg-raised">
-              Gelişmiş üretim seçenekleri ({generationFields.rest.length})
+              Advanced generation options ({generationFields.rest.length})
             </summary>
             <div className="space-y-4 border-t border-line p-3">
               {generationFields.rest.map((field) => renderField(generation, field))}

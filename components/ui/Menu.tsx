@@ -32,7 +32,7 @@ export function Menu({
   size = "sm",
   className,
 }: {
-  /** Accessible name of the button, e.g. "Sohbet eylemleri". */
+  /** Accessible name of the button, e.g. "Conversation actions". */
   label: string;
   icon?: IconName;
   items: MenuItem[];

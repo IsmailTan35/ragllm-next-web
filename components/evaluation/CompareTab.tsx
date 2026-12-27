@@ -71,10 +71,10 @@ function fmtDelta(metric: string, delta: number | null): string {
 }
 
 const SECTION_TITLES: Record<string, string> = {
-  retrieval: "Arama",
-  answers: "Cevap kalitesi",
-  latency: "Gecikme",
-  failed: "Genel",
+  retrieval: "Search",
+  answers: "Answer quality",
+  latency: "Latency",
+  failed: "General",
 };
 
 function groupMetrics(metrics: EvalMetricDelta[]): [string, EvalMetricDelta[]][] {
@@ -89,8 +89,8 @@ function groupMetrics(metrics: EvalMetricDelta[]): [string, EvalMetricDelta[]][]
 }
 
 function sideText(side: EvalQuestionSide): string {
-  const parts = [`sıra: ${side.rank ?? "bulunamadı"}`];
-  if (side.correct != null) parts.push(side.correct ? "cevap doğru" : "cevap yanlış");
+  const parts = [`rank: ${side.rank ?? "not found"}`];
+  if (side.correct != null) parts.push(side.correct ? "answer correct" : "answer wrong");
   return parts.join(" · ");
 }
 
@@ -103,18 +103,18 @@ function QuestionTable({
   items: EvalQuestionChange[];
   options: EvalOptions | null;
 }) {
-  if (!items.length) return <p className="text-sm text-muted">Yok.</p>;
+  if (!items.length) return <p className="text-sm text-muted">None.</p>;
   return (
     <Table caption={caption}>
       <THead>
         <tr>
           <Th align="right">#</Th>
-          <Th>Soru</Th>
-          <Th>Tür</Th>
-          <Th>Arama</Th>
-          <Th>Cevap</Th>
-          <Th>Taban</Th>
-          <Th>Aday</Th>
+          <Th>Question</Th>
+          <Th>Type</Th>
+          <Th>Search</Th>
+          <Th>Answer</Th>
+          <Th>Baseline</Th>
+          <Th>Candidate</Th>
         </tr>
       </THead>
       <TBody>
@@ -215,11 +215,11 @@ export default function CompareTab({
   // Selectable runs: those with results. An id coming from the URL is still shown even if it is not in the list.
   const selectable = (runs ?? []).filter((run) => run.summary != null);
   const optionLabel = (run: EvalRun) =>
-    `${run.name} · ${run.dataset_name ?? "silinmiş küme"} · ${formatDateTime(run.created_at)}`;
+    `${run.name} · ${run.dataset_name ?? "deleted dataset"} · ${formatDateTime(run.created_at)}`;
   const runSelect = (label: string, value: string | null, onPick: (id: string | null) => void) => (
     <Field label={label} className="min-w-0 flex-1">
       <Select value={value ?? ""} onChange={(e) => onPick(e.target.value || null)}>
-        <option value="">Seçin…</option>
+        <option value="">Select…</option>
         {value && !selectable.some((run) => run.id === value) && <option value={value}>{value}</option>}
         {selectable.map((run) => (
           <option key={run.id} value={run.id}>
@@ -237,51 +237,51 @@ export default function CompareTab({
     <>
       <Card>
         <CardHeader
-          title="İki çalıştırmayı karşılaştır"
-          description="Farklar tabana göre adayın değişimidir (aday − taban). Sorular metinlerine göre eşleştirilir."
+          title="Compare two runs"
+          description="Differences are the candidate's change relative to the baseline (candidate − baseline). Questions are matched by their text."
         />
         <div className="flex flex-wrap items-end gap-3">
-          {runSelect("Taban", baseId, (id) => onChange(id, candidateId))}
+          {runSelect("Baseline", baseId, (id) => onChange(id, candidateId))}
           <Button
             icon="activity"
             disabled={!baseId && !candidateId}
             onClick={() => onChange(candidateId, baseId)}
-            title="Taban ile adayı yer değiştir"
+            title="Swap baseline and candidate"
           >
-            Yer değiştir
+            Swap
           </Button>
-          {runSelect("Aday", candidateId, (id) => onChange(baseId, id))}
+          {runSelect("Candidate", candidateId, (id) => onChange(baseId, id))}
         </div>
         {runsError && (
           <Alert tone="danger" className="mt-3">
-            Çalıştırmalar alınamadı: {runsError}
+            Could not load runs: {runsError}
           </Alert>
         )}
         {runs && selectable.length < 2 && (
           <p className="mt-3 text-sm text-muted">
-            Karşılaştırma için sonucu olan en az iki çalıştırma gerekir.
+            Comparison needs at least two runs with results.
           </p>
         )}
         {baseId && baseId === candidateId && (
           <Alert tone="warn" className="mt-3">
-            Karşılaştırmak için iki farklı çalıştırma seçin.
+            Select two different runs to compare.
           </Alert>
         )}
       </Card>
 
-      {compareError && <Alert tone="danger">Karşılaştırma alınamadı: {compareError}</Alert>}
+      {compareError && <Alert tone="danger">Could not load comparison: {compareError}</Alert>}
 
       {!ready ? (
         <EmptyState
           icon="chart"
-          title="İki çalıştırma seçin"
-          description="Çalıştırmalar sekmesinde iki satırı işaretleyip “Seçili ikisini karşılaştır” da diyebilirsiniz."
+          title="Select two runs"
+          description="You can also tick two rows in the Runs tab and choose “Compare the two selected”."
         />
       ) : !comparison ? (
         !compareError && (
           <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
-            <Spinner size={14} label="Karşılaştırma yükleniyor" />
-            Karşılaştırma yükleniyor…
+            <Spinner size={14} label="Loading comparison" />
+            Loading comparison…
           </p>
         )
       ) : (
@@ -291,11 +291,11 @@ export default function CompareTab({
               <Link href={runHref(comparison.base.id)} className="font-medium hover:underline">
                 {comparison.base.name}
               </Link>
-              <span className="text-muted"> (taban) → </span>
+              <span className="text-muted"> (baseline) → </span>
               <Link href={runHref(comparison.candidate.id)} className="font-medium hover:underline">
                 {comparison.candidate.name}
               </Link>
-              <span className="text-muted"> (aday)</span>
+              <span className="text-muted"> (candidate)</span>
             </p>
             <div className="ml-auto flex items-center gap-2">
               <ExportButtons
@@ -306,22 +306,22 @@ export default function CompareTab({
 
           {comparison.same_retrieval && (
             <Alert>
-              İki çalıştırmada getirilen parçalar birebir aynı (parmak izi eşit): değişen seçenek aramayı
-              etkilememiş.
+              The retrieved chunks are identical in both runs (same fingerprint): the changed option did not
+              affect search.
             </Alert>
           )}
 
-          <section aria-label="Seçenek farkları" className="flex flex-col gap-2">
-            <h2 className="text-sm font-semibold">Seçenek farkları</h2>
+          <section aria-label="Option differences" className="flex flex-col gap-2">
+            <h2 className="text-sm font-semibold">Option differences</h2>
             {optionChanges.length === 0 ? (
-              <p className="text-sm text-muted">Çözülmüş seçenekler aynı.</p>
+              <p className="text-sm text-muted">Resolved options are identical.</p>
             ) : (
-              <Table caption="Seçenek farkları">
+              <Table caption="Option differences">
                 <THead>
                   <tr>
-                    <Th>Seçenek</Th>
-                    <Th>Taban</Th>
-                    <Th>Aday</Th>
+                    <Th>Option</Th>
+                    <Th>Baseline</Th>
+                    <Th>Candidate</Th>
                   </tr>
                 </THead>
                 <TBody>
@@ -337,32 +337,32 @@ export default function CompareTab({
             )}
           </section>
 
-          <section aria-label="Metrik farkları" className="flex flex-col gap-2">
+          <section aria-label="Metric differences" className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">Metrik farkları</h2>
+              <h2 className="text-sm font-semibold">Metric differences</h2>
               <label className="flex items-center gap-1.5 text-sm">
                 <input
                   type="checkbox"
                   checked={changedOnly}
                   onChange={(e) => setChangedOnly(e.target.checked)}
                 />
-                Yalnızca değişenler
+                Changed only
               </label>
             </div>
             <p className="text-xs text-muted">
-              ▲ iyileşti, ▼ geriledi, = değişmedi. Gecikme ve hata sayılarında küçük olan iyidir.
+              ▲ improved, ▼ regressed, = unchanged. For latency and error counts, lower is better.
             </p>
             {metricRows.length === 0 ? (
-              <p className="text-sm text-muted">Gösterilecek metrik yok.</p>
+              <p className="text-sm text-muted">No metrics to show.</p>
             ) : (
-              <Table caption="Metrik farkları">
+              <Table caption="Metric differences">
                 <THead>
                   <tr>
-                    <Th>Metrik</Th>
-                    <Th align="right">Taban</Th>
-                    <Th align="right">Aday</Th>
-                    <Th align="right">Fark</Th>
-                    <Th>Yön</Th>
+                    <Th>Metric</Th>
+                    <Th align="right">Baseline</Th>
+                    <Th align="right">Candidate</Th>
+                    <Th align="right">Difference</Th>
+                    <Th>Direction</Th>
                   </tr>
                 </THead>
                 {groupMetrics(metricRows).map(([section, rows]) => (
@@ -415,29 +415,29 @@ export default function CompareTab({
             )}
           </section>
 
-          <section aria-label="Soru bazında değişim" className="flex flex-col gap-3">
-            <h2 className="text-sm font-semibold">Sorular</h2>
+          <section aria-label="Change per question" className="flex flex-col gap-3">
+            <h2 className="text-sm font-semibold">Questions</h2>
             <dl className="grid gap-3 sm:grid-cols-3">
               <Card>
-                <dt className="text-xs text-muted">Eşleşen soru</dt>
+                <dt className="text-xs text-muted">Matched questions</dt>
                 <dd className="text-lg font-semibold tabular-nums">{comparison.questions.matched}</dd>
                 <dd className="text-xs text-muted">
-                  yalnız tabanda: {comparison.questions.only_in_base.length} · yalnız adayda:{" "}
+                  only in baseline: {comparison.questions.only_in_base.length} · only in candidate:{" "}
                   {comparison.questions.only_in_candidate.length}
                 </dd>
               </Card>
               {(
                 [
-                  ["Arama sırası", comparison.questions.retrieval],
-                  ["Cevap doğruluğu", comparison.questions.answer],
+                  ["Search rank", comparison.questions.retrieval],
+                  ["Answer correctness", comparison.questions.answer],
                 ] as const
               ).map(([title, counts]) => (
                 <Card key={title}>
                   <dt className="text-xs text-muted">{title}</dt>
                   <dd className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm tabular-nums">
-                    <span className="text-ok">▲ {counts.improved} iyileşti</span>
-                    <span className="text-danger">▼ {counts.regressed} geriledi</span>
-                    <span className="text-muted">= {counts.same} aynı</span>
+                    <span className="text-ok">▲ {counts.improved} improved</span>
+                    <span className="text-danger">▼ {counts.regressed} regressed</span>
+                    <span className="text-muted">= {counts.same} same</span>
                   </dd>
                 </Card>
               ))}
@@ -445,15 +445,15 @@ export default function CompareTab({
 
             <h3 className="flex items-center gap-2 text-sm font-semibold">
               <span className="text-danger" aria-hidden="true">▼</span>
-              Gerileyen sorular ({comparison.questions.regressed.length})
+              Regressed questions ({comparison.questions.regressed.length})
             </h3>
-            <QuestionTable caption="Gerileyen sorular" items={comparison.questions.regressed} options={options} />
+            <QuestionTable caption="Regressed questions" items={comparison.questions.regressed} options={options} />
 
             <h3 className="flex items-center gap-2 text-sm font-semibold">
               <span className="text-ok" aria-hidden="true">▲</span>
-              İyileşen sorular ({comparison.questions.improved.length})
+              Improved questions ({comparison.questions.improved.length})
             </h3>
-            <QuestionTable caption="İyileşen sorular" items={comparison.questions.improved} options={options} />
+            <QuestionTable caption="Improved questions" items={comparison.questions.improved} options={options} />
           </section>
         </>
       )}

@@ -73,7 +73,7 @@ export default function TemplatesPanel({
 
   const validPrompt = () => {
     if (prompt.length > maxLength) {
-      setPromptError(`En fazla ${maxLength} karakter olabilir.`);
+      setPromptError(`Must be at most ${maxLength} characters.`);
       return false;
     }
     return true;
@@ -90,8 +90,9 @@ export default function TemplatesPanel({
   return (
     <div className="space-y-4 pt-4">
       <p className="text-sm text-muted">
-        Şablon, modele verilen sistem istemini belirler. Varsayılan şablon tüm sohbetlerde geçerlidir;
-        sohbet ekranındaki seçenekler panelinden tek bir soru için başka şablon seçilebilir.
+        The template determines the system prompt given to the model. The default template applies to all
+        conversations; another template can be chosen for a single question from the options panel on the
+        Chat screen.
       </p>
       {error && (
         <Alert tone="danger" onDismiss={() => setError(null)}>
@@ -101,8 +102,8 @@ export default function TemplatesPanel({
 
       {templates === null ? (
         <p className="flex items-center gap-2 text-sm text-muted">
-          <Spinner size={14} label="Şablonlar yükleniyor" />
-          Şablon listesi bekleniyor…
+          <Spinner size={14} label="Loading templates" />
+          Waiting for the template list…
         </p>
       ) : (
         <ul className="space-y-3">
@@ -118,7 +119,7 @@ export default function TemplatesPanel({
                         <code className="font-mono text-xs font-normal text-muted">
                           {template.name}
                         </code>
-                        {active && <Badge tone="ok">Varsayılan</Badge>}
+                        {active && <Badge tone="ok">Default</Badge>}
                       </span>
                     }
                     description={template.description}
@@ -131,7 +132,7 @@ export default function TemplatesPanel({
                             icon="copy"
                             onClick={() => copyToEditor(template)}
                           >
-                            Düzenleyiciye kopyala
+                            Copy to editor
                           </Button>
                         )}
                         {!active && (
@@ -144,11 +145,11 @@ export default function TemplatesPanel({
                               void save(
                                 `use:${template.name}`,
                                 { template: template.name },
-                                `Varsayılan şablon: ${template.title}`,
+                                `Default template: ${template.title}`,
                               )
                             }
                           >
-                            Varsayılan yap
+                            Set as default
                           </Button>
                         )}
                       </>
@@ -157,14 +158,14 @@ export default function TemplatesPanel({
                   {template.prompt ? (
                     <details className="text-sm">
                       <summary className="rounded-sm text-muted select-none hover:text-fg">
-                        Sistem istemini göster
+                        Show system prompt
                       </summary>
                       <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-panel p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
                         {template.prompt}
                       </pre>
                       {template.reminder && (
                         <p className="mt-2 text-xs text-muted">
-                          Soruya eklenen hatırlatma:{" "}
+                          Reminder appended to the question:{" "}
                           <span className="font-mono">{template.reminder}</span>
                         </p>
                       )}
@@ -172,8 +173,8 @@ export default function TemplatesPanel({
                   ) : (
                     template.name === CUSTOM && (
                       <p className="text-sm text-muted">
-                        Aşağıdaki düzenleyicideki metin kullanılır
-                        {savedPrompt ? "." : "; şu an boş olduğu için varsayılan istem geçerli olur."}
+                        The text in the editor below is used
+                        {savedPrompt ? "." : "; it is empty right now, so the default prompt applies."}
                       </p>
                     )
                   )}
@@ -182,21 +183,21 @@ export default function TemplatesPanel({
             );
           })}
           {templates.length === 0 && (
-            <li className="text-sm text-muted">Backend şablon listesi vermedi.</li>
+            <li className="text-sm text-muted">The backend returned no templates.</li>
           )}
         </ul>
       )}
 
       <Card>
         <CardHeader
-          title="Özel şablon düzenleyici"
-          description="Kendi sistem isteminiz. “Kullanıcı tanımlı” (custom) şablonu seçiliyken kullanılır."
+          title="Custom template editor"
+          description="Your own system prompt. Used when the custom template (custom) is selected."
           actions={
-            activeTemplate === CUSTOM ? <Badge tone="ok">Kullanımda</Badge> : <Badge>Kullanılmıyor</Badge>
+            activeTemplate === CUSTOM ? <Badge tone="ok">In use</Badge> : <Badge>Not in use</Badge>
           }
         />
         <label htmlFor="custom-system-prompt" className="sr-only">
-          Özel sistem istemi
+          Custom system prompt
         </label>
         <Textarea
           ref={editorRef}
@@ -209,14 +210,14 @@ export default function TemplatesPanel({
           }}
           aria-invalid={promptError ? true : undefined}
           aria-describedby="custom-system-prompt-hint"
-          placeholder="Sen, kullanıcının yüklediği belgelere dayanarak soruları yanıtlayan bir asistansın…"
+          placeholder="You are an assistant that answers questions based on the documents the user uploaded…"
           className="font-mono text-xs leading-relaxed"
         />
         <div id="custom-system-prompt-hint" className="mt-1 space-y-1 text-xs text-muted">
           <p className="flex flex-wrap justify-between gap-2">
             <span>
-              Kaynak numarası kuralını (“her bilginin ardından [1], [2] yaz”) kendiniz yazmazsanız
-              kaynak doğrulama boş döner.
+              If you do not write the source number rule yourself (“write [1], [2] after each piece of
+              information”), source verification returns nothing.
             </span>
             <span className={prompt.length > maxLength ? "text-danger" : undefined}>
               {prompt.length}/{maxLength}
@@ -234,10 +235,10 @@ export default function TemplatesPanel({
             disabled={busy !== null || (!savedPrompt && !prompt)}
             loading={busy === "clear"}
             onClick={() =>
-              void save("clear", { custom_system_prompt: null }, "Özel sistem istemi temizlendi")
+              void save("clear", { custom_system_prompt: null }, "Custom system prompt cleared")
             }
           >
-            Temizle
+            Clear
           </Button>
           <Button
             variant="secondary"
@@ -248,11 +249,11 @@ export default function TemplatesPanel({
               void save(
                 "save",
                 { custom_system_prompt: prompt.trim() ? prompt : null },
-                "Özel sistem istemi kaydedildi",
+                "Custom system prompt saved",
               );
             }}
           >
-            Kaydet
+            Save
           </Button>
           <Button
             variant="primary"
@@ -263,11 +264,11 @@ export default function TemplatesPanel({
               void save(
                 "save-use",
                 { custom_system_prompt: prompt, template: CUSTOM },
-                "Özel şablon kaydedildi ve varsayılan yapıldı",
+                "Custom template saved and set as default",
               );
             }}
           >
-            Kaydet ve varsayılan yap
+            Save and set as default
           </Button>
         </div>
       </Card>

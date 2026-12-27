@@ -13,17 +13,17 @@ const DISARM_MS = 4000;
  * on focus loss or after a few seconds.
  *
  * Without `children` it is just a trash icon (inline use); with `children`
- * it becomes a button with text (e.g. "Seçilenleri sil").
+ * it becomes a button with text (e.g. "Delete selected").
  */
 export function ConfirmDeleteButton({
   label,
   onConfirm,
-  confirmText = "Sil?",
+  confirmText = "Delete?",
   disabled,
   children,
   className,
 }: {
-  /** Accessible name, e.g. "Belgeyi sil". */
+  /** Accessible name, e.g. "Delete document". */
   label: string;
   onConfirm: () => void;
   confirmText?: string;
@@ -45,8 +45,8 @@ export function ConfirmDeleteButton({
     <button
       type="button"
       disabled={disabled}
-      aria-label={armed ? `${label}: onaylamak için tekrar tıklayın` : label}
-      title={armed ? "Onaylamak için tekrar tıklayın" : label}
+      aria-label={armed ? `${label}: click again to confirm` : label}
+      title={armed ? "Click again to confirm" : label}
       onClick={(e) => {
         e.stopPropagation();
         if (armed) {

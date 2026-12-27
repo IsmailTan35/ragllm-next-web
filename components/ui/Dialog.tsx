@@ -78,7 +78,7 @@ export function Dialog({
                 </h2>
                 {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
               </div>
-              <IconButton icon="close" label="Kapat" size="sm" onClick={onClose} />
+              <IconButton icon="close" label="Close" size="sm" onClick={onClose} />
             </header>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>

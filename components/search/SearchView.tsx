@@ -79,7 +79,7 @@ function ResultList({
   compact?: boolean;
 }) {
   if (run.error || !run.detail) {
-    return <Alert tone="danger">Arama başarısız: {run.error ?? "bilinmeyen hata"}</Alert>;
+    return <Alert tone="danger">Search failed: {run.error ?? "unknown error"}</Alert>;
   }
   const hits = run.detail.hits ?? [];
   const fusion = fusionRanks(hits);
@@ -91,8 +91,8 @@ function ResultList({
       {hits.length === 0 ? (
         <EmptyState
           icon="search"
-          title="Eşleşen parça bulunamadı"
-          description="Farklı kelimeler deneyin, kapsamı genişletin ya da hazır durumda belge olduğundan emin olun."
+          title="No matching chunks found"
+          description="Try different words, widen the scope, or make sure there are documents in the ready state."
         />
       ) : (
         <ol className="flex flex-col gap-3">
@@ -134,15 +134,15 @@ function CompareOverview({ a, b }: { a: Run; b: Run }) {
 
   return (
     <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-      <Badge tone="ok">{common} ortak parça</Badge>
-      <Badge tone="warn">{onlyA} yalnızca A</Badge>
-      <Badge tone="warn">{onlyB} yalnızca B</Badge>
+      <Badge tone="ok">{common} in both</Badge>
+      <Badge tone="warn">{onlyA} only in A</Badge>
+      <Badge tone="warn">{onlyB} only in B</Badge>
       <span className="text-muted">
-        Örtüşme: %{union ? Math.round((common / union) * 100) : 0}
+        Overlap: {union ? Math.round((common / union) * 100) : 0}%
         {hitsA.length > 0 && hitsB.length > 0
           ? sameTop
-            ? " · ilk sonuç aynı"
-            : " · ilk sonuç farklı"
+            ? " · same top result"
+            : " · different top result"
           : ""}
       </span>
     </p>
@@ -264,8 +264,8 @@ export default function SearchView() {
 
   return (
     <Page
-      title="Arama laboratuvarı"
-      description="Bir sorgunun hangi parçaları getirdiğini, her parçanın vektör, anahtar kelime, RRF ve reranker puanlarını ve aşama sürelerini inceleyin; iki yapılandırmayı aynı soruyla yan yana karşılaştırın. Cevap üretilmez."
+      title="Search lab"
+      description="See which chunks a query retrieves, each chunk's vector, keyword, RRF and reranker scores, and the stage durations; compare two configurations side by side with the same question. No answer is generated."
     >
       <form
         onSubmit={(e) => {
@@ -275,42 +275,42 @@ export default function SearchView() {
         className="flex flex-col gap-4"
       >
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Sorgu" className="min-w-60 flex-1">
+          <Field label="Query" className="min-w-60 flex-1">
             <Input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               maxLength={2000}
-              placeholder="ör. iade süresi kaç gün?"
+              placeholder="e.g. how many days is the return period?"
               autoFocus
             />
           </Field>
           <Button type="submit" variant="primary" icon="search" loading={loading} disabled={!canSearch}>
-            {comparing ? "Karşılaştır" : "Ara"}
+            {comparing ? "Compare" : "Search"}
           </Button>
           {loading && (
             <Button onClick={() => abortRef.current?.abort()} icon="stop">
-              Durdur
+              Stop
             </Button>
           )}
         </div>
 
         {configResource.error != null && !configResource.latest && (
           <Alert tone="warn">
-            Arama yapılandırması sunucudan alınamadı ({errorMessage(configResource.error)}); belgelenen
-            varsayılanlar gösteriliyor.
+            The search configuration could not be loaded from the server ({errorMessage(configResource.error)}); the
+            documented defaults are shown.
           </Alert>
         )}
 
         <details className="rounded-lg border border-line" open>
           <summary className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-sm font-medium">
-            Seçenekler
+            Options
             <span className="font-normal text-muted">
               {comparing
                 ? `A: ${describeOptions(optionsA, config)} — B: ${describeOptions(optionsB, config)}`
                 : describeOptions(optionsA, config)}
             </span>
-            {(invalidA || invalidB) && <span className="font-normal text-danger">· hatalı değer var</span>}
+            {(invalidA || invalidB) && <span className="font-normal text-danger">· has invalid values</span>}
           </summary>
           <div className="flex flex-col gap-4 border-t border-line p-4">
             <div className="flex flex-wrap items-center gap-3">
@@ -320,12 +320,12 @@ export default function SearchView() {
                   checked={comparing}
                   onChange={(e) => setComparing(e.target.checked)}
                 />
-                İki yapılandırmayı karşılaştır
+                Compare two configurations
               </label>
               {config.embed_model && (
                 <span className="text-xs text-muted">
                   Embedding: {config.embed_model}
-                  {config.embed_dim ? ` (${config.embed_dim} boyut)` : ""}
+                  {config.embed_dim ? ` (${config.embed_dim} dimensions)` : ""}
                 </span>
               )}
               <Button
@@ -338,25 +338,25 @@ export default function SearchView() {
                   setDraftB(null);
                 }}
               >
-                Varsayılanlara dön
+                Reset to defaults
               </Button>
             </div>
             <div className={comparing ? "grid gap-5 lg:grid-cols-2" : "max-w-2xl"}>
               <OptionsPanel
-                title={comparing ? "Yapılandırma A" : "Yapılandırma"}
+                title={comparing ? "Configuration A" : "Configuration"}
                 value={optionsA}
                 onChange={setDraftA}
                 config={config}
               />
               {comparing && (
                 <OptionsPanel
-                  title="Yapılandırma B"
+                  title="Configuration B"
                   value={optionsB}
                   onChange={setDraftB}
                   config={config}
                   actions={
                     <Button size="sm" variant="ghost" icon="copy" onClick={() => setDraftB({ ...optionsA })}>
-                      A&apos;dan kopyala
+                      Copy from A
                     </Button>
                   }
                 />
@@ -368,14 +368,14 @@ export default function SearchView() {
       </form>
 
       {history.length > 0 && (
-        <section aria-label="Son sorgular" className="flex flex-wrap items-center gap-1.5">
-          <h2 className="mr-1 text-xs font-medium text-muted">Son sorgular</h2>
+        <section aria-label="Recent queries" className="flex flex-wrap items-center gap-1.5">
+          <h2 className="mr-1 text-xs font-medium text-muted">Recent queries</h2>
           {history.map((entry) => (
             <button
               key={`${entry.mode}-${entry.top_k}-${entry.query}`}
               type="button"
               onClick={() => rerun(entry)}
-              title={`${MODE_LABELS[entry.mode] ?? entry.mode}, ${entry.top_k} sonuç: yeniden çalıştır`}
+              title={`${MODE_LABELS[entry.mode] ?? entry.mode}, ${entry.top_k} results: run again`}
               className="inline-flex max-w-64 items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-xs hover:bg-raised"
             >
               <span className="truncate">{entry.query}</span>
@@ -385,25 +385,25 @@ export default function SearchView() {
             </button>
           ))}
           <Button variant="ghost" size="sm" onClick={() => setHistory([])}>
-            Temizle
+            Clear
           </Button>
         </section>
       )}
 
       <div ref={resultsRef} aria-hidden="true" className="-mb-5 scroll-mt-4" />
-      {error && <Alert tone="danger">Arama başarısız: {error}</Alert>}
+      {error && <Alert tone="danger">Search failed: {error}</Alert>}
 
       {loading && !outcome && (
         <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
-          <Spinner size={14} label="Aranıyor" />
-          Aranıyor…
+          <Spinner size={14} label="Searching" />
+          Searching…
         </p>
       )}
 
       {outcome && first && !second && (
-        <section aria-label="Sonuçlar" className="flex flex-col gap-3" aria-busy={loading}>
+        <section aria-label="Results" className="flex flex-col gap-3" aria-busy={loading}>
           <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-            <span className="font-medium text-fg">{first.detail?.hits?.length ?? 0} sonuç</span>
+            <span className="font-medium text-fg">{first.detail?.hits?.length ?? 0} {first.detail?.hits?.length === 1 ? "result" : "results"}</span>
             <span aria-hidden="true">·</span>
             <span className="break-words">&quot;{outcome.query}&quot;</span>
             <span aria-hidden="true">·</span>
@@ -414,9 +414,9 @@ export default function SearchView() {
       )}
 
       {outcome && first && second && (
-        <section aria-label="Karşılaştırma sonuçları" className="flex flex-col gap-3" aria-busy={loading}>
+        <section aria-label="Comparison results" className="flex flex-col gap-3" aria-busy={loading}>
           <p className="text-sm text-muted">
-            <span className="font-medium text-fg">Karşılaştırma</span> ·{" "}
+            <span className="font-medium text-fg">Comparison</span> ·{" "}
             <span className="break-words">&quot;{outcome.query}&quot;</span>
           </p>
           <CompareOverview a={first} b={second} />
@@ -427,7 +427,7 @@ export default function SearchView() {
             ].map(({ run: current, other }) => (
               <section
                 key={current.label}
-                aria-label={`Yapılandırma ${current.label} sonuçları`}
+                aria-label={`Configuration ${current.label} results`}
                 className="flex min-w-0 flex-col gap-3"
               >
                 <h3 className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
@@ -437,7 +437,7 @@ export default function SearchView() {
                   <span className="font-normal text-muted">{current.summary}</span>
                   {current.detail && (
                     <span className="font-normal text-muted">
-                      · {current.detail.hits?.length ?? 0} sonuç
+                      · {current.detail.hits?.length ?? 0} {current.detail.hits?.length === 1 ? "result" : "results"}
                     </span>
                   )}
                 </h3>
@@ -451,8 +451,8 @@ export default function SearchView() {
       {!outcome && !loading && !error && (
         <EmptyState
           icon="search"
-          title="Bir sorgu yazın"
-          description="Sonuçlar sıra, kaynak belge, vektör / anahtar kelime / RRF / reranker puanları ve aşama süreleriyle listelenir."
+          title="Enter a query"
+          description="Results are listed with rank, source document, vector / keyword / RRF / reranker scores and stage durations."
         />
       )}
 
